@@ -347,3 +347,19 @@ szl-khipu participates in the SZL governed-AI estate. The flagship control plane
 <!-- SZL-CARD-TECHNICAL:v1:END -->
 
 </details>
+
+<!-- SZL-CITATION:v1 2026-11-29 card program -->
+
+## Citation
+
+If you use this software, cite it as:
+
+```bibtex
+@misc{szl_szl-khipu,
+  title        = {szl-khipu},
+  author       = {SZL Holdings},
+  year         = {2026},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/SZLHOLDINGS/szl-khipu}
+}
+```
