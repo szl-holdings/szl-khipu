@@ -1285,11 +1285,6 @@
           "name": "Scheme",
           "value": "Ed25519 over tensor hashes",
           "evidence": "KERNEL"
-        },
-        {
-          "name": "DOI",
-          "value": "10.5281/zenodo.24239896",
-          "evidence": "HUB"
         }
       ],
       "files": [
