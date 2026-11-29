@@ -112,3 +112,25 @@ source review and receipt presence do not grant production or control authority.
 <!-- SZL-NATIVE-ARTWORK:v1 -->
 SZL Orbit artwork: [source](https://github.com/szl-holdings/szl-brand/blob/27d12e77fc0f9f1a0e5fae8b34adf2380d51d070/kit/logos/orbit-v2/suite/szl-icon-32.svg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Software and artifact licensing remain declared above.
 <!-- /SZL-NATIVE-ARTWORK:v1 -->
+
+<!-- SZL-CITATION:v1 2026-11-29 card program -->
+
+## Citation
+
+If you use these reference kernels, cite this project:
+
+```bibtex
+@misc{szl_szl-khipu-kernels,
+  title        = {szl-khipu-kernels},
+  author       = {SZL Holdings},
+  year         = {2026},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels}
+}
+```
+
+## Limitations
+
+The reviewed model-repository revision contains this card, presentation assets, repository attributes and a restoration receipt. The canonical project maintains the NumPy reference software. The qualification record on this card lists the native kernel release as UNKNOWN and CUDA and energy measurements as UNAVAILABLE.
+
+[Reviewed repository tree](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/ce11ee3db07d9fa96873f47e4f11fd0c1e5f9dd7) | [Canonical source](https://github.com/szl-holdings/szl-khipu/tree/fd92f40842c8a602288d1a047bcb8a86ea8a520a)

@@ -141,3 +141,19 @@ The receipt does not bind its training run to the reviewed source commit.
 <!-- SZL-NATIVE-ARTWORK:v1 -->
 SZL Orbit artwork: [source](https://github.com/szl-holdings/szl-brand/blob/27d12e77fc0f9f1a0e5fae8b34adf2380d51d070/kit/logos/orbit-v2/suite/szl-icon-32.svg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Software and artifact licensing remain declared above.
 <!-- /SZL-NATIVE-ARTWORK:v1 -->
+
+<!-- SZL-CITATION:v1 2026-11-29 card program -->
+
+## Citation
+
+If you use this model, cite it as:
+
+```bibtex
+@misc{szl_moons-nano,
+  title        = {Moons-Nano},
+  author       = {SZL Holdings},
+  year         = {2026},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/SZLHOLDINGS/Moons-Nano}
+}
+```
