@@ -24,6 +24,8 @@ Explore CPU NumPy software kernels and their explicit receipt and availability s
 
 **Artifact:** CPU software demonstration · **Stage:** Software / advisory
 
+**Governance:** measured truth under the SZL estate scorecard. Provenance and the full evidence chain live at [szl-holdings/szl-khipu](https://github.com/szl-holdings/szl-khipu); hub mirror [SZLHOLDINGS/szl-khipu](https://huggingface.co/SZLHOLDINGS/szl-khipu).
+
 [Explore in Command Lab](https://huggingface.co/spaces/SZLHOLDINGS/szl-command-lab) · [Build](https://github.com/szl-holdings/szl-khipu) · [Evidence](https://github.com/szl-holdings/szl-khipu/blob/8d06c9333b636a86a27d88feb49097906833af30/space/README.md)
 
 ## Before you use it
