@@ -1,2 +1,2 @@
-numpy>=2.5.5
+numpy>=1.26
 gradio==6.32.0
