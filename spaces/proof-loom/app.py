@@ -205,7 +205,7 @@ def _ledger_html(chain: UnifiedReceiptChain) -> str:
         f'<div class="ledger"><b>{state}</b> · depth {depth} · head '
         f'<code>{chain.head[:24]}…</code><br><small>Session-local SHA-256 hash chain '
         '(szl_khipu.chain). Unsigned: digest integrity is not a signature or identity.</small>'
-        f'<table><tr><th>#</th><th>kernel</th><th>op</th><th>digest</th><th>prev</th></tr>{rows}</table></div>'
+        f'<div class="table-scroll" role="region" tabindex="0" aria-label="Session chain ledger table"><table><tr><th>#</th><th>kernel</th><th>op</th><th>digest</th><th>prev</th></tr>{rows}</table></div></div>'
     )
 
 
@@ -285,8 +285,8 @@ def _relation_rows(rels: list) -> str:
         )
     more = f"<p><small>{len(rels) - 60} more not shown.</small></p>" if len(rels) > 60 else ""
     return (
-        '<table class="rel"><tr><th>type</th><th>relation</th><th>exact equality (knot values)</th>'
-        f'<th>OKR cord id</th></tr>{"".join(rows)}</table>{more}'
+        '<div class="table-scroll" role="region" tabindex="0" aria-label="Khipu sum relations table"><table class="rel"><tr><th>type</th><th>relation</th><th>exact equality (knot values)</th>'
+        f'<th>OKR cord id</th></tr>{"".join(rows)}</table></div>{more}'
     )
 
 
@@ -381,7 +381,7 @@ def hjo_panel(pair: str, rank: int, field: int, chain=None):
         f'ρ(1..{a + b}) = {rho} (period {a + b})</p>'
         f'<p><b>F<sub>{rank}</sub>(q)</b> = {_poly(rec["F_N"], 26)} · F<sub>{rank}</sub>(1) = '
         f'{sum(rec["F_N"]):,} = Cat({a},{b})<sup>{rank}</sup></p>'
-        f'<table class="rel"><tr><th>check</th><th>statement</th><th>status</th><th>detail</th></tr>{checks}</table>'
+        f'<div class="table-scroll" role="region" tabindex="0" aria-label="Exact checks table"><table class="rel"><tr><th>check</th><th>statement</th><th>status</th><th>detail</th></tr>{checks}</table></div>'
         f'<p class="note">Record digest <code>{rec["sha256"][:24]}…</code>. Exact finite checks of '
         'published theorems by independent routes; nothing new is proved, the Lean certificate '
         'is not replayed here, and no historical claim is made. NOT_RUN_BUDGET means the bounded '
@@ -420,7 +420,7 @@ def _certificate_html() -> str:
         f'{len(CERT["V2"])} finite-identity rows (ranks 1–3); published golden values reproduced. '
         'Brute-force census of R-submodules of F<sub>q</sub>[[T]]<sup>N</sup> by colength — every row '
         'equals HJO Theorem 1.2 at L = q:</p>'
-        f'<table class="rel"><tr><th>(a,b)</th><th>rank N</th><th>field</th><th>colength 0, 1, 2, …</th></tr>{v5}</table>'
+        f'<div class="table-scroll" role="region" tabindex="0" aria-label="Census certificate table"><table class="rel"><tr><th>(a,b)</th><th>rank N</th><th>field</th><th>colength 0, 1, 2, …</th></tr>{v5}</table></div>'
         f'<p class="note">Digest <code>{CERT["sha256"]}</code>. Replay: '
         '<code>python research/hjo_loom/build_certificate.py --check research/hjo_loom/hjo_certificate_v1.json</code></p></div>'
     )
@@ -670,6 +670,9 @@ button[role="tab"][aria-selected="true"] { color: #4fe3f0 !important; }
 .rel { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
 .rel th, .rel td { border-bottom: 1px solid #22344d; padding: 6px 8px; text-align: left; vertical-align: top; }
 .rel th { color: #8fd9e8; font-weight: 600; }
+.table-scroll { overflow-x: auto; margin-top: 10px; }
+.table-scroll table { margin-top: 0; }
+.table-scroll:focus-visible { outline: 2px solid #8fd9e8; outline-offset: 2px; }
 .s-match, .s-consistent { color: #7ff5c8; font-weight: 700; }
 .s-not_run_budget { color: #ffd27b; font-weight: 700; }
 .flag { color: #ffb38a; font-size: 11px; border: 1px solid #7a4a32; border-radius: 6px; padding: 1px 5px; }
