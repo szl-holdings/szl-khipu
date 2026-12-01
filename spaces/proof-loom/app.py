@@ -704,6 +704,18 @@ a { color: #7fe7f4; }
 .hjo-bar-track {height:13px;border-radius:6px;background:#12263b;overflow:hidden; }
 .hjo-bar-fill {height:100%;background:linear-gradient(90deg,#418eb1,#79e6cb);
   border-radius:6px;min-width:2px; }
+/* Compact viewports (<=800px): let the Gradio flex chain shrink instead of
+   forcing documentWidth to ~931px (LAP 70-M responsive fix).
+   min-width:0 is limited to layout wrappers; scroll containers (.table-scroll),
+   code/pre, inputs and buttons keep their intrinsic sizing and scroll behavior. */
+@media (max-width: 800px) {
+  .gradio-container { max-width: 100% !important; }
+  main.contain, .wrap, .column, .block, .html-container { min-width: 0 !important; }
+  [role=tablist], .tab-container, .row { flex-wrap: wrap !important; }
+  .prose, .proof-intro, .banner p, .banner h2, .kicker, .proof-kicker,
+  .proof-title, .scout h3, h1, h2, h3 { overflow-wrap: anywhere; }
+}
+
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after {scroll-behavior:auto!important;transition:none!important;} }
 """
 
