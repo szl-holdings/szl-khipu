@@ -8,8 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ('docs/szl', 'szl_khipu/szl')
-BUNDLE_REVISION = "4309f6fce89179331b0b3ed8c99494e76c5be256"
-MANIFEST_SHA256 = "967a77235227f1d75852fb61873e46336e67403cbc0e7e12b141e31c83fbd93d"
+BUNDLE_REVISION = "218476fd5eb54393eefbc153e5223c0f73194495"
+MANIFEST_SHA256 = "b243c96a93ab5b78e8093ae08e098ce051c8f61b6e45b90a9ebdce32fba36924"
 
 
 class KanchayProjectionTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class KanchayProjectionTests(unittest.TestCase):
                 source = json.loads(source_bytes)
                 projection = json.loads((root / "VENDORED.json").read_bytes())
                 self.assertEqual(hashlib.sha256(source_bytes).hexdigest(), MANIFEST_SHA256)
-                self.assertEqual(source["source_commit"], "27d12e77fc0f9f1a0e5fae8b34adf2380d51d070")
+                self.assertEqual(source["source_commit"], "90b1048c920ee54c35aa85cce96f9f4e06e85839")
                 self.assertEqual(projection["schema"], "szl.kanchay-vendored-subset/v1")
                 self.assertEqual(projection["scope"], "STATIC_PRESENTATION_ASSETS_ONLY")
                 self.assertEqual(projection["upstream"], {
