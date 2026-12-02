@@ -61,3 +61,36 @@ smaller than before because most khipus have at least one pendant with an unknow
   pinned corpus does not carry it.
 - Exploratory training data. Not decipherment. Digests are integrity checks, not
   signatures.
+
+
+## Training-kit byte identity (issue #185; source-only HOLD)
+
+The historical Hub kit is not canonical trainer source. Materialize the four
+files at dataset revision f90a6d9d5bac23ead623e00f69af161faf85bdb3 into an
+operator-controlled, non-concurrently-mutated directory, not a symlink cache.
+
+    python -I research/okr_structure_sft/verify_training_kit.py /path/to/snapshot
+
+The checker is offline, bounded and standard-library only; it never imports,
+installs or executes the kit. Exit 3 means all four pinned digests matched but
+training remains HOLD. Exit 2 means verification failed. Digests pin observed
+Hub bytes, not signatures, the entire dataset tree, trainer authorship,
+checkpoint lineage or dispatch authority. This is not a hostile-filesystem
+sandbox.
+
+The historical job.sh globally installs packages and invokes training and
+evaluation with writable Hub targets; it is not an approved replacement
+launcher. PEP 668 compatibility requires a reviewed disposable virtual
+environment and an exact image digest. Pin the complete transitive dependency
+set with wheel hashes, including compatibility with the image's Torch/CUDA;
+verify imports, pip check and checkpoint serialization/restore in a bounded
+canary before paid dispatch. Do not override the externally-managed marker or
+run the historical script merely because its bytes match. See
+https://packaging.python.org/en/latest/specifications/externally-managed-environments/
+and https://docs.python.org/3/library/venv.html.
+
+The prior A100 run canceled at step 338/2000 remains non-resumable absent
+verified checkpoint, optimizer, scheduler and RNG lineage. The existing
+single-writer owner must verify the remaining budget, lease, immutable
+base/dataset/recipe, rights and release freeze before a separately admitted
+20-step canary.
