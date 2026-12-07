@@ -124,6 +124,30 @@ class CiRequirementLocks(unittest.TestCase):
                     for req, _hashes in rows:
                         self.assertIn(_pinned_version(req), wanted.specifier, _regen(name))
 
+    def test_universal_locks_preserve_supported_python_markers(self) -> None:
+        # Dependabot must not flatten the universal lock into one interpreter's
+        # resolution: NumPy 2.5+ excludes 3.11 and audioop-lts requires 3.13+.
+        from packaging.version import Version
+
+        for version in ("3.11", "3.12", "3.13"):
+            env = {"python_version": version, "python_full_version": version + ".0"}
+            for name in ("hub", "gradio-demo"):
+                with self.subTest(lock=name, python=version):
+                    pins = _lock(name)
+                    active = [
+                        req for req, _ in pins["numpy"]
+                        if req.marker is None or req.marker.evaluate(env)
+                    ]
+                    self.assertEqual(len(active), 1)
+                    if version == "3.11":
+                        self.assertLess(Version(_pinned_version(active[0])), Version("2.5"))
+                    if name == "gradio-demo":
+                        audio = [
+                            req for req, _ in pins.get("audioop-lts", [])
+                            if req.marker is None or req.marker.evaluate(env)
+                        ]
+                        self.assertEqual(len(audio), int(version == "3.13"))
+
     def test_gradio_lock_matches_the_demo_pins(self) -> None:
         # Dependabot bumps spaces/requirements.txt; CI must then test that exact
         # Gradio, not an older locked one.
