@@ -67,7 +67,8 @@ from .ayni import run_ayni
 from .shard import SHARD_K, SHARD_N, decode_rs, encode_rs, run_shard
 from .bay import BAY_RAILS, evaluate_bay, run_bay
 from .greenlight import evaluate_greenlight, run_greenlight
-from .prefix import PREFIX_STEMS, longest_hit, run_prefix
+from .prefix import PREFIX_STEMS, longest_hit
+, run_prefix
 from .route import ROUTE_E, ROUTE_N, run_route
 from .yawar import YAWAR_N, run_yawar
 from .wasi import WASI_ROOMS, run_wasi
@@ -78,7 +79,7 @@ from .nina import NINA_SPARKS, run_nina
 from .suyay import SUYAY_TICK, run_suyay
 from .huklla import run_huklla
 
-__version__ = "0.2.2"
+__version__ = "0.2.4"
 
 
 class _Result(dict[str, Any]):
@@ -126,7 +127,8 @@ class ReceiptAgent:
     def __init__(self, seed: int = 7) -> None:
         self.weights = receipt_agent.init_weights(seed)
 
-    def train(self, seed: int = 7, max_steps: int = 400, **kwargs: Any) -> _Result:
+    def train(self, seed: int = 7, max_steps: int = 400, **kwargs: Any) -> _Resul
+t:
         result = train_receipt_agent(seed=seed, max_steps=max_steps, **kwargs)
         self.weights = result["weights"]
         return result
@@ -218,7 +220,8 @@ __all__ = [
     "enqueue_all",
     "drain",
     "run_chaski",
-    "run_ayni",
+    "ru
+n_ayni",
     "SHARD_N",
     "SHARD_K",
     "encode_rs",
