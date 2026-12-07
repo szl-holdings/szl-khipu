@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail closed on any dependency inconsistency in the Gradio 6.32 locked demo.
 
-Gradio 6.32.0 supports Pillow 13.0.0, so the previous one-line temporary
+Gradio 6.33.0 supports Pillow 13.0.0, so the previous one-line temporary
 incompatibility exception is no longer necessary or permitted. This check
 does not imply Hugging Face production deployment or browser admission.
 """
