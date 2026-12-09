@@ -1,6 +1,6 @@
 {
  "builder": "research/okr_structure_sft/build_structure_sft.py",
- "builder_sha256": "5eb069d3309132839522ec4e8b8fd082f98e27fd2d72f4800eede41982a6f23a",
+ "builder_sha256": "5c815e83e5adea732f1fceb1c2b00584c037a5f47ea8e0f182ebdd9e2e8aa786",
  "cipher_rows_per_khipu": {
   "eval": 5,
   "train": 3

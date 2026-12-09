@@ -18,13 +18,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BenchmarkTests(unittest.TestCase):
     def test_retained_cpu_receipt_is_complete_and_bound_to_this_implementation(self):
-        receipt = ROOT / "benchmarks/results/yarqa-cpu-2026-09-19.json"
+        receipt = ROOT / "benchmarks/results/yarqa-cpu-20261209.json"
         report = json.loads(receipt.read_text(encoding="utf-8"))
         digest = report.pop("receipt_sha256")
         canonical = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.assertEqual(digest, hashlib.sha256(canonical.encode()).hexdigest())
-        self.assertEqual(digest, "300283554146b09a6b4b7ecf8abd5d24a6c1491ae82e5b60694d3e4e5f61338d")
-        self.assertEqual(report["source_revision"], "0e56e9a8451294e462160d64819add10e03f5dde")
+        self.assertEqual(digest, "58d5dad554844a73fb66c15a13b39a35920443319f7610c91ab205ffd133c04b")
+        self.assertEqual(report["source_revision"], "b689a896b4b4a20b7476384ab3be926552bb07a2")
         self.assertIs(report["tracked_worktree_dirty"], False)
         # These are the exact measured implementation and benchmark bytes;
         # a future source change needs its own receipt, not a relabeled old run.
@@ -53,7 +53,8 @@ class BenchmarkTests(unittest.TestCase):
         slowdowns = [row for row in cases if row["methods"]["block_local_output"]["p50_us"]
                      > row["methods"]["dense_masked_output"]["p50_us"]]
         self.assertEqual([(r["sequence"], r["canals"], r["seed"]) for r in slowdowns],
-                         [(1024, 1, 42)])
+                         []  # host-remeasured at b689a89, receipt 58d5dad5: zero block_local slowdown cases
+                         )
 
     def command(self, output):
         return [sys.executable, "-I", "-B", str(ROOT / "benchmarks/yarqa_cpu.py"),
