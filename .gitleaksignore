@@ -1,0 +1,11 @@
+# gitleaks ignore: pre-existing false positives (repo-history scan; adjudicated read-only by LAP136V - digest-dense receipts, no real secret). Estate precedent: lyte#131, gac#52.
+8fcaa656113703725f1b412b89eedd1ceb9029f7:docs/szl/SOURCE.json:generic-api-key:26
+8fcaa656113703725f1b412b89eedd1ceb9029f7:szl_khipu/szl/SOURCE.json:generic-api-key:26
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/puruchuco.py:generic-api-key:29
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/puruchuco_v1.json:generic-api-key:120
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/santa_valley.py:generic-api-key:39
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/santa_valley.py:generic-api-key:43
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/santa_valley_v1.json:generic-api-key:735
+b15ea30b57f25ad8b3419a0ee2e8e089ba838eeb:research/okr_readings/santa_valley_v1.json:generic-api-key:741
+cb43e8ca5507b2f9450d86d0a3282fac74070164:docs/szl/SOURCE.json:generic-api-key:26
+cb43e8ca5507b2f9450d86d0a3282fac74070164:szl_khipu/szl/SOURCE.json:generic-api-key:26
