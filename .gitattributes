@@ -8,3 +8,8 @@
 research/hjo_loom/*.json -text
 research/okr_corpus/*.json -text
 research/okr_corpus/LICENSE-OKR.txt -text
+
+# Source bytes are SHA-256-bound by benchmark receipts and the sealed OKR manifest.
+/szl_khipu/yarqa.py -text
+/benchmarks/yarqa_cpu.py -text
+/research/okr_structure_sft/build_structure_sft.py -text
