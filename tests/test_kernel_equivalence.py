@@ -694,6 +694,7 @@ class OnnxBackendTests(unittest.TestCase):
             backend = ob.OnnxAttentionBackend(model_bytes=b"not-an-onnx-model")
         except (ob.InvalidModelError, ob.BackendUnavailable):
             self.skipTest("onnxruntime/model unavailable: fail-closed path verified")
+            return
         with self.assertRaises(ob.InvalidModelError):
             backend.run_flat({}, [[0.0]])
 
