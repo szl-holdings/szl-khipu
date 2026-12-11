@@ -404,17 +404,21 @@ class GateTests(unittest.TestCase):
         n, d, dv = 4, 3, 2
         q = [[0.0] * d for _ in range(n)]
         k = [[0.0] * d for _ in range(n)]
-        v = [[float(i + 1), float(i + 2)] for i in range(n)]
+        v = [[float(i + j + 1) for j in range(dv)] for i in range(n)]
         tiled = ta.tiled_attention(q, k, v, br=2, bc=2)
         naive = ta.naive_attention(q, k, v)
         self.assertTrue(ta.equivalence(tiled, naive, 1e-12)["equivalent"])
         self.assertEqual(tiled["masked_rows"], [])
+        self.assertEqual(tiled["out"], [[2.5, 3.5]] * n)
+        self.assertEqual(naive["out"], [[2.5, 3.5]] * n)
 
         mask = [[True, True, False, False] for _ in range(n)]
         tiled2 = ta.tiled_attention(q, k, v, br=2, bc=2, mask=mask)
         naive2 = ta.naive_attention(q, k, v, mask=mask)
         self.assertTrue(ta.equivalence(tiled2, naive2, 1e-12)["equivalent"])
         self.assertEqual(tiled2["masked_rows"], [])
+        self.assertEqual(tiled2["out"], [[1.5, 2.5]] * n)
+        self.assertEqual(naive2["out"], [[1.5, 2.5]] * n)
 
         vec = next(x for x in gv.golden_suite() if x.name == "n5d4-causal")
         t3 = ta.tiled_attention(vec.q, vec.k, vec.v, br=2, bc=2, mask=vec.mask)
