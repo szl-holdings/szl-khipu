@@ -1,0 +1,1370 @@
+{
+  "cases": [
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "e4ddf3a0025d9b8b7d89788df49e226ea6cb0ee38551e91093c91f6ebf3cda26",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 2949.8,
+          "p95_us": 3220.25,
+          "samples_us": [
+            3250.3,
+            2949.8,
+            2777.3
+          ],
+          "traced_peak_allocation_bytes": 395403
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3372.9,
+          "p95_us": 3526.89,
+          "samples_us": [
+            3372.9,
+            3245.8,
+            3544.0
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3662.2,
+          "p95_us": 4218.31,
+          "samples_us": [
+            4280.1,
+            3662.2,
+            3612.4
+          ],
+          "traced_peak_allocation_bytes": 2433843
+        }
+      },
+      "seed": 7,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "2a622887b602f5b4437112130fdfc0b79449c60e4e80659ca70f39d6bfee7da3",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 2833.7,
+          "p95_us": 3050.69,
+          "samples_us": [
+            3074.8,
+            2833.7,
+            2714.0
+          ],
+          "traced_peak_allocation_bytes": 395403
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3292.9,
+          "p95_us": 3628.96,
+          "samples_us": [
+            3666.3,
+            3292.9,
+            3223.8
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3408.0,
+          "p95_us": 3456.15,
+          "samples_us": [
+            3461.5,
+            3408.0,
+            3335.5
+          ],
+          "traced_peak_allocation_bytes": 2433843
+        }
+      },
+      "seed": 17,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "7afafeda051b92aa46d3fc440362de4c2927ff3b517a4cc18b5b6186f022aeb1",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 2951.6,
+          "p95_us": 3301.07,
+          "samples_us": [
+            3339.9,
+            2951.6,
+            2788.4
+          ],
+          "traced_peak_allocation_bytes": 395403
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3626.8,
+          "p95_us": 3752.3500000000004,
+          "samples_us": [
+            3626.8,
+            3766.3,
+            3537.6
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3948.7,
+          "p95_us": 4592.83,
+          "samples_us": [
+            3665.7,
+            4664.4,
+            3948.7
+          ],
+          "traced_peak_allocation_bytes": 2433843
+        }
+      },
+      "seed": 42,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "e4ddf3a0025d9b8b7d89788df49e226ea6cb0ee38551e91093c91f6ebf3cda26",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 1062.7,
+          "p95_us": 1475.7099999999998,
+          "samples_us": [
+            1055.2,
+            1062.7,
+            1521.6
+          ],
+          "traced_peak_allocation_bytes": 199779
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3363.4,
+          "p95_us": 3551.4100000000003,
+          "samples_us": [
+            3572.3,
+            3363.4,
+            3307.3
+          ],
+          "traced_peak_allocation_bytes": 1575603
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 2654.7,
+          "p95_us": 2807.7,
+          "samples_us": [
+            2599.0,
+            2654.7,
+            2824.7
+          ],
+          "traced_peak_allocation_bytes": 2101891
+        }
+      },
+      "seed": 7,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "2a622887b602f5b4437112130fdfc0b79449c60e4e80659ca70f39d6bfee7da3",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 1160.9,
+          "p95_us": 1253.06,
+          "samples_us": [
+            1263.3,
+            1160.9,
+            1122.6
+          ],
+          "traced_peak_allocation_bytes": 199779
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3330.5,
+          "p95_us": 3493.4,
+          "samples_us": [
+            3282.9,
+            3511.5,
+            3330.5
+          ],
+          "traced_peak_allocation_bytes": 1575603
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 2810.4,
+          "p95_us": 3311.8799999999997,
+          "samples_us": [
+            2810.4,
+            2713.5,
+            3367.6
+          ],
+          "traced_peak_allocation_bytes": 2101891
+        }
+      },
+      "seed": 17,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "7afafeda051b92aa46d3fc440362de4c2927ff3b517a4cc18b5b6186f022aeb1",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 1023.3,
+          "p95_us": 1027.71,
+          "samples_us": [
+            1023.3,
+            1028.2,
+            994.1
+          ],
+          "traced_peak_allocation_bytes": 199779
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3156.9,
+          "p95_us": 3217.74,
+          "samples_us": [
+            3156.9,
+            3117.8,
+            3224.5
+          ],
+          "traced_peak_allocation_bytes": 1575603
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 2613.3,
+          "p95_us": 2615.46,
+          "samples_us": [
+            2615.7,
+            2613.3,
+            2555.3
+          ],
+          "traced_peak_allocation_bytes": 2101891
+        }
+      },
+      "seed": 42,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "e4ddf3a0025d9b8b7d89788df49e226ea6cb0ee38551e91093c91f6ebf3cda26",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2048,
+          "max_abs_error": 0.0,
+          "p50_us": 1447.5,
+          "p95_us": 1807.5,
+          "samples_us": [
+            1847.5,
+            1447.5,
+            1390.8
+          ],
+          "traced_peak_allocation_bytes": 151285
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3652.5,
+          "p95_us": 4286.73,
+          "samples_us": [
+            4357.2,
+            3652.5,
+            3492.8
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3504.5,
+          "p95_us": 3647.15,
+          "samples_us": [
+            3663.0,
+            3191.3,
+            3504.5
+          ],
+          "traced_peak_allocation_bytes": 2236387
+        }
+      },
+      "seed": 7,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "2a622887b602f5b4437112130fdfc0b79449c60e4e80659ca70f39d6bfee7da3",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2048,
+          "max_abs_error": 0.0,
+          "p50_us": 1348.7,
+          "p95_us": 1435.55,
+          "samples_us": [
+            1348.7,
+            1445.2,
+            1206.3
+          ],
+          "traced_peak_allocation_bytes": 151285
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3349.6,
+          "p95_us": 3355.0899999999997,
+          "samples_us": [
+            3297.6,
+            3349.6,
+            3355.7
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 2974.6,
+          "p95_us": 3374.2,
+          "samples_us": [
+            2974.6,
+            2785.2,
+            3418.6
+          ],
+          "traced_peak_allocation_bytes": 2236387
+        }
+      },
+      "seed": 17,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "7afafeda051b92aa46d3fc440362de4c2927ff3b517a4cc18b5b6186f022aeb1",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2048,
+          "max_abs_error": 0.0,
+          "p50_us": 1466.5,
+          "p95_us": 1515.82,
+          "samples_us": [
+            1466.5,
+            1190.7,
+            1521.3
+          ],
+          "traced_peak_allocation_bytes": 151285
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3439.9,
+          "p95_us": 3679.3,
+          "samples_us": [
+            3705.9,
+            3232.2,
+            3439.9
+          ],
+          "traced_peak_allocation_bytes": 1575699
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 3424.4,
+          "p95_us": 3608.54,
+          "samples_us": [
+            3424.4,
+            3629.0,
+            3376.5
+          ],
+          "traced_peak_allocation_bytes": 2236387
+        }
+      },
+      "seed": 42,
+      "sequence": 256,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "48a3a989844f284b312e89abb680f93185ef113e0cad1fd1470bbcc186618bcd",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 42215.9,
+          "p95_us": 44267.27,
+          "samples_us": [
+            37089.2,
+            44495.2,
+            42215.9
+          ],
+          "traced_peak_allocation_bytes": 1575179
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 50914.6,
+          "p95_us": 53917.630000000005,
+          "samples_us": [
+            54251.3,
+            50914.6,
+            45487.6
+          ],
+          "traced_peak_allocation_bytes": 25174683
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 58733.5,
+          "p95_us": 62170.24,
+          "samples_us": [
+            56644.6,
+            62552.1,
+            58733.5
+          ],
+          "traced_peak_allocation_bytes": 36202188
+        }
+      },
+      "seed": 7,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "59adac068e360ce4197cbe6290b3d5215394559d9f68fe6c3a5f3b988cbc28f4",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 38372.8,
+          "p95_us": 40586.98,
+          "samples_us": [
+            37408.9,
+            38372.8,
+            40833.0
+          ],
+          "traced_peak_allocation_bytes": 1575179
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 49316.7,
+          "p95_us": 65677.34999999999,
+          "samples_us": [
+            49316.7,
+            67495.2,
+            48026.2
+          ],
+          "traced_peak_allocation_bytes": 25174683
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 56850.1,
+          "p95_us": 63200.770000000004,
+          "samples_us": [
+            54640.4,
+            63906.4,
+            56850.1
+          ],
+          "traced_peak_allocation_bytes": 36202188
+        }
+      },
+      "seed": 17,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "36cf1b096fb8f9d6177ec094f20ce651fc4856755745c2571d160c945e6ccad9",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 47464.1,
+          "p95_us": 47560.03999999999,
+          "samples_us": [
+            47570.7,
+            47464.1,
+            40555.7
+          ],
+          "traced_peak_allocation_bytes": 1575179
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 53978.5,
+          "p95_us": 59635.72,
+          "samples_us": [
+            53978.5,
+            60264.3,
+            49724.6
+          ],
+          "traced_peak_allocation_bytes": 25174683
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 62732.1,
+          "p95_us": 62871.96,
+          "samples_us": [
+            53010.9,
+            62887.5,
+            62732.1
+          ],
+          "traced_peak_allocation_bytes": 36202188
+        }
+      },
+      "seed": 42,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "48a3a989844f284b312e89abb680f93185ef113e0cad1fd1470bbcc186618bcd",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 11310.2,
+          "p95_us": 11579.12,
+          "samples_us": [
+            11609.0,
+            11310.2,
+            11063.9
+          ],
+          "traced_peak_allocation_bytes": 788803
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 49026.1,
+          "p95_us": 49694.71,
+          "samples_us": [
+            49026.1,
+            49769.0,
+            47420.2
+          ],
+          "traced_peak_allocation_bytes": 25174707
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 47506.7,
+          "p95_us": 53492.149999999994,
+          "samples_us": [
+            54157.2,
+            47506.7,
+            39564.2
+          ],
+          "traced_peak_allocation_bytes": 31995651
+        }
+      },
+      "seed": 7,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "59adac068e360ce4197cbe6290b3d5215394559d9f68fe6c3a5f3b988cbc28f4",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 11899.0,
+          "p95_us": 12068.019999999999,
+          "samples_us": [
+            11588.0,
+            11899.0,
+            12086.8
+          ],
+          "traced_peak_allocation_bytes": 788803
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 52661.6,
+          "p95_us": 55225.07,
+          "samples_us": [
+            51959.2,
+            55509.9,
+            52661.6
+          ],
+          "traced_peak_allocation_bytes": 25174707
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 42642.3,
+          "p95_us": 43794.21,
+          "samples_us": [
+            42568.1,
+            43922.2,
+            42642.3
+          ],
+          "traced_peak_allocation_bytes": 31995651
+        }
+      },
+      "seed": 17,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "36cf1b096fb8f9d6177ec094f20ce651fc4856755745c2571d160c945e6ccad9",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 12010.0,
+          "p95_us": 15727.269999999999,
+          "samples_us": [
+            12010.0,
+            11266.4,
+            16140.3
+          ],
+          "traced_peak_allocation_bytes": 788803
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 49767.7,
+          "p95_us": 52822.840000000004,
+          "samples_us": [
+            47604.0,
+            49767.7,
+            53162.3
+          ],
+          "traced_peak_allocation_bytes": 25174707
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 47116.2,
+          "p95_us": 48639.0,
+          "samples_us": [
+            43550.1,
+            47116.2,
+            48808.2
+          ],
+          "traced_peak_allocation_bytes": 31995651
+        }
+      },
+      "seed": 42,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "48a3a989844f284b312e89abb680f93185ef113e0cad1fd1470bbcc186618bcd",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 4419.0,
+          "p95_us": 5409.179999999999,
+          "samples_us": [
+            4192.4,
+            5519.2,
+            4419.0
+          ],
+          "traced_peak_allocation_bytes": 624533
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 48569.6,
+          "p95_us": 49389.409999999996,
+          "samples_us": [
+            49480.5,
+            47863.7,
+            48569.6
+          ],
+          "traced_peak_allocation_bytes": 25174803
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 37880.7,
+          "p95_us": 37906.89,
+          "samples_us": [
+            37880.7,
+            35737.0,
+            37909.8
+          ],
+          "traced_peak_allocation_bytes": 34155363
+        }
+      },
+      "seed": 7,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "59adac068e360ce4197cbe6290b3d5215394559d9f68fe6c3a5f3b988cbc28f4",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 4707.8,
+          "p95_us": 5799.77,
+          "samples_us": [
+            5921.1,
+            4707.8,
+            4138.9
+          ],
+          "traced_peak_allocation_bytes": 624533
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 48964.5,
+          "p95_us": 53726.670000000006,
+          "samples_us": [
+            54255.8,
+            48964.5,
+            48801.7
+          ],
+          "traced_peak_allocation_bytes": 25174803
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 37594.2,
+          "p95_us": 38675.009999999995,
+          "samples_us": [
+            37594.2,
+            38795.1,
+            35749.9
+          ],
+          "traced_peak_allocation_bytes": 34155363
+        }
+      },
+      "seed": 17,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "36cf1b096fb8f9d6177ec094f20ce651fc4856755745c2571d160c945e6ccad9",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 32768,
+          "max_abs_error": 0.0,
+          "p50_us": 5076.0,
+          "p95_us": 5783.490000000001,
+          "samples_us": [
+            5076.0,
+            4653.1,
+            5862.1
+          ],
+          "traced_peak_allocation_bytes": 624533
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 53576.1,
+          "p95_us": 53641.08,
+          "samples_us": [
+            53648.3,
+            53576.1,
+            48060.7
+          ],
+          "traced_peak_allocation_bytes": 25174803
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 8388608,
+          "max_abs_error": 0.0,
+          "p50_us": 38037.0,
+          "p95_us": 41706.84,
+          "samples_us": [
+            38037.0,
+            42114.6,
+            35530.3
+          ],
+          "traced_peak_allocation_bytes": 34155363
+        }
+      },
+      "seed": 42,
+      "sequence": 1024,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "43e0916fa1a21bc7259fff8be8f94dcef7454b1cbf11409c496311f0dcdc71f6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2097152,
+          "max_abs_error": 0.0,
+          "p50_us": 727043.5,
+          "p95_us": 938420.47,
+          "samples_us": [
+            709773.7,
+            727043.5,
+            961906.8
+          ],
+          "traced_peak_allocation_bytes": 6293771
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 803105.4,
+          "p95_us": 838125.3,
+          "samples_us": [
+            803105.4,
+            788761.7,
+            842016.4
+          ],
+          "traced_peak_allocation_bytes": 402686619
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 946912.3,
+          "p95_us": 978198.82,
+          "samples_us": [
+            861341.0,
+            946912.3,
+            981675.1
+          ],
+          "traced_peak_allocation_bytes": 572622540
+        }
+      },
+      "seed": 7,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "1a14939f51a68cb3ea2959fd30f97b1538665949cdd2ec2178bf4a6a3d31b61d",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2097152,
+          "max_abs_error": 0.0,
+          "p50_us": 741559.3,
+          "p95_us": 744698.05,
+          "samples_us": [
+            741559.3,
+            733879.2,
+            745046.8
+          ],
+          "traced_peak_allocation_bytes": 6293771
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 816544.9,
+          "p95_us": 882105.76,
+          "samples_us": [
+            797914.8,
+            816544.9,
+            889390.3
+          ],
+          "traced_peak_allocation_bytes": 402686619
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 872056.3,
+          "p95_us": 914781.64,
+          "samples_us": [
+            872056.3,
+            859342.1,
+            919528.9
+          ],
+          "traced_peak_allocation_bytes": 572622540
+        }
+      },
+      "seed": 17,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 1,
+      "head_dim": 64,
+      "input_sha256": "5149adce4a24b8d8867d67267172384fc945b871ceaf642eb22dd9e1037dd6e6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 2097152,
+          "max_abs_error": 0.0,
+          "p50_us": 727067.2,
+          "p95_us": 729828.3099999999,
+          "samples_us": [
+            730135.1,
+            727067.2,
+            716046.8
+          ],
+          "traced_peak_allocation_bytes": 6293771
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 832523.4,
+          "p95_us": 890566.65,
+          "samples_us": [
+            832523.4,
+            897015.9,
+            808156.2
+          ],
+          "traced_peak_allocation_bytes": 402686619
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 913242.4,
+          "p95_us": 929635.4500000001,
+          "samples_us": [
+            931456.9,
+            913242.4,
+            871412.2
+          ],
+          "traced_peak_allocation_bytes": 572622540
+        }
+      },
+      "seed": 42,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "43e0916fa1a21bc7259fff8be8f94dcef7454b1cbf11409c496311f0dcdc71f6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 193665.6,
+          "p95_us": 201726.0,
+          "samples_us": [
+            193665.6,
+            167255.4,
+            202621.6
+          ],
+          "traced_peak_allocation_bytes": 3148099
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 830710.7,
+          "p95_us": 852709.22,
+          "samples_us": [
+            774266.5,
+            855153.5,
+            830710.7
+          ],
+          "traced_peak_allocation_bytes": 402686643
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 694870.6,
+          "p95_us": 755326.48,
+          "samples_us": [
+            675805.0,
+            694870.6,
+            762043.8
+          ],
+          "traced_peak_allocation_bytes": 505464579
+        }
+      },
+      "seed": 7,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "1a14939f51a68cb3ea2959fd30f97b1538665949cdd2ec2178bf4a6a3d31b61d",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 245045.8,
+          "p95_us": 311169.34,
+          "samples_us": [
+            169837.8,
+            318516.4,
+            245045.8
+          ],
+          "traced_peak_allocation_bytes": 3148099
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1031297.9,
+          "p95_us": 1277724.92,
+          "samples_us": [
+            827138.8,
+            1031297.9,
+            1305105.7
+          ],
+          "traced_peak_allocation_bytes": 402686643
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1234530.1,
+          "p95_us": 1282042.9000000001,
+          "samples_us": [
+            689594.9,
+            1287322.1,
+            1234530.1
+          ],
+          "traced_peak_allocation_bytes": 505464579
+        }
+      },
+      "seed": 17,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 4,
+      "head_dim": 64,
+      "input_sha256": "5149adce4a24b8d8867d67267172384fc945b871ceaf642eb22dd9e1037dd6e6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 524288,
+          "max_abs_error": 0.0,
+          "p50_us": 219751.6,
+          "p95_us": 229524.16,
+          "samples_us": [
+            219751.6,
+            230610.0,
+            174544.2
+          ],
+          "traced_peak_allocation_bytes": 3148099
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1026373.8,
+          "p95_us": 1224449.22,
+          "samples_us": [
+            1026373.8,
+            1246457.6,
+            822949.8
+          ],
+          "traced_peak_allocation_bytes": 402686643
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 943815.9,
+          "p95_us": 1060644.1800000002,
+          "samples_us": [
+            1073625.1,
+            869069.3,
+            943815.9
+          ],
+          "traced_peak_allocation_bytes": 505464579
+        }
+      },
+      "seed": 42,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "43e0916fa1a21bc7259fff8be8f94dcef7454b1cbf11409c496311f0dcdc71f6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 74792.7,
+          "p95_us": 76143.59999999999,
+          "samples_us": [
+            74792.7,
+            56071.5,
+            76293.7
+          ],
+          "traced_peak_allocation_bytes": 2492309
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1388841.5,
+          "p95_us": 1428170.6,
+          "samples_us": [
+            1388841.5,
+            1432540.5,
+            994481.3
+          ],
+          "traced_peak_allocation_bytes": 402686739
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 951920.9,
+          "p95_us": 1023074.9,
+          "samples_us": [
+            1030980.9,
+            951920.9,
+            753388.9
+          ],
+          "traced_peak_allocation_bytes": 540055395
+        }
+      },
+      "seed": 7,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "1a14939f51a68cb3ea2959fd30f97b1538665949cdd2ec2178bf4a6a3d31b61d",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 147486.8,
+          "p95_us": 184954.34,
+          "samples_us": [
+            189117.4,
+            147486.8,
+            127488.0
+          ],
+          "traced_peak_allocation_bytes": 2492309
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 2115245.4,
+          "p95_us": 2131409.85,
+          "samples_us": [
+            2035943.2,
+            2115245.4,
+            2133205.9
+          ],
+          "traced_peak_allocation_bytes": 402686739
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1559702.0,
+          "p95_us": 1658171.45,
+          "samples_us": [
+            1669112.5,
+            1533710.6,
+            1559702.0
+          ],
+          "traced_peak_allocation_bytes": 540055395
+        }
+      },
+      "seed": 17,
+      "sequence": 4096,
+      "value_dim": 64
+    },
+    {
+      "canals": 16,
+      "head_dim": 64,
+      "input_sha256": "5149adce4a24b8d8867d67267172384fc945b871ceaf642eb22dd9e1037dd6e6",
+      "methods": {
+        "block_local_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 131072,
+          "max_abs_error": 0.0,
+          "p50_us": 149035.0,
+          "p95_us": 177418.39,
+          "samples_us": [
+            118692.4,
+            180572.1,
+            149035.0
+          ],
+          "traced_peak_allocation_bytes": 2492309
+        },
+        "dense_masked_output": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1726579.0,
+          "p95_us": 2078563.8699999999,
+          "samples_us": [
+            1726579.0,
+            1708230.8,
+            2117673.3
+          ],
+          "traced_peak_allocation_bytes": 402686739
+        },
+        "legacy_diagnostics": {
+          "correctness_parity_pass": true,
+          "largest_score_tensor_bytes_derived": 134217728,
+          "max_abs_error": 0.0,
+          "p50_us": 1811190.0,
+          "p95_us": 1865609.22,
+          "samples_us": [
+            1534594.5,
+            1811190.0,
+            1871655.8
+          ],
+          "traced_peak_allocation_bytes": 540055395
+        }
+      },
+      "seed": 42,
+      "sequence": 4096,
+      "value_dim": 64
+    }
+  ],
+  "hardware": {
+    "gpu": "NOT_EXERCISED",
+    "logical_cpus": 16,
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+    "release": "11",
+    "system": "Windows"
+  },
+  "integrity": "SHA256_ONLY_NOT_A_SIGNATURE",
+  "observation": "LOCAL_MEASUREMENT",
+  "observed_at": "2026-12-11T20:28:16.751682+00:00",
+  "protocol": {
+    "atol": 1e-12,
+    "autograd": "NOT_SUPPORTED_NUMPY_API",
+    "comparability": "legacy returns dense probabilities and leakage diagnostics; dense_masked_output and block_local_output return outputs only",
+    "dtype": "float64",
+    "energy_joules": null,
+    "memory": "separate tracemalloc run; traced allocation proxy only; excludes inputs allocated before tracing and may omit BLAS/native allocations",
+    "peak_process_memory_bytes": null,
+    "query_block_size": 64,
+    "rtol": 1e-12,
+    "samples": 3,
+    "timing": "perf_counter_ns; interleaved method order; no tracing",
+    "warmup": 1
+  },
+  "receipt_sha256": "25f80d893ff3ec6d59929ddbd5a2d26306d51a8fe2a378aff73157594ce53714",
+  "schema": "szl.yarqa-cpu-benchmark/v1",
+  "software": {
+    "numpy": "2.4.6",
+    "numpy_config": "Build Dependencies:\n  blas:\n    detection method: pkgconfig\n    found: true\n    include directory: C:/Users/runneradmin/AppData/Local/Temp/cibw-run-an6kartf/cp312-win_amd64/build/venv/Lib/site-packages/scipy_openblas64/include\n    lib directory: C:/Users/runneradmin/AppData/Local/Temp/cibw-run-an6kartf/cp312-win_amd64/build/venv/Lib/site-packages/scipy_openblas64/lib\n    name: scipy-openblas\n    openblas configuration: OpenBLAS 0.3.31.188.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY\n      SkylakeX MAX_THREADS=24\n    pc file directory: D:/a/numpy-release/numpy-release/.openblas\n    version: 0.3.31.188.0\n  lapack:\n    detection method: pkgconfig\n    found: true\n    include directory: C:/Users/runneradmin/AppData/Local/Temp/cibw-run-an6kartf/cp312-win_amd64/build/venv/Lib/site-packages/scipy_openblas64/include\n    lib directory: C:/Users/runneradmin/AppData/Local/Temp/cibw-run-an6kartf/cp312-win_amd64/build/venv/Lib/site-packages/scipy_openblas64/lib\n    name: scipy-openblas\n    openblas configuration: OpenBLAS 0.3.31.188.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY\n      SkylakeX MAX_THREADS=24\n    pc file directory: D:/a/numpy-release/numpy-release/.openblas\n    version: 0.3.31.188.0\nCompilers:\n  c:\n    commands: cl\n    linker: link\n    name: msvc\n    version: 19.44.35226\n  c++:\n    commands: cl\n    linker: link\n    name: msvc\n    version: 19.44.35226\n  cython:\n    commands: cython\n    linker: cython\n    name: cython\n    version: 3.2.4\nMachine Information:\n  build:\n    cpu: x86_64\n    endian: little\n    family: x86_64\n    system: windows\n  host:\n    cpu: x86_64\n    endian: little\n    family: x86_64\n    system: windows\nPython Information:\n  path: C:\\Users\\runneradmin\\AppData\\Local\\Temp\\build-env-7d8qrmlg\\Scripts\\python.exe\n  version: '3.12'\nSIMD Extensions:\n  baseline:\n  - X86_V2\n  found:\n  - X86_V3\n\n",
+    "python": "3.12.10"
+  },
+  "source_files_sha256": {
+    "benchmarks/yarqa_cpu.py": "931e7032a8ad4de6ee94751eff8a5885611ab401a5e4e0299ae9644310c6a3fd",
+    "szl_khipu/yarqa.py": "14c7e1b91fefc5b21e9154a5f314701e3e2a7811dee05be6db70b7bab032e039"
+  },
+  "source_revision": "b689a896b4b4a20b7476384ab3be926552bb07a2",
+  "thread_controls_requested": {
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tracked_worktree_dirty": false
+}
