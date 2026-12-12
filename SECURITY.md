@@ -13,3 +13,10 @@ not load Hub `joblib` pickles, and does not claim proven trust.
   security boundary; Λ is Conjecture 1 OPEN.
 
 Apache-2.0. Copyright 2026 SZL Holdings.
+
+## Reporting a Vulnerability
+
+Report suspected vulnerabilities privately to security@szlholdings.com,
+or via the GitHub private advisory form:
+
+https://github.com/szl-holdings/szl-khipu/security/advisories/new
