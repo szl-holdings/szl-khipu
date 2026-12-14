@@ -18,6 +18,10 @@ Inspect advisory NumPy kernels, small reference fixtures, and hash-chained run r
 
 [Explore in Command Lab](https://huggingface.co/spaces/SZLHOLDINGS/szl-command-lab) · [Build](https://github.com/szl-holdings/szl-khipu) · [Evidence](https://github.com/szl-holdings/szl-khipu/blob/8d06c9333b636a86a27d88feb49097906833af30/README.md)
 
+## Scope and data boundary
+
+The repository covers advisory NumPy kernels, small reference fixtures, and hash-chained run receipts. Whether it is non-clinical is UNKNOWN; no patient-data, PHI, or synthetic-only policy is stated.
+
 ## Before you use it
 
 - Λ is advisory: Conjecture 1 OPEN and proven_trust=false.
