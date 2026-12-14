@@ -101,6 +101,10 @@ class HonestyDocs(unittest.TestCase):
         declared = tomllib.loads(text)["project"]["version"]
         self.assertRegex(declared, r"^\d+\.\d+\.\d+$")
         self.assertEqual(szl_khipu.__version__, declared)
+        lock = tomllib.loads(_read(ROOT / "uv.lock"))
+        package = [row for row in lock["package"] if row["name"] == "szl-khipu"]
+        self.assertEqual(len(package), 1)
+        self.assertEqual(package[0]["version"], declared)
         self.assertIn('requires-python = ">=3.11"', text)
         self.assertIn("numpy>=1.26", text)
         self.assertIn("gradio", text)
