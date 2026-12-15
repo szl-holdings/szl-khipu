@@ -1,18 +1,27 @@
 ---
-title: Khipu Proof Loom 3D
+title: Khipu Proof Loom
 emoji: 🪢
 colorFrom: blue
 colorTo: yellow
 sdk: gradio
-sdk_version: 6.33.0
+sdk_version: 6.32.0
 python_version: '3.11'
 app_file: app.py
 pinned: false
 license: apache-2.0
 short_description: Real khipu arithmetic and X^a=Y^b theorems, exact in 3D
 ---
+# Khipu Proof Loom
 
-# Khipu Proof Loom — pure-Python exact research lab
+Exact, pure-Python research lab for arithmetic in Andean khipu records and for X^a = Y^b theorems, rendered in 3D. The two kinds of knots are never conflated.
+
+| | |
+|---|---|
+| **Artifact** | Research application and source |
+| **Status** | Results as stated below, each with its method and null |
+| **Organization** | [SZL Holdings](https://huggingface.co/SZLHOLDINGS) · [GitHub](https://github.com/szl-holdings) |
+
+[Source](https://github.com/szl-holdings/szl-khipu) · [Open Khipu Repository](https://github.com/khipulab/open-khipu-repository)
 
 Authoritative source: [szl-holdings/szl-khipu](https://github.com/szl-holdings/szl-khipu).
 Application source is Python only; Gradio packages the browser-side WebGL viewer.
