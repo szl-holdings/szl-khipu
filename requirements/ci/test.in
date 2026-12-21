@@ -5,4 +5,4 @@
 #   uv pip compile requirements/ci/test.in --universal --python-version 3.11 --generate-hashes -o requirements/ci/test.txt
 numpy>=1.26
 pytest
-PyYAML>=6.0,<7
+PyYAML>=6.0.5,<7

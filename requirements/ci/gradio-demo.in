@@ -8,6 +8,6 @@
 #   uv pip compile requirements/ci/gradio-demo.in --universal --python-version 3.11 --generate-hashes --overrides requirements/ci/pillow-security-override.txt -o requirements/ci/gradio-demo.txt
 numpy>=1.26
 pytest
-PyYAML>=6.0,<7
+PyYAML>=6.0.5,<7
 gradio>=6.27.0,<7
 -r ../../spaces/requirements.txt
