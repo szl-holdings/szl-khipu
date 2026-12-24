@@ -116,87 +116,73 @@ class HonestyDocs(unittest.TestCase):
         for kw in ('"governed-ai"', '"khipu"', '"lambda-gate"', '"yarqa"', '"receipts"'):
             self.assertIn(kw, text)
 
-    def test_kernel_card_get_kernel(self) -> None:
-        import ast
-        import copy
-
-        text = _read(ROOT / "hf" / "szl-khipu-kernels" / "README.md")
+    def _assert_legacy_kernel_card_documentation_only(self, text: str) -> None:
+        # This is an evidence-only legacy model ID, not a native kernel release.
+        # Restrict frontmatter to the exact reviewed, non-library metadata.
+        # HF can infer a library from a tag even if library_name is absent.
+        parts = text.split("---\n", 2)
+        self.assertEqual(len(parts), 3)
+        self.assertEqual(parts[0], "")
+        expected_header = (
+            "license: apache-2.0\n"
+            "tags:\n"
+            "  - governed-ai\n"
+            "  - khipu\n"
+            "  - lambda-gate\n"
+            "  - yarqa\n"
+            "  - numpy\n"
+            "  - szl-kind:card-only\n"
+            "  - szl-audit:2026-12-21\n"
+        )
+        self.assertEqual(parts[1], expected_header)
+        body = parts[2]
         for phrase in (
-            "library_name: kernels", "SOFTWARE", "advisory", "proven_trust=false",
-            "Conjecture 1 OPEN", "CUDA", "UNAVAILABLE",
-            "First-class kernel release qualification: UNKNOWN",
-            "Artifact presence alone does not establish trained-model validity.",
-            "uploads only this card", "do not establish", "package API parity",
-            "not a successful loader or runtime test",
+            "CARD_ONLY", "no weights or executable source",
+            "Do not use its automatically generated load, fine-tune, batch inference, or deployment controls",
+            "First-class kernel release qualification for this exact slug is UNKNOWN",
+            "proven_trust=false", "Conjecture 1 OPEN", "CUDA", "UNAVAILABLE",
+            "uploads only this card", "package API parity",
+            "PLACEHOLDER", "Different repository ID and API",
+            "No remote execution example is provided",
+            "not an executable test", "a39337438ff39fd4cee4593c2a4bbd9303adc685",
+            "https://pypi.org/project/szl-khipu-kernels/0.1.0/",
+            "https://huggingface.co/kernels/SZLHOLDINGS/szl-kernels",
+            "https://github.com/szl-holdings/szl-khipu/tree/0287737a526df48f5182f8e8a5f5e4bb2fbaea27",
+            "de8cb70313269b135cf6ea2a9a842d3a39426dd0",
         ):
-            self.assertIn(phrase, text)
-        normalized = " ".join(text.split())
-        self.assertIn("permits execution of the selected repository's Python", normalized)
-        self.assertIn("does not verify hashes, publisher authorization or compatibility", normalized)
-        self.assertIn("observations, not kernel publication approval", normalized)
-        self.assertNotIn("LIVE", text)
-        self.assertNotRegex(text, r"(?m)^\s*(?:GET|POST)\s+/api/")
-        self.assertNotIn("Field leader", text)
+            self.assertIn(phrase, body)
+        self.assertNotRegex(body, r"(?i)\b(?:get_kernel|from_pretrained|snapshot_download)\s*\(")
+        self.assertNotRegex(body, r"(?i)\btrust_remote_code\s*=")
+        self.assertNotRegex(body, r"(?im)^\s*(?:GET|POST)\s+/api/")
+        self.assertNotRegex(body, r"(?i)<\s*script\b")
+        # The only allowed fenced block is the citation, not executable code.
+        fences = re.findall(r"(?m)^\s*(?:```|~~~)([^\n]*)$", body)
+        self.assertEqual(fences, ["bibtex", ""])
+        self.assertNotIn("LIVE", body)
+        self.assertNotIn("Field leader", body)
 
-        loaders = []
-        for snippet in re.findall(r"```python\n(.*?)\n```", text, re.DOTALL):
-            tree = ast.parse(snippet)
-            calls = [node for node in ast.walk(tree)
-                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                     and node.func.id == "get_kernel"]
-            for call in calls:
-                self.assertEqual(len(call.args), 1)
-                self.assertIsInstance(call.args[0], ast.Constant)
-                self.assertEqual(call.args[0].value, "SZLHOLDINGS/szl-khipu-kernels")
-                keywords = {item.arg: item.value for item in call.keywords}
-                self.assertEqual(set(keywords), {"revision", "trust_remote_code"})
-                self.assertIsInstance(keywords["trust_remote_code"], ast.Constant)
-                self.assertIs(keywords["trust_remote_code"].value, True)
-                revision = keywords["revision"]
-                self.assertIsInstance(revision, ast.Name)
+    def test_kernel_card_is_documentation_only(self) -> None:
+        text = _read(ROOT / "hf" / "szl-khipu-kernels" / "README.md")
+        self._assert_legacy_kernel_card_documentation_only(text)
 
-                prefix = []
-                for node in tree.body:
-                    if isinstance(node, ast.ImportFrom) and node.module == "kernels":
-                        self.assertEqual([item.name for item in node.names], ["get_kernel"])
-                        break
-                    if isinstance(node, ast.Import):
-                        self.assertEqual([item.name for item in node.names], ["re"])
-                        continue
-                    self.assertIsInstance(node, (ast.Assign, ast.If))
-                    prefix.append(node)
-                else:
-                    self.fail("Revision guard must precede the kernels import")
-                assignments = [node for node in prefix if isinstance(node, ast.Assign)]
-                self.assertEqual(len(assignments), 1)
-                assignment = assignments[0]
-                self.assertEqual(len(assignment.targets), 1)
-                self.assertIsInstance(assignment.targets[0], ast.Name)
-                self.assertEqual(assignment.targets[0].id, revision.id)
-                self.assertIsInstance(assignment.value, ast.Constant)
-                self.assertEqual(assignment.value.value, "")
-                self.assertTrue(any(isinstance(node, ast.If) for node in prefix))
-                # Evaluate only the pre-import guard using synthetic revisions.
-                # A valid format fixture is not publisher approval or a Hub read.
-                candidates = ("", "main", "v1", "a" * 39, "a" * 41, "A" * 40,
-                              "a" * 39 + "g", "a" * 40 + "\n", " " + "a" * 40,
-                              None, 123, "a" * 40)
-                for candidate in candidates:
-                    with self.subTest(revision=candidate):
-                        fixture = copy.deepcopy(prefix)
-                        fixture[0].value = ast.Constant(value=candidate)
-                        module = ast.fix_missing_locations(ast.Module(body=fixture, type_ignores=[]))
-                        namespace = {"re": re, "__builtins__": {"ValueError": ValueError}}
-                        try:
-                            exec(compile(module, "<kernel-card revision guard>", "exec"), namespace)
-                        except (TypeError, ValueError):
-                            self.assertNotEqual(candidate, "a" * 40)
-                        else:
-                            self.assertEqual(candidate, "a" * 40,
-                                             "Invalid revision reached the provider import")
-                            self.assertEqual(namespace[revision.id], candidate)
-                loaders.append(call)
-        self.assertEqual(len(loaders), 1, "Retain one guarded first-class kernel example")
+    def test_kernel_card_rejects_misleading_metadata_and_execution(self) -> None:
+        text = _read(ROOT / "hf" / "szl-khipu-kernels" / "README.md")
+        mutations = {
+            "library field": text.replace("tags:\n", "library_name: kernels\ntags:\n", 1),
+            "library tag": text.replace("tags:\n", "tags:\n  - kernels\n", 1),
+            "missing audit classification": text.replace("  - szl-kind:card-only\n", "", 1),
+            "loader call": text + '\nget_kernel("SZLHOLDINGS/szl-khipu-kernels")\n',
+            "remote-code opt-in": text + "\ntrust_remote_code=True\n",
+            "executable block": text + "\n```python\nprint('not a card')\n```\n",
+            "missing warning": text.replace("Do not use its automatically generated load, fine-tune, batch inference, or deployment controls", ""),
+            "missing native identity boundary": text.replace("Different repository ID and API", ""),
+            "missing dated inventory": text.replace("a39337438ff39fd4cee4593c2a4bbd9303adc685", "unknown"),
+        }
+        for name, mutated in mutations.items():
+            with self.subTest(name=name):
+                self.assertNotEqual(text, mutated)
+                with self.assertRaises(AssertionError):
+                    self._assert_legacy_kernel_card_documentation_only(mutated)
 
     def test_tiny_and_agent_cards(self) -> None:
         tiny = _read(ROOT / "hf" / "TinyKhipu-Nano" / "README.md")
