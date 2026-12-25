@@ -129,7 +129,7 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
         def upload(**kwargs):
             self.assertEqual(kwargs["parent_commit"], "b" * 40)
             self.assertEqual(kwargs["repo_type"], "model")
-            self.assertEqual(kwargs["delete_patterns"], ["szl_khipu/*", "szl_khipu/**"])
+            self.assertNotIn("delete_patterns", kwargs)
             root = Path(kwargs["folder_path"])
             files.update({p.relative_to(root).as_posix(): p.read_bytes()
                           for p in root.rglob("*") if p.is_file()})

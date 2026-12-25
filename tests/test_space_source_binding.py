@@ -664,6 +664,9 @@ class SpaceSourceBindingTests(unittest.TestCase):
             captured["build_info"] = build_info
             captured["provenance_sha256"] = hashlib.sha256(provenance).hexdigest()
             captured["kwargs"] = kwargs
+            api.list_repo_files.return_value = [".gitattributes"] + [
+                p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()
+            ]
             captured["attested"] = {
                 item["path"] for item in PUBLISH._deployment_manifest(folder)["files"]
             }
@@ -693,6 +696,9 @@ class SpaceSourceBindingTests(unittest.TestCase):
         self.assertEqual(captured["kwargs"]["repo_id"], "SZLHOLDINGS/szl-khipu")
         self.assertEqual(captured["kwargs"]["repo_type"], "space")
         self.assertEqual(captured["kwargs"]["parent_commit"], "b" * 40)
+        self.assertNotIn("delete_patterns", captured["kwargs"])
+        api.list_repo_files.assert_called_once_with(
+            PUBLISH.HF_REPOSITORY, repo_type="space", revision=hf_revision)
         self.assertEqual(stored["previous_hf_revision"], "b" * 40)
         deployed = captured["deployed"]
         self.assertEqual(deployed["source_revision"], SOURCE_SHA)

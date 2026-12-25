@@ -417,11 +417,12 @@ def _publish_space(
             repo_type="space",
             parent_commit=parent_commit,
             commit_message="source-bound hologram + package",
-            delete_patterns=["*", "**/*"],
         )
         hf_revision = str(getattr(commit_info, "oid", "")).lower()
         if not SHA40.fullmatch(hf_revision):
             raise RuntimeError("Hugging Face upload did not return an immutable commit")
+        if _managed_inventory(api, "space", hf_revision) != _space_files(manifest):
+            raise RuntimeError("Space file set differs from canonical source")
         if str(api.space_info(repo_id).sha).lower() != hf_revision:
             raise RuntimeError("Space head changed before publishing the runtime revision")
         if json.loads(deploy_path.read_text(encoding="utf-8")).get("hf_revision"):
@@ -497,6 +498,41 @@ def _preflight(api) -> dict[tuple[str, str], str]:
             raise RuntimeError(f"{kind} {repo} missing immutable parent, no writes attempted")
         parents[kind, repo] = parent
     return parents
+
+
+def _space_files(manifest: dict) -> set[str]:
+    """The deploy manifest covers runtime files. Add the build and evidence files."""
+    return {entry["path"] for entry in manifest["files"]} | {
+        "Dockerfile", "README.md", DEPLOY_MANIFEST_NAME,
+        f"szl_khipu/{PROVENANCE_NAME}", "szl_khipu/build-info.json",
+    }
+
+
+def _managed_inventory(api, kind: str, revision: str) -> set[str]:
+    """Leave provider LFS rules and historical model assets outside mirror ownership."""
+    files = api.list_repo_files(HF_REPOSITORY, repo_type=kind, revision=revision)
+    if not isinstance(files, list) or any(not isinstance(f, str) or not f for f in files):
+        raise RuntimeError(f"invalid {kind} file inventory")
+    if kind == "space":
+        return set(files) - {".gitattributes"}
+    if kind != "model":
+        raise RuntimeError("unexpected mirror kind")
+    roots = {"szl_khipu", *MODEL_ROOT_FILES, MODEL_BINDING_NAME}
+    return {f for f in files if f.partition("/")[0] in roots}
+
+
+def _check_publish_scopes(api, parents: dict, model: dict, space: dict) -> None:
+    """Never auto-delete stale files. Refuse the whole batch before its first write."""
+    expected = {
+        "model": {entry["path"] for entry in model["files"]} | {MODEL_BINDING_NAME},
+        "space": _space_files(space),
+    }
+    for kind, paths in expected.items():
+        revision = parents[kind, HF_REPOSITORY]
+        if _managed_inventory(api, kind, revision) - paths:
+            raise RuntimeError(
+                f"unexpected {kind} paths at {revision}, review required before publication"
+            )
 
 
 def _git(*arguments: str) -> bytes:
@@ -658,17 +694,12 @@ def _publish_model_source(
             repo_id=HF_REPOSITORY, repo_type="model", folder_path=str(staging),
             parent_commit=parent,
             commit_message=f"mirror canonical software {manifest['source_commit']}",
-            delete_patterns=["szl_khipu/*", "szl_khipu/**"],
         )
         revision = str(getattr(result, "oid", "")).lower()
         if not SHA40.fullmatch(revision):
             raise RuntimeError("model upload did not return an immutable commit")
         expected = {item["path"] for item in manifest["files"]} | {MODEL_BINDING_NAME}
-        observed = set(api.list_repo_files(
-            HF_REPOSITORY, repo_type="model", revision=revision))
-        managed = {name for name in observed if name.startswith("szl_khipu/")
-                   or name in MODEL_ROOT_FILES or name == MODEL_BINDING_NAME}
-        if managed != expected:
+        if _managed_inventory(api, "model", revision) != expected:
             raise RuntimeError("model software file set differs from canonical source")
         with tempfile.TemporaryDirectory(prefix="szl-khipu-model-readback-") as directory:
             for name in sorted(expected):
@@ -782,12 +813,13 @@ def main(argv: list[str] | None = None) -> int:
 
     provenance_path = Path(args.provenance_file).resolve()
     receipt_path = Path(args.receipt_file).resolve()
-    validate_provenance(provenance_path)
+    provenance = validate_provenance(provenance_path)
     bundles = _reference_files()
     # A direct CLI call has no preceding Actions job to validate the model scope.
     prepared = _stage_model_source()
     try:
         parents = _preflight(api)
+        _check_publish_scopes(api, parents, prepared[1], provenance)
         references = _publish_references(api, hf_hub_download, bundles, parents)
         _publish_model_source(
             api, hf_hub_download, parent_commit=parents["model", HF_REPOSITORY],

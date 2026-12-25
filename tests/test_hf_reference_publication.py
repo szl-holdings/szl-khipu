@@ -34,6 +34,10 @@ def hub(monkeypatch, tmp_path):
     api = Mock(token="test-only")
     api.repo_info.return_value.sha = PARENT
     api.model_info.return_value.sha = REVISION
+    api.list_repo_files.side_effect = lambda repo, repo_type, revision: (
+        [".gitattributes", "assets/banner.svg", "RESURRECTION_RECEIPT.json", "szl_khipu/a.py"]
+        if repo_type == "model" else [".gitattributes", "server.py", "README.md"]
+    )
     files = {}
 
     def upload(**kwargs):
@@ -66,10 +70,11 @@ def hub(monkeypatch, tmp_path):
     monkeypatch.setenv("GITHUB_SHA", SOURCE)
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
     monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
-    monkeypatch.setattr(PUB, "validate_provenance", Mock())
+    monkeypatch.setattr(PUB, "validate_provenance", Mock(return_value={"files": [{"path": "server.py"}]}))
     package = tmp_path / "staged-model"
     package.mkdir()
-    monkeypatch.setattr(PUB, "_stage_model_source", Mock(return_value=(package, {})))
+    model = {"files": [{"path": "szl_khipu/a.py"}]}
+    monkeypatch.setattr(PUB, "_stage_model_source", Mock(return_value=(package, model)))
     monkeypatch.setattr(PUB, "_publish_model_source", Mock())
     monkeypatch.setattr(PUB, "_publish_space", Mock())
     return api, sdk, files
@@ -147,6 +152,32 @@ def test_invalid_package_cannot_partially_publish_reference_files(hub, frozen):
     assert api.method_calls == []
 
 
+@pytest.mark.parametrize("kind,unexpected", [
+    ("space", "old.py"), ("space", "assets/custom.html"), ("model", "szl_khipu/stale.py"),
+    ("model", "szl_khipu"), ("model", "README.md/child"),
+])
+def test_unexpected_paths_hold_the_entire_batch_without_deletes(hub, frozen, kind, unexpected):
+    api, _, _ = hub
+    api.list_repo_files.side_effect = lambda repo, repo_type, revision: (
+        [unexpected] if repo_type == kind else [".gitattributes"]
+    )
+    with pytest.raises(RuntimeError, match=f"unexpected {kind} paths"):
+        PUB.main([])
+    api.upload_folder.assert_not_called()
+    api.delete_file.assert_not_called()
+    PUB._publish_model_source.assert_not_called()
+    PUB._publish_space.assert_not_called()
+
+
+def test_provider_inventory_failure_blocks_first_publication(hub, frozen):
+    api, _, _ = hub
+    api.list_repo_files.side_effect = None
+    api.list_repo_files.return_value = None
+    with pytest.raises(RuntimeError, match="invalid model file inventory"):
+        PUB.main([])
+    api.upload_folder.assert_not_called()
+
+
 @pytest.mark.parametrize("field,value", [
     ("proven_trust", "false"), ("proven_trust", 0), ("proven_trust", None),
     ("energy_j", "missing"), ("energy_status", "MEASURED"),
@@ -183,6 +214,9 @@ def test_bundles_are_verified_before_software_or_space(hub, frozen):
     api, sdk, files = hub
     assert PUB.main([]) == 0
     assert api.upload_folder.call_count == 5
+    assert api.list_repo_files.call_args_list == [
+        call(PUB.HF_REPOSITORY, repo_type=kind, revision=PARENT) for kind in ("model", "space")
+    ]
     assert sdk.hf_hub_download.call_count == 13
     api.upload_file.assert_not_called()
     assert set(files) == {repo for _, repo in TARGETS[:5]}
