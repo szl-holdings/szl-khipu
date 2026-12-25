@@ -124,13 +124,12 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
     def fake_provider(self, *, extra=False, tamper=False, drift=False):
         files = {}
         api = mock.Mock(token="not-a-real-token")
-        api.model_info.side_effect = [SimpleNamespace(sha="b" * 40),
-                                     SimpleNamespace(sha=("d" if drift else "c") * 40)]
+        api.model_info.return_value = SimpleNamespace(sha=("d" if drift else "c") * 40)
 
         def upload(**kwargs):
             self.assertEqual(kwargs["parent_commit"], "b" * 40)
             self.assertEqual(kwargs["repo_type"], "model")
-            self.assertEqual(kwargs["delete_patterns"], ["szl_khipu/*", "szl_khipu/**"])
+            self.assertNotIn("delete_patterns", kwargs)
             root = Path(kwargs["folder_path"])
             files.update({p.relative_to(root).as_posix(): p.read_bytes()
                           for p in root.rglob("*") if p.is_file()})
@@ -155,7 +154,10 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
 
     def test_atomic_package_upload_and_immutable_byte_readback(self):
         api, download = self.fake_provider()
-        receipt = PUBLISH._publish_model_source(api, download)
+        references = [{"repo_id": "SZLHOLDINGS/TinyKhipu-Nano", "scope": "SYNTHETIC_FIXTURE"}]
+        receipt = PUBLISH._publish_model_source(
+            api, download, parent_commit="b" * 40, references=references)
+        self.assertEqual(receipt["reference_readbacks"], references)
         self.assertTrue(receipt["byte_parity_verified"])
         self.assertEqual(receipt["hf_revision"], "c" * 40)
         self.assertFalse(receipt["trained_checkpoint_claimed"])
@@ -169,7 +171,8 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
             with self.subTest(corruption=corruption):
                 api, download = self.fake_provider(**{corruption: True})
                 with self.assertRaisesRegex(RuntimeError, message):
-                    PUBLISH._publish_model_source(api, download)
+                    PUBLISH._publish_model_source(
+                        api, download, parent_commit="b" * 40, references=[])
                 self.assertFalse(self.receipt.exists())
 
     def test_model_scope_validates_before_any_provider_workflow_step(self):
