@@ -676,6 +676,7 @@ class SpaceSourceBindingTests(unittest.TestCase):
             output = root / "github-output"
             api = mock.Mock()
             api.upload_folder.side_effect = upload_folder
+            api.space_info.return_value.sha = hf_revision
             with mock.patch.dict(os.environ, IDENTITY_ENV, clear=True):
                 PUBLISH.prepare_provenance(provenance_path)
                 receipt = PUBLISH._publish_space(
@@ -684,12 +685,15 @@ class SpaceSourceBindingTests(unittest.TestCase):
                     receipt_path,
                     str(output),
                     "SZLHOLDINGS/szl-khipu",
+                    parent_commit="b" * 40,
                 )
             stored = json.loads(receipt_path.read_text(encoding="utf-8"))
             github_output = output.read_text(encoding="utf-8")
 
         self.assertEqual(captured["kwargs"]["repo_id"], "SZLHOLDINGS/szl-khipu")
         self.assertEqual(captured["kwargs"]["repo_type"], "space")
+        self.assertEqual(captured["kwargs"]["parent_commit"], "b" * 40)
+        self.assertEqual(stored["previous_hf_revision"], "b" * 40)
         deployed = captured["deployed"]
         self.assertEqual(deployed["source_revision"], SOURCE_SHA)
         self.assertEqual(deployed["provenance_sha256"], captured["provenance_sha256"])

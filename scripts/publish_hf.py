@@ -31,6 +31,19 @@ RECEIPT_NAME = "hf-deployment-receipt.json"
 MODEL_BINDING_NAME = "MODEL_SOURCE_BINDING.json"
 MODEL_RECEIPT_NAME = "hf-model-source-receipt.json"
 MODEL_ROOT_FILES = ("README.md", "LICENSE", "pyproject.toml")
+# The legacy card lives on a model repo. Never route it to a native kernel.
+REFERENCE_MODELS = {
+    "TinyKhipu-Nano": "tiny_khipu.npz",
+    "ReceiptAgent-Nano": "receipt_agent.npz",
+    "Moons-Nano": "moons.npz",
+    "MiniEmbed-Nano": "mini_embed.npz",
+    "szl-khipu-kernels": None,
+}
+TARGETS = (
+    *(("model", f"SZLHOLDINGS/{name}") for name in REFERENCE_MODELS),
+    ("model", HF_REPOSITORY),
+    ("space", HF_REPOSITORY),
+)
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ARTIFACT_NAME_PATTERN = re.compile(
@@ -376,10 +389,14 @@ def _publish_space(
     receipt_path: Path,
     github_output: str | None,
     repo_id: str,
+    *,
+    parent_commit: str,
 ) -> dict:
     """Upload one Space commit that already contains the census manifest."""
     if repo_id != HF_REPOSITORY:
         raise RuntimeError("Space publication target is not the governed repository")
+    if not SHA40.fullmatch(parent_commit):
+        raise RuntimeError("Space parent revision is not immutable")
     staging = _stage_space()
     try:
         manifest, manifest_bytes = _validated_provenance(staging, provenance_path)
@@ -398,12 +415,15 @@ def _publish_space(
             folder_path=str(staging),
             repo_id=repo_id,
             repo_type="space",
+            parent_commit=parent_commit,
             commit_message="source-bound hologram + package",
             delete_patterns=["*", "**/*"],
         )
         hf_revision = str(getattr(commit_info, "oid", "")).lower()
         if not SHA40.fullmatch(hf_revision):
             raise RuntimeError("Hugging Face upload did not return an immutable commit")
+        if str(api.space_info(repo_id).sha).lower() != hf_revision:
+            raise RuntimeError("Space head changed before publishing the runtime revision")
         if json.loads(deploy_path.read_text(encoding="utf-8")).get("hf_revision"):
             raise RuntimeError("upload revision leaked into the committed deploy manifest")
         artifact_name = _deployment_artifact_name(
@@ -419,6 +439,7 @@ def _publish_space(
             "manifest_sha256": evidence["manifest_sha256"],
             "tree_sha256": manifest["tree_sha256"],
             "hf_revision": hf_revision,
+            "previous_hf_revision": parent_commit,
             "deploy_manifest_path": DEPLOY_MANIFEST_NAME,
             "deploy_manifest_sha256": evidence["deploy_manifest_sha256"],
         }
@@ -458,19 +479,24 @@ def validate_provenance(path: Path) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _put(api, repo: str, local: Path, dest: str, kind: str, message: str) -> None:
-    if not local.is_file():
-        print("skip missing", local, file=sys.stderr)
-        return
-    print("uploading", dest, "->", repo, flush=True)
-    api.upload_file(
-        path_or_fileobj=str(local),
-        path_in_repo=dest,
-        repo_id=repo,
-        repo_type=kind,
-        commit_message=message,
-    )
-    print("uploaded", dest, "->", repo, flush=True)
+def _preflight(api) -> dict[tuple[str, str], str]:
+    """Check all seven destinations before the first mutation. Access can still change."""
+    parents = {}
+    for kind, repo in TARGETS:
+        try:
+            api.auth_check(repo_id=repo, repo_type=kind, write=True)
+            parent = str(api.repo_info(repo_id=repo, repo_type=kind).sha).lower()
+        except Exception as exc:
+            # Do not relay provider response bodies or headers into CI output.
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            reason = f"HTTP {status}" if type(status) is int else "access unverified"
+            raise RuntimeError(
+                f"Hub preflight failed for {kind} {repo} ({reason}), no writes attempted"
+            ) from None
+        if not SHA40.fullmatch(parent):
+            raise RuntimeError(f"{kind} {repo} missing immutable parent, no writes attempted")
+        parents[kind, repo] = parent
+    return parents
 
 
 def _git(*arguments: str) -> bytes:
@@ -478,6 +504,85 @@ def _git(*arguments: str) -> bytes:
         ["git", "-C", str(ROOT), *arguments],
         check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     ).stdout
+
+
+def _reference_files() -> dict[str, dict[str, bytes]]:
+    """Freeze the exact committed fixture bytes and check their historical receipt."""
+    source = _identity()["source_commit"]
+    if _git("rev-parse", "HEAD").decode().strip() != source:
+        raise RuntimeError("reference publication source must equal checked-out HEAD")
+    receipt_name = "TRAINING_RECEIPT.json"
+    names = {f"hf/{name}/README.md" for name in REFERENCE_MODELS}
+    names.update(f"artifacts/{name}" for name in REFERENCE_MODELS.values() if name)
+    names.add(f"artifacts/{receipt_name}")
+    entries = _git("ls-tree", "-lz", source, "--", *sorted(names)).split(b"\0")
+    files = {}
+    for item in filter(None, entries):
+        metadata, raw_path = item.split(b"\t", 1)
+        mode, kind, blob, size = metadata.decode("ascii").split()
+        path = raw_path.decode("utf-8")
+        if (mode not in ("100644", "100755") or kind != "blob" or path not in names
+                or not 0 < int(size) <= 8 * 1024 * 1024):
+            raise RuntimeError(f"invalid reference source entry: {path}")
+        files[path] = _git("cat-file", "blob", blob)
+    if set(files) != names:
+        raise RuntimeError(f"missing required reference files: {sorted(names - files.keys())}")
+    raw = files[f"artifacts/{receipt_name}"]
+    receipt = json.loads(raw)
+    artifacts = receipt.get("artifacts") if isinstance(receipt, dict) else None
+    if (not isinstance(artifacts, dict) or receipt.get("proven_trust") is not False
+            or "energy_j" not in receipt or receipt["energy_j"] is not None
+            or receipt.get("energy_status") != "UNAVAILABLE"):
+        raise RuntimeError("invalid reference training receipt")
+    bundles = {}
+    for name, archive in REFERENCE_MODELS.items():
+        bundle = {"README.md": files[f"hf/{name}/README.md"]}
+        if archive:
+            payload = files[f"artifacts/{archive}"]
+            metadata = artifacts.get(archive)
+            if (not isinstance(metadata, dict)
+                    or hashlib.sha256(payload).hexdigest() != metadata.get("sha256")):
+                raise RuntimeError(f"reference receipt digest mismatch: {archive}")
+            bundle.update({archive: payload, receipt_name: raw})
+        bundles[f"SZLHOLDINGS/{name}"] = bundle
+    return bundles
+
+
+def _publish_references(api, download, bundles, parents) -> list[dict]:
+    """One parent-guarded commit per repository. Never delete unrelated files."""
+    verified = []
+    for repo, files in bundles.items():
+        parent = parents["model", repo]
+        with tempfile.TemporaryDirectory(prefix="khipu-reference-") as directory:
+            staging = Path(directory) / "upload"
+            staging.mkdir()
+            for name, content in files.items():
+                (staging / name).write_bytes(content)
+            result = api.upload_folder(
+                repo_id=repo, repo_type="model", folder_path=str(staging),
+                parent_commit=parent, allow_patterns=sorted(files),
+                commit_message=f"mirror reference files {_identity()['source_commit']}",
+            )
+            revision = str(getattr(result, "oid", "")).lower()
+            if not SHA40.fullmatch(revision):
+                raise RuntimeError(f"{repo} upload did not return an immutable commit")
+            print("readback", repo, "parent", parent, "revision", revision, flush=True)
+            for name, expected in files.items():
+                path = download(
+                    repo_id=repo, repo_type="model", filename=name, revision=revision,
+                    token=api.token, local_dir=Path(directory) / "readback", force_download=True,
+                )
+                if Path(path).read_bytes() != expected:
+                    raise RuntimeError(f"reference byte mismatch: {repo}/{name}")
+            if str(api.model_info(repo).sha).lower() != revision:
+                raise RuntimeError(f"{repo} head changed during reference readback")
+            verified.append({
+                "repo_id": repo, "repo_type": "model", "hf_revision": revision,
+                "previous_hf_revision": parent,
+                "scope": "CARD_ONLY" if len(files) == 1 else "SYNTHETIC_FIXTURE",
+                "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()},
+            })
+    return verified
 
 
 def _stage_model_source() -> tuple[Path, dict]:
@@ -539,11 +644,14 @@ def _stage_model_source() -> tuple[Path, dict]:
         raise
 
 
-def _publish_model_source(api, download) -> dict:
+def _publish_model_source(
+    api, download, *, parent_commit: str, references: list[dict],
+    prepared: tuple[Path, dict] | None = None,
+) -> dict:
     """Atomically update the package, then verify every byte at the returned SHA."""
-    staging, manifest = _stage_model_source()
+    staging, manifest = prepared if prepared is not None else _stage_model_source()
     try:
-        parent = str(api.model_info(HF_REPOSITORY).sha).lower()
+        parent = parent_commit
         if not SHA40.fullmatch(parent):
             raise RuntimeError("model parent revision is not immutable")
         result = api.upload_folder(
@@ -581,12 +689,14 @@ def _publish_model_source(api, download) -> dict:
             "verified_file_count": len(expected), "byte_parity_verified": True,
             "scope": manifest["scope"], "trained_checkpoint_claimed": False,
             "unmanaged_hub_files": manifest["unmanaged_hub_files"],
+            "reference_readbacks": references,
         }
         _write_json(Path(MODEL_RECEIPT_NAME), receipt)
         print("verified canonical model software", revision, flush=True)
         return receipt
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
+        if prepared is None:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -605,6 +715,10 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument(
         "--validate-model-source", action="store_true",
         help="verify immutable canonical model package staging without Hub access",
+    )
+    mode.add_argument(
+        "--check-hub-access", action="store_true",
+        help="check all governed Hub content-write permissions and parent revisions without writing",
     )
     mode.add_argument(
         "--publication-policy",
@@ -629,6 +743,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.validate_model_source:
+        _reference_files()
         staging, manifest = _stage_model_source()
         shutil.rmtree(staging)
         print("validated immutable model software", manifest["source_tree"])
@@ -660,39 +775,33 @@ def main(argv: list[str] | None = None) -> int:
     if org != "SZLHOLDINGS":
         raise RuntimeError("HF_ORG must remain the governed SZLHOLDINGS target")
     api = HfApi(token=token)
-    nano = ROOT / "artifacts"
-    rec = nano / "TRAINING_RECEIPT.json"
-
-    nanos = [
-        ("TinyKhipu-Nano", ROOT / "hf/TinyKhipu-Nano/README.md", nano / "tiny_khipu.npz"),
-        ("ReceiptAgent-Nano", ROOT / "hf/ReceiptAgent-Nano/README.md", nano / "receipt_agent.npz"),
-        ("Moons-Nano", ROOT / "hf/Moons-Nano/README.md", nano / "moons.npz"),
-        ("MiniEmbed-Nano", ROOT / "hf/MiniEmbed-Nano/README.md", nano / "mini_embed.npz"),
-    ]
-    for repo, readme, blob in nanos:
-        rid = f"{org}/{repo}"
-        _put(api, rid, readme, "README.md", "model", f"{repo} card")
-        _put(api, rid, blob, blob.name, "model", f"{repo} weights")
-        _put(api, rid, rec, "TRAINING_RECEIPT.json", "model", f"{repo} receipt")
-
-    _put(
-        api,
-        f"{org}/szl-khipu-kernels",
-        ROOT / "hf/szl-khipu-kernels/README.md",
-        "README.md",
-        "model",
-        "szl-khipu-kernels card — original cuts, not rehosts",
-    )
-    _publish_model_source(api, hf_hub_download)
+    if args.check_hub_access:
+        parents = _preflight(api)
+        print(f"Hub content-write preflight passed for {len(parents)} targets, no writes attempted")
+        return 0
 
     provenance_path = Path(args.provenance_file).resolve()
     receipt_path = Path(args.receipt_file).resolve()
+    validate_provenance(provenance_path)
+    bundles = _reference_files()
+    # A direct CLI call has no preceding Actions job to validate the model scope.
+    prepared = _stage_model_source()
+    try:
+        parents = _preflight(api)
+        references = _publish_references(api, hf_hub_download, bundles, parents)
+        _publish_model_source(
+            api, hf_hub_download, parent_commit=parents["model", HF_REPOSITORY],
+            references=references, prepared=prepared,
+        )
+    finally:
+        shutil.rmtree(prepared[0], ignore_errors=True)
     _publish_space(
         api,
         provenance_path,
         receipt_path,
         args.github_output,
         f"{org}/szl-khipu",
+        parent_commit=parents["space", HF_REPOSITORY],
     )
 
     print("uploaded models + source-bound hologram space to", org)
