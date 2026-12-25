@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import signal
 import sys
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -779,11 +780,19 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
+def _terminate(_signal, _frame) -> None:
+    raise SystemExit(0)
+
+
 def main() -> None:
     port = int(os.environ.get("PORT", "7860"))
-    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    print(f"szl-khipu hologram listening 0.0.0.0:{port} kernel={KERNEL}", flush=True)
-    httpd.serve_forever()
+    with ThreadingHTTPServer(("0.0.0.0", port), Handler) as httpd:
+        # PID 1 must install a handler for container SIGTERM. Close the listener
+        # and allow accepted requests to finish under their existing socket timeouts.
+        httpd.daemon_threads = False
+        signal.signal(signal.SIGTERM, _terminate)
+        print(f"szl-khipu hologram listening 0.0.0.0:{httpd.server_port} kernel={KERNEL}", flush=True)
+        httpd.serve_forever()
 
 
 if __name__ == "__main__":

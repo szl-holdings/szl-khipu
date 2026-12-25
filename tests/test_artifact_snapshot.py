@@ -5,8 +5,12 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+import select
+import signal
 import shutil
 import subprocess
+import sys
 import threading
 from contextlib import contextmanager
 from http.client import HTTPConnection
@@ -181,3 +185,23 @@ def test_qualified_needs_explicit_root_and_pin(fresh, archives, monkeypatch):
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js required for frontend callback test")
 def test_space_inference_labels():
     subprocess.run(["node", str(ROOT / "tests/test_artifact_ui_offline.cjs")], check=True)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="container termination uses POSIX signals")
+def test_space_process_exits_cleanly_on_sigterm():
+    env = {**os.environ, "PORT": "0", "SZL_KHIPU_MODE": "reference"}
+    process = subprocess.Popen([sys.executable, "-u", str(ROOT / "space/server.py")],
+                               stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        if not select.select([process.stdout], [], [], 10)[0]:
+            pytest.fail("Space server did not announce a port")
+        line = process.stdout.readline()
+        port = int(line.split("0.0.0.0:")[1].split()[0])
+        assert request(port, "GET", "/healthz")[0] == 200
+        process.send_signal(signal.SIGTERM)
+        assert process.wait(timeout=5) == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        process.stdout.close()
