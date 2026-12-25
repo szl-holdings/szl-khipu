@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import signal
 import sys
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -359,6 +360,7 @@ _yarqa_attn = None
 _evaluate_anatomy = None
 _evaluate_greenlight = None
 _api_extra: dict = {}
+_artifact_readiness = None
 YUYAY_FLOORS: tuple[float, ...] = (0.95, 0.95) + (0.90,) * 11
 
 try:
@@ -371,11 +373,16 @@ try:
     )
     from szl_khipu.http_app import (  # type: ignore
         api_bench,
+        artifact_readiness,
+        initialize_inference_artifacts,
         api_infer,
         api_prefix,
         api_route,
     )
 
+    space_root = ROOT / "artifacts" if (ROOT / "szl_khipu" / "http_app.py").is_file() else None
+    initialize_inference_artifacts(reference_root=space_root)
+    _artifact_readiness = artifact_readiness
     YUYAY_FLOORS = tuple(float(x) for x in _FLOORS)
     _evaluate_lambda = _el
     _yarqa_attn = _ya
@@ -445,10 +452,20 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, code: int, payload: dict) -> None:
         self._send(code, json.dumps(payload).encode(), "application/json")
 
+    def _ready(self) -> None:
+        if _artifact_readiness is None:
+            self._json(503, {"ok": False, "reason": "PACKAGE_UNAVAILABLE", "proven_trust": False})
+            return
+        code, status = _artifact_readiness()
+        self._json(code, status)
+
     def do_HEAD(self) -> None:  # noqa: N802
         """HF probes HEAD. BaseHTTP 501s otherwise."""
         path = urlparse(self.path).path
         if self._static_asset(path):
+            return
+        if path == "/readyz":
+            self._ready()
             return
         if path in ("/api/build-info", "/.well-known/szl-source.json"):
             schema = (
@@ -467,7 +484,6 @@ class Handler(BaseHTTPRequestHandler):
             "/index.html",
             "/health",
             "/healthz",
-            "/readyz",
             "/version",
             "/api/version",
             "/api/lambda",
@@ -498,8 +514,10 @@ class Handler(BaseHTTPRequestHandler):
             body = HTML.read_bytes() if HTML.is_file() else b"<h1>SZL KHIPU</h1>"
             self._send(200, body, "text/html; charset=utf-8")
             return
-        if path in ("/health", "/healthz", "/readyz"):
-            energy = _energy_probe()
+        if path == "/readyz":
+            self._ready()
+            return
+        if path in ("/health", "/healthz"):
             self._json(
                 200,
                 {
@@ -507,7 +525,8 @@ class Handler(BaseHTTPRequestHandler):
                     "space": "szl-khipu",
                     "kernel": KERNEL,
                     "uniqueness": "Conjecture 1",
-                    "energy": energy,
+                    "transport": "up",
+                    "energy": {"honesty": "UNAVAILABLE", "energy_j": None, "note": "See /api/energy"},
                     "proven_trust": False,
                     "cuda": "UNAVAILABLE",
                 },
@@ -761,11 +780,19 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
+def _terminate(_signal, _frame) -> None:
+    raise SystemExit(0)
+
+
 def main() -> None:
     port = int(os.environ.get("PORT", "7860"))
-    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    print(f"szl-khipu hologram listening 0.0.0.0:{port} kernel={KERNEL}", flush=True)
-    httpd.serve_forever()
+    with ThreadingHTTPServer(("0.0.0.0", port), Handler) as httpd:
+        # PID 1 must install a handler for container SIGTERM. Close the listener
+        # and allow accepted requests to finish under their existing socket timeouts.
+        httpd.daemon_threads = False
+        signal.signal(signal.SIGTERM, _terminate)
+        print(f"szl-khipu hologram listening 0.0.0.0:{httpd.server_port} kernel={KERNEL}", flush=True)
+        httpd.serve_forever()
 
 
 if __name__ == "__main__":

@@ -13,8 +13,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
+import os
 import sys
+import threading
+import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -38,6 +42,7 @@ from szl_khipu import (
     run_tile_grid,
     yarqa_attn,
 )
+from szl_khipu.artifact_snapshot import capture
 from szl_khipu.doctrine import DOCTRINE, proven_trust
 from szl_khipu.http_body import (
     SOCKET_TIMEOUT_S,
@@ -291,28 +296,79 @@ def api_bench(body: dict[str, Any]) -> dict[str, Any]:
 
 
 _INFER_CACHE: dict[str, tuple[Any, dict[str, Any]]] = {}
-# Present in a repository checkout and in the Space container; absent from a
-# wheel install, where each kind falls back to a small on-request training run.
-_ART = Path(__file__).resolve().parents[1] / "artifacts"
+# Default reference mode never starts training because an archive is absent.
+_SNAPSHOT = None
+_INFER_LOCK = threading.Lock()
 INFER_KINDS = ("tiny_khipu", "receipt_agent", "moons", "embed", "mini_embed")
 
 
+def _checkout_artifact_root() -> Path | None:
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "space" / "server.py").is_file():
+        return None
+    try:
+        with (root / "pyproject.toml").open("rb") as stream:
+            project = tomllib.load(stream).get("project", {})
+    except (OSError, ValueError):
+        return None
+    return root / "artifacts" if project.get("name") == "szl-khipu" else None
+
+
+def initialize_inference_artifacts(reference_root: Path | None = None) -> None:
+    """Capture once; an installed wheel uses only an explicitly supplied artifact root."""
+    global _SNAPSHOT
+    mode = os.environ.get("SZL_KHIPU_MODE", "reference")
+    configured = os.environ.get("SZL_KHIPU_ARTIFACT_ROOT")
+    root = Path(configured) if configured else None
+    if root is None and mode != "qualified":
+        root = reference_root if reference_root is not None else _checkout_artifact_root()
+    pin = os.environ.get("SZL_KHIPU_MANIFEST_SHA256", "")
+    with _INFER_LOCK:
+        if _SNAPSHOT is None:
+            _SNAPSHOT = capture(mode, root, pin)
+
+
+def artifact_readiness() -> tuple[int, dict]:
+    if _SNAPSHOT is None:
+        initialize_inference_artifacts()
+    snapshot = _SNAPSHOT
+    return (200 if snapshot.ready else 503), snapshot.status()
+
+
 def _weights(key: str, filename: str, load: Any, fallback: dict[str, Any], make: Any) -> tuple[Any, dict[str, Any]]:
-    """Load the committed archive, or build the declared fallback; say which one answered."""
-    if key in _INFER_CACHE:
-        return _INFER_CACHE[key]
-    path = _ART / filename
-    if path.is_file():
-        weights = load(str(path))
-        source = {
-            "source": f"artifacts/{filename}",
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-        }
-    else:
-        weights = make()
-        source = {"source": "built-on-request (committed archive absent)", **fallback}
-    _INFER_CACHE[key] = (weights, source)
-    return weights, source
+    """Decode the immutable captured bytes; only explicit demo mode may build weights."""
+    if _SNAPSHOT is None:
+        initialize_inference_artifacts()
+    with _INFER_LOCK:
+        if key in _INFER_CACHE:
+            weights, source = _INFER_CACHE[key]
+            return weights, dict(source)
+        if _SNAPSHOT.mode == "invalid" or (_SNAPSHOT.mode == "qualified" and not _SNAPSHOT.ready):
+            raise RequestRejected(503, "artifact identity unavailable")
+        if filename in _SNAPSHOT.invalid_archives:
+            raise RequestRejected(503, "artifact format unavailable")
+        raw = _SNAPSHOT.archives.get(filename)
+        if raw is not None:
+            # Both the digest and loader see the same bounded in-memory snapshot.
+            try:
+                weights = load(io.BytesIO(raw))
+            except Exception as exc:
+                raise RequestRejected(503, "artifact decode unavailable") from exc
+            source = {
+                "source": f"artifacts/{filename}",
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "mode": _SNAPSHOT.mode,
+                "artifact_identity_verified": _SNAPSHOT.ready,
+                "manifest_sha256": _SNAPSHOT.manifest_sha256,
+            }
+        elif _SNAPSHOT.mode == "demo":
+            weights = make()
+            source = {"source": "built-on-request (committed archive absent)", "mode": "demo",
+                      "artifact_identity_verified": False, **fallback}
+        else:
+            raise RequestRejected(503, "artifact unavailable; demo fallback disabled")
+        _INFER_CACHE[key] = (weights, source)
+        return weights, dict(source)
 
 
 def _tiny_weights() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -501,7 +557,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             self.send_header("connection", "close")
         self.end_headers()
-        self.wfile.write(raw)
+        if self.command != "HEAD":
+            self.wfile.write(raw)
 
     def _szl_asset(self, path: str) -> bool:
         """Serve a vendored SZL design file from the fixed allowlist, never a request-derived path."""
@@ -534,6 +591,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if self._szl_asset(path):
             return
+        if path == "/readyz":
+            code, status = artifact_readiness()
+            self._send(code, status)
+            return
         if path in ("/", "/index.html", "/healthz", "/version", "/api/version") or path in ROUTES:
             self.send_response(200)
             ctype = "text/html; charset=utf-8" if path in ("/", "/index.html") else "application/json"
@@ -550,6 +611,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/", "/index.html"):
             self._send(200, _page(), "text/html")
+            return
+        if path == "/readyz":
+            code, status = artifact_readiness()
+            self._send(code, status)
             return
         if path == "/healthz":
             self._send(200, {"ok": True, "transport": "up", "proven_trust": False})
@@ -579,6 +644,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(host: str = "0.0.0.0", port: int = 7860) -> ThreadingHTTPServer:
+    initialize_inference_artifacts()
     httpd = ThreadingHTTPServer((host, port), Handler)
     httpd.allow_reuse_address = True
     return httpd
