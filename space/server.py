@@ -379,7 +379,8 @@ try:
         api_route,
     )
 
-    initialize_inference_artifacts()
+    space_root = ROOT / "artifacts" if (ROOT / "szl_khipu" / "http_app.py").is_file() else None
+    initialize_inference_artifacts(reference_root=space_root)
     _artifact_readiness = artifact_readiness
     YUYAY_FLOORS = tuple(float(x) for x in _FLOORS)
     _evaluate_lambda = _el

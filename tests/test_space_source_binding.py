@@ -659,6 +659,8 @@ class SpaceSourceBindingTests(unittest.TestCase):
                 (folder / "szl_khipu" / "build-info.json").read_text(encoding="utf-8")
             )
             provenance = (folder / "szl_khipu" / "hf-deployment-provenance.json").read_bytes()
+            captured["staging"] = folder
+            api.list_repo_files.return_value = [p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()]
             captured["deployed"] = deployed
             captured["raw"] = raw
             captured["build_info"] = build_info
@@ -676,6 +678,7 @@ class SpaceSourceBindingTests(unittest.TestCase):
             output = root / "github-output"
             api = mock.Mock()
             api.upload_folder.side_effect = upload_folder
+            api.repo_info.return_value.sha = hf_revision
             with mock.patch.dict(os.environ, IDENTITY_ENV, clear=True):
                 PUBLISH.prepare_provenance(provenance_path)
                 receipt = PUBLISH._publish_space(
@@ -684,12 +687,15 @@ class SpaceSourceBindingTests(unittest.TestCase):
                     receipt_path,
                     str(output),
                     "SZLHOLDINGS/szl-khipu",
+                    "b" * 40, [], lambda **kw: captured["staging"] / kw["filename"],
                 )
             stored = json.loads(receipt_path.read_text(encoding="utf-8"))
             github_output = output.read_text(encoding="utf-8")
 
         self.assertEqual(captured["kwargs"]["repo_id"], "SZLHOLDINGS/szl-khipu")
         self.assertEqual(captured["kwargs"]["repo_type"], "space")
+        self.assertEqual(captured["kwargs"]["parent_commit"], "b" * 40)
+        self.assertEqual(captured["kwargs"]["delete_patterns"], [])
         deployed = captured["deployed"]
         self.assertEqual(deployed["source_revision"], SOURCE_SHA)
         self.assertEqual(deployed["provenance_sha256"], captured["provenance_sha256"])

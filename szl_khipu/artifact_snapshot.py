@@ -65,10 +65,12 @@ class ArtifactSnapshot:
         }
 
 
-def capture(mode: str, root: Path, expected_manifest: str = "") -> ArtifactSnapshot:
+def capture(mode: str, root: Path | None, expected_manifest: str = "") -> ArtifactSnapshot:
     """Read once at startup. No loader, training, inference, or mutable paths on request."""
     if mode not in MODES:
         return ArtifactSnapshot("invalid", MappingProxyType({}), error="INVALID_MODE")
+    if root is None:
+        return ArtifactSnapshot(mode, MappingProxyType({}), error="ARTIFACT_ROOT_REQUIRED")
     if mode == "qualified":
         if not DIGEST.fullmatch(expected_manifest):
             return ArtifactSnapshot(mode, MappingProxyType({}), error="MANIFEST_PIN_REQUIRED")
