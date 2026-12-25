@@ -7,17 +7,27 @@ the GitHub reference package, or the PyPI placeholder.
 
 ## Current evidence and the release boundary
 
-- Source correction: [draft Khipu #208](https://github.com/szl-holdings/szl-khipu/pull/208)
+- Source correction: [Khipu #208, merged 2026-12-25](https://github.com/szl-holdings/szl-khipu/pull/208)
   at `5be6cd2885f435f9800b3d0479f704a33e15e953`. Source card blob:
   `23bcd754bbec016be491cd305991696a22b40bcc`; SHA-256:
   `6bbe899851197832ce7035df7d1f4f80bf368c40476a8c2569a022c44efa14ce`.
-- The [2026-12-24 public observation](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/a39337438ff39fd4cee4593c2a4bbd9303adc685)
-  pinned model revision `a39337438ff39fd4cee4593c2a4bbd9303adc685`, 12
-  documentation/presentation files and README SHA-256
-  `22ebf83cdd6aacfe4b05549fed577594cf6214ba54260245f801f7dc91491609`.
+- The [2026-12-25 re-observation](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/cf9f5aa1bb93c825f065ea9d062cb5dc0884a31d) pinned model revision `cf9f5aa1bb93c825f065ea9d062cb5dc0884a31d`
+  (repo lastModified 2026-12-24T21:50:23Z, observed 2026-12-25T22:53:26Z; sha and
+  lastModified unchanged since the 18:57:35Z observation), 12
+  documentation/presentation files and README SHA-256 `99f3e023335a8736e7bb1ab8c4fb8d5321fd183fca53b2f939e5440b36baa77c`
+  (7,543 bytes). It supersedes the 2026-12-24 observation at revision
+  `a39337438ff39fd4cee4593c2a4bbd9303adc685` (README SHA-256 `22ebf83cdd6aacfe4b05549fed577594cf6214ba54260245f801f7dc91491609`, 6,999 bytes;
+  that digest was re-verified against the pinned revision on 2026-12-25).
   A dated observation is not a fresh readback or approval. This draft
   does not contain a captured full file-metadata manifest at this revision.
   The old README bytes/provider inventories in tests are synthetic.
+- Honest revision diff (a3933743 -> cf9f5aa1, computed 2026-12-25):
+  exactly one appended block at the end of the body — a ## Status section plus
+  the szl:card-only-note v1 2026-12-24 comment (10 lines, 544 bytes added,
+  0 lines removed). The YAML frontmatter is byte-identical between the two
+  revisions (license apache-2.0, library_name: kernels, the same eight tags);
+  the library selectors the source change removes are present on both; no
+  executable content was added or removed.
 - The protected-main `publish-hf.yml` accepts an unfiltered main push.
   `scripts/publish_hf.py` writes four Nano targets, the legacy README,
   the model source and Space (including full-tree replacement/runtime

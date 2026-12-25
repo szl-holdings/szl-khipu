@@ -29,7 +29,7 @@ MAX_CARD_BYTES = 100_000
 MAX_JSON_BYTES = 1_000_000
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-# Dated 2026-12-24 public inventory at a39337438ff39fd4cee4593c2a4bbd9303adc685.
+# Dated 2026-12-25 re-observed inventory at cf9f5aa1bb93c825f065ea9d062cb5dc0884a31d (supersedes the 2026-12-24 observation at a39337438ff39fd4cee4593c2a4bbd9303adc685).
 # A changed path set must be independently reviewed, not silently accepted.
 EXPECTED_FILES = frozenset({
     ".gitattributes", "LICENSE", "NOTICE", PATH, "RESURRECTION_RECEIPT.json",
