@@ -33,6 +33,9 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
         self.git("config", "core.autocrlf", "false")
         for name in PUBLISH.MODEL_ROOT_FILES:
             (self.root / name).write_bytes(f"{name}\n".encode())
+        card = self.root / PUBLISH.MODEL_CARD_SOURCE
+        card.parent.mkdir(parents=True)
+        card.write_bytes(b"provider-specific audit card\n")
         package = self.root / "szl_khipu/train"
         package.mkdir(parents=True)
         (package.parent / "__init__.py").write_bytes(b"")
@@ -74,6 +77,10 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
         (cache / "kernel.pyc").write_bytes(b"untracked")
         staging, manifest = self.stage()
         self.assertEqual((staging / "szl_khipu/train/receipt_agent.py").read_bytes(), self.source)
+        self.assertEqual((staging / "README.md").read_bytes(), b"provider-specific audit card\n")
+        record = next(item for item in manifest["files"] if item["path"] == "README.md")
+        self.assertEqual(record["source_path"], PUBLISH.MODEL_CARD_SOURCE)
+        self.assertEqual(record["git_blob"], self.git("rev-parse", f"HEAD:{PUBLISH.MODEL_CARD_SOURCE}"))
         self.assertFalse((staging / "unrelated.txt").exists())
         self.assertFalse((staging / "szl_khipu/__pycache__").exists())
         self.assertEqual(manifest["source_commit"], self.sha)
@@ -124,13 +131,12 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
     def fake_provider(self, *, extra=False, tamper=False, drift=False):
         files = {}
         api = mock.Mock(token="not-a-real-token")
-        api.model_info.side_effect = [SimpleNamespace(sha="b" * 40),
-                                     SimpleNamespace(sha=("d" if drift else "c") * 40)]
+        api.model_info.return_value = SimpleNamespace(sha=("d" if drift else "c") * 40)
 
         def upload(**kwargs):
             self.assertEqual(kwargs["parent_commit"], "b" * 40)
             self.assertEqual(kwargs["repo_type"], "model")
-            self.assertEqual(kwargs["delete_patterns"], ["szl_khipu/*", "szl_khipu/**"])
+            self.assertEqual(kwargs["delete_patterns"], ["szl_khipu/retired.py"])
             root = Path(kwargs["folder_path"])
             files.update({p.relative_to(root).as_posix(): p.read_bytes()
                           for p in root.rglob("*") if p.is_file()})
@@ -155,7 +161,7 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
 
     def test_atomic_package_upload_and_immutable_byte_readback(self):
         api, download = self.fake_provider()
-        receipt = PUBLISH._publish_model_source(api, download)
+        receipt = PUBLISH._publish_model_source(api, download, "b" * 40, ["szl_khipu/retired.py"])
         self.assertTrue(receipt["byte_parity_verified"])
         self.assertEqual(receipt["hf_revision"], "c" * 40)
         self.assertFalse(receipt["trained_checkpoint_claimed"])
@@ -169,7 +175,7 @@ class ModelSoftwareMirrorTests(unittest.TestCase):
             with self.subTest(corruption=corruption):
                 api, download = self.fake_provider(**{corruption: True})
                 with self.assertRaisesRegex(RuntimeError, message):
-                    PUBLISH._publish_model_source(api, download)
+                    PUBLISH._publish_model_source(api, download, "b" * 40, ["szl_khipu/retired.py"])
                 self.assertFalse(self.receipt.exists())
 
     def test_model_scope_validates_before_any_provider_workflow_step(self):
