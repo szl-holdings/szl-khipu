@@ -459,11 +459,12 @@ def validate_provenance(path: Path) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _put(api, repo: str, local: Path, dest: str, kind: str, message: str) -> None:
+def _put(api, repo: str, local: Path, dest: str, kind: str | None, message: str) -> None:
     # The legacy model is documentation-only and has no admitted writer.
     # Reject before checking local files so even a missing source cannot hide
     # a forbidden target behind the historical "skip missing" behavior.
-    if kind == "model" and repo.casefold() == LEGACY_KERNEL_CARD_REPOSITORY.casefold():
+    # Hugging Face treats a missing repo_type as the model repository type.
+    if kind in (None, "model") and repo.casefold() == LEGACY_KERNEL_CARD_REPOSITORY.casefold():
         raise RuntimeError("LEGACY_KERNEL_CARD_HOLD: automatic publication is not authorized")
     if not local.is_file():
         print("skip missing", local, file=sys.stderr)

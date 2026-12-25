@@ -49,7 +49,8 @@ push is not that release path.
 point with synthetic files and a recording provider. It rejects any legacy
 target call while checking the unchanged twelve Nano file uploads and the
 software-model/Space calls. Direct helper tests reject the held target across
-case variants before filesystem/provider access. Tests never contact the Hub.
+case variants and both explicit/default model types before filesystem/provider
+access. Tests never contact the Hub.
 
 The new tests reproduce the previous automatic legacy upload on the baseline
 and pass after the removal and target guard. Existing software-model and Space

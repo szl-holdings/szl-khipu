@@ -82,13 +82,14 @@ class LegacyKernelPublisherHoldTests(unittest.TestCase):
 
     def test_put_rejects_held_target_before_filesystem_or_provider_access(self):
         for repo in (HELD, HELD.lower(), HELD.upper()):
-            for destination in ("README.md", "weights.npz"):
-                with self.subTest(repo=repo, destination=destination):
-                    api, local = mock.Mock(), mock.Mock()
-                    with self.assertRaisesRegex(RuntimeError, "LEGACY_KERNEL_CARD_HOLD"):
-                        PUBLISH._put(api, repo, local, destination, "model", "must refuse")
-                    local.is_file.assert_not_called()
-                    api.upload_file.assert_not_called()
+            for kind in (None, "model"):
+                for destination in ("README.md", "weights.npz"):
+                    with self.subTest(repo=repo, kind=kind, destination=destination):
+                        api, local = mock.Mock(), mock.Mock()
+                        with self.assertRaisesRegex(RuntimeError, "LEGACY_KERNEL_CARD_HOLD"):
+                            PUBLISH._put(api, repo, local, destination, kind, "must refuse")
+                        local.is_file.assert_not_called()
+                        api.upload_file.assert_not_called()
 
     def test_unrelated_model_upload_retains_its_existing_contract(self):
         with tempfile.TemporaryDirectory() as directory:
