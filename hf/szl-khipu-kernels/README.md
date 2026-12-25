@@ -1,13 +1,13 @@
 ---
 license: apache-2.0
-library_name: kernels
 tags:
-  - kernels
   - governed-ai
   - khipu
   - lambda-gate
   - yarqa
   - numpy
+  - szl-kind:card-only
+  - szl-audit:2026-12-21
 ---
 
 <!-- SZL-CARD-PRESENTATION:v1 -->
@@ -15,15 +15,16 @@ tags:
 
 # SZL Khipu Kernels
 
-Inspect NumPy reference kernels for advisory Λ decisions and YARQA attention.
+**Documentation only (CARD_ONLY).** This model-type repository does not contain weights or executable kernel source. Do not use its automatically generated load, fine-tune, batch inference, or deployment controls. Inspect the separately maintained NumPy reference software in GitHub.
 
-**Artifact:** Reference kernel software in a model repository · **Stage:** Software / reference
+**Artifact:** Documentation-only legacy model repository · **Stage:** Reference documentation
 
 [Command Lab](https://huggingface.co/spaces/SZLHOLDINGS/szl-command-lab) · [Canonical source](https://github.com/szl-holdings/szl-khipu) · [Reviewed evidence](https://github.com/szl-holdings/szl-khipu/blob/8d06c9333b636a86a27d88feb49097906833af30/hf/szl-khipu-kernels/README.md)
 
 ## Before you use it
 
-- First-class kernel release qualification is UNKNOWN. A model-repository README is not a qualified native kernel build.
+- The [2026-12-21 audit](https://huggingface.co/datasets/SZLHOLDINGS/wave-logs/tree/main/mesh/2026-12-21/org-model-audit/) identified this as CARD_ONLY. On 2026-12-24, an anonymous Hub API read at [revision `a3933743`](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/a39337438ff39fd4cee4593c2a4bbd9303adc685) independently listed 12 files: README, license, notice, attributes, restoration receipt and presentation assets; no weights or executable source. This is a dated inventory, not an executable test.
+- First-class kernel release qualification for this exact slug is UNKNOWN. A model-repository README is not a qualified native kernel build.
 - This source publisher updates the card only; card parity does not establish package API parity or a successful loader test.
 - Λ remains advisory with Conjecture 1 OPEN and proven_trust=false. CUDA and energy measurement are UNAVAILABLE.
 
@@ -34,7 +35,7 @@ Inspect NumPy reference kernels for advisory Λ decisions and YARQA attention.
 
 # szl-khipu-kernels
 
-**SOFTWARE: NumPy reference kernels.** This card does not establish a trained-checkpoint release, production readiness or a current hosted service. Artifact presence alone does not establish trained-model validity.
+**DOCUMENTATION ONLY.** The canonical GitHub project maintains NumPy reference kernels. This model-type repository is not the executable package, a trained-checkpoint release, a native kernel release, or a current hosted service.
 
 Lambda is advisory: `proven_trust=false`; Conjecture 1 OPEN. CUDA / Triton and energy measurements are UNAVAILABLE in the reviewed evidence. No speedup, competitor superiority or production enforcement claim is made. Never a fabricated joule.
 
@@ -42,10 +43,10 @@ Lambda is advisory: `proven_trust=false`; Conjecture 1 OPEN. CUDA / Triton and e
 
 The 2026-09-30 read-only review inspected the model-type repository at
 [`de8cb70313269b135cf6ea2a9a842d3a39426dd0`](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/de8cb70313269b135cf6ea2a9a842d3a39426dd0).
-Its smaller NumPy reference package includes `evaluate_lambda` and `yarqa_attn`.
+That historical revision's smaller NumPy reference package included `evaluate_lambda` and `yarqa_attn`.
 Extended anatomy, greenlight, chaski, ayni, shard, bay, prefix and route imports
-from the former quickstart were absent from that reviewed package. They are not
-examples for this distribution.
+from the former quickstart were absent from that reviewed package. They were not
+examples for that historical distribution. This historical inventory must not be treated as the current file set.
 
 The inspected GitHub baseline is
 [`szl-holdings/szl-khipu@e53e3d24b22e356eb986c373aee27b3b3e7947ec`](https://github.com/szl-holdings/szl-khipu/tree/e53e3d24b22e356eb986c373aee27b3b3e7947ec).
@@ -61,43 +62,18 @@ current CPU runtime health, a served revision or endpoint availability. Historic
 receipts remain historical evidence; this correction does not supersede them or
 qualify a new release.
 
-## Guarded first-class kernel example
+## Separate identities and release boundaries
 
-**First-class kernel release qualification: UNKNOWN.** No publication-qualified
-first-class kernel revision or qualified `kernels` client was established by this
-review. The model revision and GitHub baseline above are observations, not kernel
-publication approval; neither is a default for this example.
+| Artifact | Status and scope |
+| --- | --- |
+| [HF legacy model-type card](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels) | CARD_ONLY. No load, inference or training target is qualified. |
+| [GitHub `szl-khipu` reference source](https://github.com/szl-holdings/szl-khipu/tree/0287737a526df48f5182f8e8a5f5e4bb2fbaea27) | Separate Python/NumPy project, reviewed source at the pinned revision. This link does not attest a PyPI release. |
+| [PyPI `szl-khipu-kernels` 0.1.0](https://pypi.org/project/szl-khipu-kernels/0.1.0/) | PLACEHOLDER, not a qualified native kernel or reference-software distribution. The public release has no provenance attestation. |
+| [HF first-class `SZLHOLDINGS/szl-kernels`](https://huggingface.co/kernels/SZLHOLDINGS/szl-kernels) | Different repository ID and API. Not a substitute, evidence of compatibility, or qualification of this slug. |
 
-Leave `QUALIFIED_KERNEL_REVISION` empty until the publisher has verified an
-immutable first-class kernel release and compatible client. The example fails
-before importing `kernels` until a 40-character lowercase hexadecimal revision
-is supplied. This format guard does not verify hashes, publisher authorization
-or compatibility.
-
-**Execution warning:** `trust_remote_code=True` permits execution of the selected
-repository's Python. Review that code and its release provenance before enabling
-execution. Revision pinning does not establish safety or release qualification.
-
-```python
-import re
-
-# Set only after publisher release and client qualification; not a model/GitHub SHA.
-QUALIFIED_KERNEL_REVISION = ""
-if not re.fullmatch(r"[0-9a-f]{40}", QUALIFIED_KERNEL_REVISION):
-    raise ValueError("A qualified immutable first-class kernel revision is required.")
-
-from kernels import get_kernel
-
-k = get_kernel(
-    "SZLHOLDINGS/szl-khipu-kernels",
-    revision=QUALIFIED_KERNEL_REVISION,
-    trust_remote_code=True,
-)
-```
-
-This is a guarded API example, not a successful loader or runtime test. Source-only
-work should use an independently reviewed local checkout and its matching API;
-no provider loader is required to inspect the reference implementation.
+No compatible first-class kernel revision has been qualified for this card's ID.
+No remote execution example is provided for this documentation-only asset.
+The [previous source card](https://github.com/szl-holdings/szl-khipu/blob/0287737a526df48f5182f8e8a5f5e4bb2fbaea27/hf/szl-khipu-kernels/README.md) retains its historical guarded example for audit, not for current use. Any future native release requires a separate immutable source binding, compatible client, reviewed code, test and release evidence.
 
 ## License and limits
 
@@ -117,7 +93,7 @@ SZL Orbit artwork: [source](https://github.com/szl-holdings/szl-brand/blob/27d12
 
 ## Citation
 
-If you use these reference kernels, cite this project:
+If referencing this documentation record, cite the card; cite the canonical software source separately when using the software:
 
 ```bibtex
 @misc{szl_szl-khipu-kernels,
@@ -131,6 +107,6 @@ If you use these reference kernels, cite this project:
 
 ## Limitations
 
-The reviewed model-repository revision contains this card, presentation assets, repository attributes and a restoration receipt. The canonical project maintains the NumPy reference software. The qualification record on this card lists the native kernel release as UNKNOWN and CUDA and energy measurements as UNAVAILABLE.
+The model-repository revision observed on 2026-12-24 contains documentation, presentation assets, repository attributes and a restoration receipt. Neither weights nor executable kernel source were listed. The canonical project maintains the NumPy reference software. The qualification record on this card lists the native kernel release as UNKNOWN and CUDA and energy measurements as UNAVAILABLE.
 
 [Reviewed repository tree](https://huggingface.co/SZLHOLDINGS/szl-khipu-kernels/tree/ce11ee3db07d9fa96873f47e4f11fd0c1e5f9dd7) | [Canonical source](https://github.com/szl-holdings/szl-khipu/tree/fd92f40842c8a602288d1a047bcb8a86ea8a520a)
