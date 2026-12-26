@@ -43,6 +43,7 @@
     <p class="muted">Numpy kernels behind stdlib HTTP. No Gradio. Full package lives on GitHub. Λ uniqueness is Conjecture 1 — never a theorem.</p>
     <p class="chips">
       <span class="chip">kernel <b id="kstatus">…</b></span>
+      <span class="chip">artifact bytes <b id="astatus" role="status">…</b></span>
       <span class="chip chip-conjecture">uniqueness <b>Conjecture 1</b></span>
       <span class="chip chip-unavailable">energy <b>UNAVAILABLE</b></span>
       <span class="chip">proven_trust <b>false</b></span>
@@ -168,6 +169,16 @@
     const health = () => run("kstatus", "kstatus", () => getJSON("/healthz"), (j, el) => {
       el.textContent = typeof j.kernel === "string" && j.kernel ? j.kernel : "UNAVAILABLE";
     });
+    const readiness = () => run("astatus", "astatus", async () => {
+      const r = await fetch("/readyz", {cache:"no-store"});
+      if (![200, 503].includes(r.status) || !/application\/json/i.test(r.headers.get("content-type")||"")) throw new Error("HTTP " + r.status);
+      return {status:r.status, payload:await r.json()};
+    }, (j, el) => {
+      const p = j.payload;
+      if (!p || typeof p.ok !== "boolean" || p.ok !== (j.status === 200)) return false;
+      if (p.ok && (p.artifact_identity_verified !== true || p.mode !== "qualified" || !/^[0-9a-f]{64}$/.test(p.manifest_sha256||""))) return false;
+      el.textContent = p.ok ? "VERIFIED / NOT EVAL-QUALIFIED" : "NOT READY";
+    });
     const green = () => run("green", "green", () => post("/api/greenlight", flags), (j, el) => {
       if (!isBool(j.blocked)) return false;
       el.textContent = (j.blocked ? "BLOCKED" : "GREEN-LIGHT") + " · " + (j.reason||"");
@@ -221,9 +232,18 @@
     });
     $id("run-infer").onclick = () => run("infer", "infer", () => post("/api/infer", {kind:"tiny_khipu", query:"resolve F18 handle"}), (j, el) => {
       if (typeof j.decision !== "string") return false;
-      el.textContent = j.decision + " · hallucinated " + (j.hallucinated ?? "?") + " · " + (j.what_not||"");
+      const w = j.weights;
+      if (!w || typeof w.source !== "string" || !["reference", "demo", "qualified"].includes(w.mode)) return false;
+      const isArchive = /^artifacts\/(tiny_khipu|receipt_agent|moons|mini_embed)\.npz$/.test(w.source);
+      const hash = typeof w.sha256 === "string" && /^[0-9a-f]{64}$/.test(w.sha256) ? w.sha256.slice(0, 12) : "";
+      const isDemo = w.mode === "demo" && w.source === "built-on-request (committed archive absent)";
+      if ((!isArchive || !hash) && !isDemo) return false;
+      if (w.mode === "qualified" && (!isArchive || !hash || w.artifact_identity_verified !== true || typeof w.manifest_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(w.manifest_sha256))) return false;
+      const label = w.mode === "qualified" ? "ARTIFACT BYTES VERIFIED (not eval-qualified)" : isDemo ? "DEMO / BUILT ON REQUEST" : "REFERENCE / UNQUALIFIED";
+      el.setAttribute("role", "status");
+      el.textContent = j.decision + " · hallucinated " + (j.hallucinated ?? "?") + " · " + label + " · " + w.source + (hash ? " · sha256:" + hash : "") + " · " + (j.what_not||"");
     });
-    render(); ping(); health(); green(); anatomy({});
+    render(); ping(); health(); readiness(); green(); anatomy({});
   </script>
   <script src="./szl-holo-v2.js" defer data-szl-holo-space-asset="script-v2"></script>
 </body>
