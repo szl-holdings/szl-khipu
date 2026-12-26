@@ -19,6 +19,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_REPOSITORY = "szl-holdings/szl-khipu"
 HF_REPOSITORY = "SZLHOLDINGS/szl-khipu"
+LEGACY_KERNEL_CARD_REPOSITORY = "SZLHOLDINGS/szl-khipu-kernels"
 WORKFLOW_NAME = "publish-hf"
 WORKFLOW_PATH = ".github/workflows/publish-hf.yml"
 DEFAULT_BRANCH = "main"
@@ -475,6 +476,27 @@ def validate_provenance(path: Path) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
+def _put(api, repo: str, local: Path, dest: str, kind: str | None, message: str) -> None:
+    # The legacy model is documentation-only and has no admitted writer.
+    # Reject before checking local files so even a missing source cannot hide
+    # a forbidden target behind the historical "skip missing" behavior.
+    # Hugging Face treats a missing repo_type as the model repository type.
+    if kind in (None, "model") and repo.casefold() == LEGACY_KERNEL_CARD_REPOSITORY.casefold():
+        raise RuntimeError("LEGACY_KERNEL_CARD_HOLD: automatic publication is not authorized")
+    if not local.is_file():
+        print("skip missing", local, file=sys.stderr)
+        return
+    print("uploading", dest, "->", repo, flush=True)
+    api.upload_file(
+        path_or_fileobj=str(local),
+        path_in_repo=dest,
+        repo_id=repo,
+        repo_type=kind,
+        commit_message=message,
+    )
+    print("uploaded", dest, "->", repo, flush=True)
+
+
 def _git(*arguments: str) -> bytes:
     return subprocess.run(
         ["git", "-C", str(ROOT), *arguments],
@@ -894,6 +916,9 @@ def main(argv: list[str] | None = None) -> int:
             blocks[kind] = str(exc)
     print(json.dumps({"targets": _plan_summary(plan), "canonical_deletions": deletions,
                       "blocked": blocks}, sort_keys=True), flush=True)
+    # A source/runtime release must not overwrite the held legacy card. A later
+    # card-only release needs its own reviewed source, parent and readback.
+    print(f"HOLD: model/{LEGACY_KERNEL_CARD_REPOSITORY} is not published", flush=True)
     if blocks:
         raise RuntimeError("canonical provider preflight blocked; no writes attempted")
     if args.preflight:
