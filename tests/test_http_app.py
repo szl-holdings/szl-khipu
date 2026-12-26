@@ -165,14 +165,23 @@ class HttpAppTests(unittest.TestCase):
                 self.assertEqual(weights["source"], f"artifacts/{archive}")
                 self.assertEqual(weights["sha256"], receipt["artifacts"][archive]["sha256"])
 
-    def test_infer_without_committed_archives_says_it_built_weights(self) -> None:
+    def test_reference_missing_archive_fails_and_explicit_demo_is_labelled(self) -> None:
         with tempfile.TemporaryDirectory() as empty, \
-                mock.patch.object(http_app, "_ART", Path(empty)), \
-                mock.patch.dict(http_app._INFER_CACHE, {}, clear=True):
-            weights = http_app.api_infer({"kind": "moons"})["weights"]
+                mock.patch.dict(http_app._INFER_CACHE, {}, clear=True), \
+                mock.patch.object(http_app, "_SNAPSHOT", http_app.capture("reference", Path(empty))):
+            build = mock.Mock(return_value=object())
+            with self.assertRaises(http_app.RequestRejected) as ctx:
+                http_app._weights("test", "moons.npz", mock.Mock(), {"seed": 11}, build)
+            self.assertEqual(ctx.exception.status, 503)
+            build.assert_not_called()
+            with mock.patch.object(http_app, "_SNAPSHOT", http_app.capture("demo", Path(empty))):
+                _, weights = http_app._weights("test", "moons.npz", mock.Mock(), {"seed": 11}, build)
         self.assertEqual(weights["source"], "built-on-request (committed archive absent)")
-        self.assertEqual((weights["seed"], weights["steps"]), (20260721, 80))
+        self.assertEqual(weights["mode"], "demo")
+        self.assertEqual(weights["seed"], 11)
+        self.assertFalse(weights["artifact_identity_verified"])
         self.assertNotIn("sha256", weights)
+        build.assert_called_once()
 
     def test_page_loads_vendored_szl_design_system_locally(self) -> None:
         _code, raw, _ctype = self._get("/")
