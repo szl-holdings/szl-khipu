@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
 
+
 permissions:
   contents: read
 
@@ -24,6 +25,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
@@ -36,6 +39,9 @@ jobs:
         run: >-
           python scripts/publish_hf.py --validate-workflow-authority
           --github-output "$GITHUB_OUTPUT"
+      - name: Determine deployment scope from the complete protected Git range
+        id: route
+        run: python scripts/publish_hf.py --release-required --github-output "$GITHUB_OUTPUT"
       - name: Prepare exact staged deployment manifest
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -47,7 +53,7 @@ jobs:
       - name: Validate immutable model software scope offline
         run: python scripts/publish_hf.py --validate-model-source
       - name: Require provider publication
-        if: steps.authority.outputs.authority_valid == 'true'
+        if: steps.authority.outputs.authority_valid == 'true' && steps.route.outputs.release_required == 'true'
         id: publication
         env:
           HF_TOKEN: ${{ secrets.HF_ORG_TOKEN || secrets.HF_TOKEN }}

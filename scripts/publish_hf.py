@@ -31,6 +31,7 @@ RECEIPT_NAME = "hf-deployment-receipt.json"
 MODEL_BINDING_NAME = "MODEL_SOURCE_BINDING.json"
 MODEL_RECEIPT_NAME = "hf-model-source-receipt.json"
 MODEL_ROOT_FILES = ("README.md", "LICENSE", "pyproject.toml")
+MODEL_CARD_SOURCE = "hf/szl-khipu/README.md"
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ARTIFACT_NAME_PATTERN = re.compile(
@@ -376,6 +377,7 @@ def _publish_space(
     receipt_path: Path,
     github_output: str | None,
     repo_id: str,
+    parent: str, deletions: list[str], download,
 ) -> dict:
     """Upload one Space commit that already contains the census manifest."""
     if repo_id != HF_REPOSITORY:
@@ -399,7 +401,8 @@ def _publish_space(
             repo_id=repo_id,
             repo_type="space",
             commit_message="source-bound hologram + package",
-            delete_patterns=["*", "**/*"],
+            parent_commit=parent,
+            delete_patterns=deletions,
         )
         hf_revision = str(getattr(commit_info, "oid", "")).lower()
         if not SHA40.fullmatch(hf_revision):
@@ -411,7 +414,21 @@ def _publish_space(
             evidence["manifest_sha256"],
             hf_revision,
         )
+        names = {p.relative_to(staging).as_posix() for p in staging.rglob("*") if p.is_file()}
+        observed = set(api.list_repo_files(repo_id, repo_type="space", revision=hf_revision))
+        if not names.issubset(observed) or set(deletions).intersection(observed):
+            raise RuntimeError("Space file set differs from staged release")
+        with tempfile.TemporaryDirectory(prefix="khipu-space-readback-") as cache:
+            for name in sorted(names):
+                local = download(repo_id=repo_id, repo_type="space", filename=name,
+                                 revision=hf_revision, token=api.token, cache_dir=cache)
+                if Path(local).read_bytes() != (staging / name).read_bytes():
+                    raise RuntimeError(f"Space byte mismatch: {name}")
+        if _provider_parent(api, "space", repo_id) != hf_revision:
+            raise RuntimeError("Space head changed during readback")
         _publish_runtime_revision(api, repo_id, hf_revision)
+        if _provider_parent(api, "space", repo_id) != hf_revision:
+            raise RuntimeError("Space head changed while publishing the runtime revision")
         receipt = {
             "schema": "szl.hf-deployment-receipt/v3",
             **_identity(),
@@ -458,21 +475,6 @@ def validate_provenance(path: Path) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _put(api, repo: str, local: Path, dest: str, kind: str, message: str) -> None:
-    if not local.is_file():
-        print("skip missing", local, file=sys.stderr)
-        return
-    print("uploading", dest, "->", repo, flush=True)
-    api.upload_file(
-        path_or_fileobj=str(local),
-        path_in_repo=dest,
-        repo_id=repo,
-        repo_type=kind,
-        commit_message=message,
-    )
-    print("uploaded", dest, "->", repo, flush=True)
-
-
 def _git(*arguments: str) -> bytes:
     return subprocess.run(
         ["git", "-C", str(ROOT), *arguments],
@@ -492,7 +494,7 @@ def _stage_model_source() -> tuple[Path, dict]:
         raise RuntimeError("model publication source must equal checked-out HEAD")
     tree = _git("rev-parse", f"{source}^{{tree}}").decode().strip()
     records = _git("ls-tree", "-rz", "--full-tree", source, "--",
-                   *MODEL_ROOT_FILES, "szl_khipu").split(b"\0")
+                   *MODEL_ROOT_FILES, "szl_khipu", MODEL_CARD_SOURCE).split(b"\0")
     staging = Path(tempfile.mkdtemp(prefix="szl-khipu-model-"))
     try:
         files = []
@@ -500,7 +502,10 @@ def _stage_model_source() -> tuple[Path, dict]:
         for record in filter(None, records):
             metadata, raw_path = record.split(b"\t", 1)
             mode, kind, blob = metadata.decode("ascii").split()
-            name = raw_path.decode("utf-8")
+            source_path = raw_path.decode("utf-8")
+            if source_path == "README.md":
+                continue
+            name = "README.md" if source_path == MODEL_CARD_SOURCE else source_path
             path = PurePosixPath(name)
             if (mode not in ("100644", "100755") or kind != "blob"
                     or path.is_absolute() or ".." in path.parts or "\\" in name
@@ -516,7 +521,7 @@ def _stage_model_source() -> tuple[Path, dict]:
             target = staging / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-            files.append({"path": name, "git_blob": blob, "size": len(content),
+            files.append({"path": name, "source_path": source_path, "git_blob": blob, "size": len(content),
                           "sha256": hashlib.sha256(content).hexdigest()})
         required = {*MODEL_ROOT_FILES, "szl_khipu/__init__.py",
                     "szl_khipu/train/receipt_agent.py"}
@@ -539,18 +544,17 @@ def _stage_model_source() -> tuple[Path, dict]:
         raise
 
 
-def _publish_model_source(api, download) -> dict:
+def _publish_model_source(api, download, parent: str, deletions: list[str]) -> dict:
     """Atomically update the package, then verify every byte at the returned SHA."""
     staging, manifest = _stage_model_source()
     try:
-        parent = str(api.model_info(HF_REPOSITORY).sha).lower()
         if not SHA40.fullmatch(parent):
             raise RuntimeError("model parent revision is not immutable")
         result = api.upload_folder(
             repo_id=HF_REPOSITORY, repo_type="model", folder_path=str(staging),
             parent_commit=parent,
             commit_message=f"mirror canonical software {manifest['source_commit']}",
-            delete_patterns=["szl_khipu/*", "szl_khipu/**"],
+            delete_patterns=deletions,
         )
         revision = str(getattr(result, "oid", "")).lower()
         if not SHA40.fullmatch(revision):
@@ -589,6 +593,215 @@ def _publish_model_source(api, download) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
+NANO_ARCHIVES = {
+    "TinyKhipu-Nano": "tiny_khipu.npz",
+    "ReceiptAgent-Nano": "receipt_agent.npz",
+    "Moons-Nano": "moons.npz",
+    "MiniEmbed-Nano": "mini_embed.npz",
+}
+LEGACY_CARD_REPO = "SZLHOLDINGS/szl-khipu-kernels"
+
+
+def _source_range() -> tuple[str | None, str]:
+    source = _identity()["source_commit"]
+    if _git("rev-parse", "HEAD").decode().strip() != source:
+        raise RuntimeError("publisher checkout differs from source commit")
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    if event == "repository_dispatch":
+        # Dispatch replays only the canonical software and Space binding.
+        return None, source
+    if event != "push":
+        raise RuntimeError("unsupported provider publication event")
+    payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    before = payload.get("before")
+    if (not isinstance(before, str) or not SHA40.fullmatch(before) or
+            before == "0" * 40 or payload.get("after") != source or
+            payload.get("ref") != "refs/heads/main" or payload.get("forced") is not False):
+        raise RuntimeError("ambiguous protected push range")
+    _git("merge-base", "--is-ancestor", before, source)
+    return before, source
+
+
+def _requires_release(output: Path) -> None:
+    before, source = _source_range()
+    inputs = [*MODEL_ROOT_FILES, MODEL_CARD_SOURCE, "szl_khipu", "space", "artifacts",
+              *(f"hf/{slug}/README.md" for slug in NANO_ARCHIVES)]
+    required = before is None or bool(_git("diff", "--no-renames", "--name-only", "-z",
+                                           before, source, "--", *inputs))
+    with output.open("a", encoding="utf-8") as stream:
+        stream.write(f"release_required={str(required).lower()}\n")
+    print("Provider release required." if required else
+          "No managed deployment inputs changed. No provider release on this push.")
+
+
+def _nano_blob(revision: str, name: str) -> bytes:
+    entry = _git("ls-tree", "-z", revision, "--", name).split(b"\0")
+    if len(entry) != 2 or not entry[0].startswith(b"100644 blob "):
+        raise RuntimeError(f"expected a regular Nano source blob: {name}")
+    meta, path = entry[0].split(b"\t", 1)
+    oid = meta.split()[2].decode("ascii")
+    if path.decode("utf-8") != name or int(_git("cat-file", "-s", oid)) > 16 * 1024 * 1024:
+        raise RuntimeError(f"invalid or oversized Nano source: {name}")
+    return _git("cat-file", "blob", oid)
+
+
+def _provider_parent(api, kind: str, repo: str) -> str:
+    parent = api.repo_info(repo_id=repo, repo_type=kind).sha
+    if not isinstance(parent, str) or not SHA40.fullmatch(parent):
+        raise RuntimeError(f"invalid provider parent for {kind}/{repo}")
+    return parent
+
+
+def _remote_bytes(api, download, repo: str, path: str, parent: str, cache: str) -> bytes:
+    file = download(repo_id=repo, repo_type="model", filename=path, revision=parent,
+                    token=api.token, cache_dir=cache)
+    with Path(file).open("rb") as stream:
+        content = stream.read(16 * 1024 * 1024 + 1)
+    if len(content) > 16 * 1024 * 1024:
+        raise RuntimeError(f"remote Nano file exceeds bound: {repo}/{path}")
+    return content
+
+
+def _release_plan(api, download):
+    """Observe all seven targets before any write; a shared card is always read-only."""
+    before, source = _source_range()
+    changed = set()
+    if before:
+        changed = {p.decode("utf-8") for p in _git("diff", "--no-renames", "--name-only",
+                       "-z", before, source, "--", "hf", "artifacts").split(b"\0") if p}
+    plan = {}
+    with tempfile.TemporaryDirectory(prefix="khipu-provider-preflight-") as cache:
+        for slug, archive in NANO_ARCHIVES.items():
+            repo = f"SZLHOLDINGS/{slug}"
+            parent = _provider_parent(api, "model", repo)
+            files = {}
+            routes = {f"hf/{slug}/README.md": "README.md", f"artifacts/{archive}": archive,
+                      "artifacts/TRAINING_RECEIPT.json": "TRAINING_RECEIPT.json"}
+            for local, remote in routes.items():
+                if local not in changed:
+                    continue
+                old = _nano_blob(before, local)
+                new = _nano_blob(source, local)
+                observed = _remote_bytes(api, download, repo, remote, parent, cache)
+                if observed == new:
+                    continue
+                if observed != old:
+                    raise RuntimeError(f"independent provider edit blocks {repo}/{remote}")
+                files[remote] = new
+            plan[("model", repo)] = (parent, files)
+        for kind, repo in (("model", LEGACY_CARD_REPO), ("model", HF_REPOSITORY),
+                           ("space", HF_REPOSITORY)):
+            plan[(kind, repo)] = (_provider_parent(api, kind, repo), {})
+    return plan
+
+
+def _plan_summary(plan):
+    return [{"type": kind, "repository": repo, "parent": parent,
+             "operation": "canonical" if repo == HF_REPOSITORY else "update" if files else "preserve",
+             "paths": sorted(files)}
+            for (kind, repo), (parent, files) in plan.items()]
+
+
+def _publish_nanos(api, download, add, plan):
+    """Publish only Git-reviewed Nano file changes against their preflight parent."""
+    with tempfile.TemporaryDirectory(prefix="khipu-nano-readback-") as cache:
+        for slug in NANO_ARCHIVES:
+            repo = f"SZLHOLDINGS/{slug}"
+            parent, files = plan[("model", repo)]
+            if not files:
+                continue
+            result = api.create_commit(repo_id=repo, repo_type="model", parent_commit=parent,
+                operations=[add(path_in_repo=name, path_or_fileobj=data) for name, data in files.items()],
+                commit_message=f"Khipu approved Nano delta {os.environ['GITHUB_SHA']}")
+            revision = getattr(result, "oid", None)
+            if not isinstance(revision, str) or not SHA40.fullmatch(revision):
+                raise RuntimeError(f"missing Nano revision for {repo}")
+            for name, data in files.items():
+                if _remote_bytes(api, download, repo, name, revision, cache) != data:
+                    raise RuntimeError(f"immutable Nano readback failed: {repo}/{name}")
+            if _provider_parent(api, "model", repo) != revision:
+                raise RuntimeError(f"Nano head changed during readback: {repo}")
+
+
+def _matches_provider_blob(entry, data):
+    if entry.lfs:
+        return entry.lfs.sha256 == hashlib.sha256(data).hexdigest()
+    header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+    return entry.blob_id == hashlib.sha1(header + data, usedforsecurity=False).hexdigest()
+
+
+def _canonical_deletions(api, download, kind, parent, source):
+    """Verify prior managed bytes and permit only exact old canonical paths to be retired."""
+    space = kind == "space"
+    prefixes = ("artifacts/", "szl_khipu/") if space else ("szl_khipu/",)
+    binding = f"szl_khipu/{PROVENANCE_NAME}" if space else MODEL_BINDING_NAME
+    schema = "szl.hf-deployment-tree/v3" if space else "szl.hf-model-software-source/v1"
+    generated = {binding, "szl_khipu/build-info.json", DEPLOY_MANIFEST_NAME} if space else {binding}
+    entries = {item.path: item for item in api.list_repo_tree(
+        HF_REPOSITORY, repo_type=kind, revision=parent, recursive=True) if hasattr(item, "blob_id")}
+    with tempfile.TemporaryDirectory(prefix="khipu-source-binding-") as cache:
+        file = download(repo_id=HF_REPOSITORY, repo_type=kind, filename=binding,
+                        revision=parent, token=api.token, cache_dir=cache)
+        with Path(file).open("rb") as stream:
+            raw = stream.read(1_048_577)
+        if len(raw) > 1_048_576:
+            raise RuntimeError("prior source binding exceeds size limit")
+        manifest = json.loads(raw)
+    previous = manifest.get("source_commit")
+    if (manifest.get("schema") != schema or manifest.get("source_repository") != SOURCE_REPOSITORY or
+            manifest.get("hf_repository") != HF_REPOSITORY or not isinstance(previous, str) or
+            not SHA40.fullmatch(previous)):
+        raise RuntimeError("unknown prior canonical source")
+    _git("merge-base", "--is-ancestor", previous, source)
+    records = {item["path"]: item["sha256"] for item in manifest["files"]}
+    prior_source = {item["path"]: item.get("source_path", item["path"]) for item in manifest["files"]}
+    if len(records) != len(manifest["files"]):
+        raise RuntimeError("duplicate prior source binding entries")
+    # The Space runtime manifest excludes these two Docker build inputs.
+    if space:
+        records.update({"Dockerfile": None, "README.md": None})
+    roots = {"Dockerfile", "README.md", *RUNTIME_ROOT_FILES} if space else set(MODEL_ROOT_FILES)
+    staged = _stage_space() if space else _stage_model_source()[0]
+    try:
+        desired = {p.relative_to(staged).as_posix() for p in staged.rglob("*") if p.is_file()}
+        managed = {p for p in entries if p in roots or p.startswith(prefixes)} - generated
+        deletions = []
+        conflicts = []
+        for name in sorted(managed | set(records)):
+            if (not name.startswith(prefixes) and name not in roots) or ".." in PurePosixPath(name).parts:
+                raise RuntimeError(f"unexpected managed path: {name}")
+            if name not in records:
+                if name not in desired or not _matches_provider_blob(entries[name], (staged / name).read_bytes()):
+                    conflicts.append(f"unowned path {name}")
+                continue
+            if name not in entries:
+                if name in desired:
+                    conflicts.append(f"provider deletion {name}")
+                continue
+            git_path = f"space/{name}" if space and name in roots else name
+            if not space and prior_source[name] != name:
+                if name != "README.md" or prior_source[name] != MODEL_CARD_SOURCE:
+                    raise RuntimeError(f"unexpected prior source mapping: {name}")
+                git_path = MODEL_CARD_SOURCE
+            old = _git("cat-file", "blob", f"{previous}:{git_path}")
+            if records[name] is not None and hashlib.sha256(old).hexdigest() != records[name]:
+                raise RuntimeError(f"prior binding differs from Git source: {name}")
+            if not _matches_provider_blob(entries[name], old):
+                if name in desired and _matches_provider_blob(entries[name], (staged / name).read_bytes()):
+                    continue
+                conflicts.append(f"independent provider edit {name}")
+                continue
+            if name not in desired:
+                if not re.fullmatch(r"[a-zA-Z0-9_./-]+", name):
+                    raise RuntimeError("provider deletion path is not literal")
+                deletions.append(name)
+        if conflicts:
+            raise RuntimeError(", ".join(conflicts))
+        return deletions
+    finally:
+        shutil.rmtree(staged)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -616,6 +829,10 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="reject non-default-branch publication authority and exit",
     )
+    mode.add_argument("--release-required", action="store_true",
+                      help="evaluate the complete protected push range without provider access")
+    mode.add_argument("--preflight", action="store_true",
+                      help="read all seven destination heads and report planned changes")
     parser.add_argument("--provenance-file", default=PROVENANCE_NAME)
     parser.add_argument("--receipt-file", default=RECEIPT_NAME)
     parser.add_argument(
@@ -628,6 +845,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.release_required:
+        if not args.github_output:
+            raise RuntimeError("--release-required requires --github-output")
+        _requires_release(Path(args.github_output))
+        return 0
     if args.validate_model_source:
         staging, manifest = _stage_model_source()
         shutil.rmtree(staging)
@@ -651,51 +873,35 @@ def main(argv: list[str] | None = None) -> int:
         return _workflow_authority(Path(args.github_output))
 
     token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN")
-    if not token:
+    if not token and not args.preflight:
         print("HF_TOKEN unset — Hub publish blocked. GitHub remains the source.", file=sys.stderr)
         return 2
-    from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
 
     org = os.environ.get("HF_ORG", "SZLHOLDINGS")
     if org != "SZLHOLDINGS":
         raise RuntimeError("HF_ORG must remain the governed SZLHOLDINGS target")
-    api = HfApi(token=token)
-    nano = ROOT / "artifacts"
-    rec = nano / "TRAINING_RECEIPT.json"
-
-    nanos = [
-        ("TinyKhipu-Nano", ROOT / "hf/TinyKhipu-Nano/README.md", nano / "tiny_khipu.npz"),
-        ("ReceiptAgent-Nano", ROOT / "hf/ReceiptAgent-Nano/README.md", nano / "receipt_agent.npz"),
-        ("Moons-Nano", ROOT / "hf/Moons-Nano/README.md", nano / "moons.npz"),
-        ("MiniEmbed-Nano", ROOT / "hf/MiniEmbed-Nano/README.md", nano / "mini_embed.npz"),
-    ]
-    for repo, readme, blob in nanos:
-        rid = f"{org}/{repo}"
-        _put(api, rid, readme, "README.md", "model", f"{repo} card")
-        _put(api, rid, blob, blob.name, "model", f"{repo} weights")
-        _put(api, rid, rec, "TRAINING_RECEIPT.json", "model", f"{repo} receipt")
-
-    _put(
-        api,
-        f"{org}/szl-khipu-kernels",
-        ROOT / "hf/szl-khipu-kernels/README.md",
-        "README.md",
-        "model",
-        "szl-khipu-kernels card — original cuts, not rehosts",
-    )
-    _publish_model_source(api, hf_hub_download)
-
-    provenance_path = Path(args.provenance_file).resolve()
-    receipt_path = Path(args.receipt_file).resolve()
-    _publish_space(
-        api,
-        provenance_path,
-        receipt_path,
-        args.github_output,
-        f"{org}/szl-khipu",
-    )
-
-    print("uploaded models + source-bound hologram space to", org)
+    api = HfApi(token=token if token else False)
+    plan = _release_plan(api, hf_hub_download)
+    source = _identity()["source_commit"]
+    parents = {kind: plan[(kind, HF_REPOSITORY)][0] for kind in ("model", "space")}
+    deletions = {}
+    blocks = {}
+    for kind, parent in parents.items():
+        try:
+            deletions[kind] = _canonical_deletions(api, hf_hub_download, kind, parent, source)
+        except RuntimeError as exc:
+            blocks[kind] = str(exc)
+    print(json.dumps({"targets": _plan_summary(plan), "canonical_deletions": deletions,
+                      "blocked": blocks}, sort_keys=True), flush=True)
+    if blocks:
+        raise RuntimeError("canonical provider preflight blocked; no writes attempted")
+    if args.preflight:
+        return 0
+    _publish_nanos(api, hf_hub_download, CommitOperationAdd, plan)
+    _publish_model_source(api, hf_hub_download, parents["model"], deletions["model"])
+    _publish_space(api, Path(args.provenance_file).resolve(), Path(args.receipt_file).resolve(),
+                   args.github_output, HF_REPOSITORY, parents["space"], deletions["space"], hf_hub_download)
     return 0
 
 
