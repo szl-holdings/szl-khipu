@@ -10,7 +10,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
 
-NAMES = ("tiny_khipu.npz", "receipt_agent.npz", "moons.npz", "mini_embed.npz")
+from szl_khipu.artifact_schema import NAMES, validate_archive
 MAX_ARCHIVE = 16 * 1024 * 1024
 MAX_MANIFEST = 64 * 1024
 MODES = frozenset({"reference", "demo", "qualified"})
@@ -45,6 +45,8 @@ class ArtifactSnapshot:
     manifest_sha256: str | None = None
     error: str | None = None
 
+    invalid_archives: frozenset[str] = frozenset()
+
     @property
     def ready(self) -> bool:
         return self.mode == "qualified" and self.error is None and set(self.archives) == set(NAMES)
@@ -57,15 +59,18 @@ class ArtifactSnapshot:
             "manifest_sha256": self.manifest_sha256,
             "artifact_count": len(self.archives),
             "reason": self.error or ("ARTIFACT_BYTES_VERIFIED" if self.ready else "NON_QUALIFIED_MODE"),
+            "archive_schema_verified": self.ready,
             "training_eval_verified": False,
             "proven_trust": False,
         }
 
 
-def capture(mode: str, root: Path, expected_manifest: str = "") -> ArtifactSnapshot:
+def capture(mode: str, root: Path | None, expected_manifest: str = "") -> ArtifactSnapshot:
     """Read once at startup. No loader, training, inference, or mutable paths on request."""
     if mode not in MODES:
         return ArtifactSnapshot("invalid", MappingProxyType({}), error="INVALID_MODE")
+    if root is None:
+        return ArtifactSnapshot(mode, MappingProxyType({}), error="ARTIFACT_ROOT_REQUIRED")
     if mode == "qualified":
         if not DIGEST.fullmatch(expected_manifest):
             return ArtifactSnapshot(mode, MappingProxyType({}), error="MANIFEST_PIN_REQUIRED")
@@ -85,15 +90,21 @@ def capture(mode: str, root: Path, expected_manifest: str = "") -> ArtifactSnaps
                 data = _bounded(root / name, MAX_ARCHIVE)
                 if hashlib.sha256(data).hexdigest() != digest:
                     raise ValueError("artifact digest mismatch")
+                validate_archive(name, data)
                 archives[name] = data
         except (OSError, ValueError, TypeError, KeyError, RecursionError):
             # No partial admission and no disclosure of local paths, input or secrets.
             return ArtifactSnapshot(mode, MappingProxyType({}), error="ARTIFACT_MANIFEST_OR_BYTES_INVALID")
         return ArtifactSnapshot(mode, MappingProxyType(archives), expected_manifest)
     archives = {}
+    invalid_archives = set()
     for name in NAMES:
         try:
-            archives[name] = _bounded(root / name, MAX_ARCHIVE)
-        except (OSError, ValueError):
+            data = _bounded(root / name, MAX_ARCHIVE)
+            validate_archive(name, data)
+            archives[name] = data
+        except FileNotFoundError:
             continue
-    return ArtifactSnapshot(mode, MappingProxyType(archives))
+        except (OSError, ValueError):
+            invalid_archives.add(name)
+    return ArtifactSnapshot(mode, MappingProxyType(archives), invalid_archives=frozenset(invalid_archives))

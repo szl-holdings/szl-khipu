@@ -176,7 +176,7 @@
     }, (j, el) => {
       const p = j.payload;
       if (!p || typeof p.ok !== "boolean" || p.ok !== (j.status === 200)) return false;
-      if (p.ok && (p.artifact_identity_verified !== true || p.mode !== "qualified" || !/^[0-9a-f]{64}$/.test(p.manifest_sha256||""))) return false;
+      if (p.ok && (p.artifact_identity_verified !== true || p.archive_schema_verified !== true || p.mode !== "qualified" || !/^[0-9a-f]{64}$/.test(p.manifest_sha256||""))) return false;
       el.textContent = p.ok ? "VERIFIED / NOT EVAL-QUALIFIED" : "NOT READY";
     });
     const green = () => run("green", "green", () => post("/api/greenlight", flags), (j, el) => {

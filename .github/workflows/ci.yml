@@ -30,6 +30,10 @@ jobs:
           python -m pip install --require-hashes -r requirements/ci/test.txt
           python -m pip install --no-deps -e .
           python -m pip check
+      - name: Exercise installed-wheel artifact isolation
+        run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP/khipu-wheels" .
+          python tests/check_wheel_artifact_root.py "$RUNNER_TEMP/khipu-wheels"
       - name: Unit tests
         run: python -m unittest discover -s tests -v
 

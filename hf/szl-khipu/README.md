@@ -141,9 +141,22 @@ szl-khipu serve --host 0.0.0.0 --port 7860
 ```
 
 A malformed request is an explicit 4xx with its reason, never a default-filled 200.
-`/api/infer` reports which weights answered: the committed `artifacts/*.npz`
-(with its sha256) in a checkout or the Space, or a small on-request build when a
-wheel install has no `artifacts/`.
+The package server and the Space capture their inference archives at startup.
+`/api/infer` returns the source and SHA-256 of the exact archive it used.
+The default `SZL_KHIPU_MODE=reference` serves valid Nano archives from
+`artifacts/` in a checkout or from `SZL_KHIPU_ARTIFACT_ROOT`. For a wheel
+installation, mount that directory explicitly. Missing or malformed archives
+return HTTP 503. In an explicitly configured `demo` process, a missing archive
+permits a labeled on-request build. Malformed archives always return 503.
+
+Set `SZL_KHIPU_MODE=qualified`, an explicit artifact root, and
+`SZL_KHIPU_MANIFEST_SHA256` from the admitted release configuration to verify
+the declared artifact set. The pin identifies the exact `TRAINING_RECEIPT.json`
+bytes. Each named archive must match its manifest digest and the expected Nano
+tensor inventory, dimensions, numeric types and finite values. GET or HEAD
+`/readyz` returns 200 only after all four pass. GET and HEAD `/healthz` report
+process liveness separately. Restart the process to load another release.
+Training and independent evaluation require their own evidence.
 
 Gold = OPEN. Proof teal = LIVE. Never green-as-proven. Energy UNAVAILABLE. Conjecture 1 stays OPEN.
 

@@ -124,6 +124,7 @@ main{max-width:980px;margin:0 auto;padding:0 var(--space-5) var(--space-8);displ
       <button type="button" class="btn btn-secondary" id="run-bench">bench kernels</button>
       <button type="button" class="btn btn-secondary" id="run-infer">infer TinyKhipu</button>
     </div>
+    <p>Inference artifacts <strong id="artifact-status" role="status">checking</strong></p>
     <pre class="code" data-lang="json" id="out-infer">idle</pre>
   </section>
 </main>
@@ -131,7 +132,7 @@ main{max-width:980px;margin:0 auto;padding:0 var(--space-5) var(--space-8);displ
   Source <a href="https://github.com/szl-holdings/szl-khipu">szl-holdings/szl-khipu</a>
   · Space <a href="https://huggingface.co/spaces/SZLHOLDINGS/szl-khipu">SZLHOLDINGS/szl-khipu</a>
   · Founder <a href="https://stephenlutar2-hash.github.io/founder-page/">notebook</a>
-  · GET /healthz · GET /version · POST /api/lambda · POST /api/anatomy · POST /api/greenlight
+  · GET /healthz · GET /readyz · GET /version · POST /api/lambda · POST /api/anatomy · POST /api/greenlight
   · POST /api/prefix · POST /api/route · POST /api/bench · POST /api/infer
   · Apache-2.0 · never a fabricated joule
 </footer>
@@ -145,6 +146,25 @@ async function post(path, body){
   const r = await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});
   return r.json();
 }
+async function showReadiness(){
+  const status = document.getElementById("artifact-status");
+  try {
+    const response = await fetch("/readyz", {cache: "no-store"});
+    const data = await response.json();
+    if (response.status === 200 && data.ok === true && data.mode === "qualified" &&
+        data.artifact_identity_verified === true && data.archive_schema_verified === true &&
+        /^[a-f0-9]{64}$/.test(data.manifest_sha256)) {
+      status.textContent = "Identity and format verified";
+    } else if (response.status === 503 && data.ok === false) {
+      status.textContent = "Not ready";
+    } else {
+      status.textContent = "Unavailable";
+    }
+  } catch {
+    status.textContent = "Unavailable";
+  }
+}
+showReadiness();
 function show(id, obj){document.getElementById(id).textContent = JSON.stringify(obj,null,2)}
 document.getElementById("run-lambda").onclick = async ()=> show("out-lambda", await post("/api/lambda",{axes:axes()}));
 document.getElementById("zero-lambda").onclick = async ()=>{

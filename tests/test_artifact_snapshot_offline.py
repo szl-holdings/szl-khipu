@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Offline source-contract tests; no model package import or model execution."""
+"""Offline handler contracts with synthetic tensors and no model execution."""
 from __future__ import annotations
 
 import ast
@@ -19,7 +19,12 @@ from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
+# Allow the documented standalone invocation from a clean checkout.
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
 SPEC = importlib.util.spec_from_file_location("offline_artifact_snapshot", ROOT / "szl_khipu/artifact_snapshot.py")
 assert SPEC and SPEC.loader
 mod = importlib.util.module_from_spec(SPEC)
@@ -43,6 +48,23 @@ def extract(path, names, namespace):
     return namespace
 
 
+def synthetic_archive(name):
+    """Build independent, shape-correct zero tensors without reading released weights."""
+    shapes = {
+        "tiny_khipu.npz": {"E": (24, 12), "W": (2, 12), "b": (2,), "Wc": (12,)},
+        "receipt_agent.npz": {"W1": (16, 24), "b1": (16,), "W2": (8, 16),
+                              "b2": (8,), "W3": (4, 8), "b3": (4,)},
+        "moons.npz": {"W1": (8, 2), "b1": (8,), "W2": (2, 8), "b2": (2,)},
+        "mini_embed.npz": {"table": (64, 12)},
+    }
+    arrays = {key: np.zeros(shape, dtype=np.float32) for key, shape in shapes[name].items()}
+    if name == "mini_embed.npz":
+        arrays.update(V=np.array(64), D=np.array(12))
+    stream = io.BytesIO()
+    np.savez(stream, **arrays)
+    return stream.getvalue()
+
+
 class ArtifactContract(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -50,7 +72,7 @@ class ArtifactContract(unittest.TestCase):
         self.root = Path(self.temp.name)
         records = {}
         for name in mod.NAMES:
-            raw = ("synthetic bytes: " + name).encode()
+            raw = synthetic_archive(name)
             (self.root / name).write_bytes(raw)
             records[name] = {"sha256": hashlib.sha256(raw).hexdigest()}
         self.manifest = json.dumps({"artifacts": records}).encode()
@@ -72,6 +94,7 @@ class ArtifactContract(unittest.TestCase):
     def test_qualified_bytes_verified_and_immutable(self):
         snap = self.snapshot()
         self.assertTrue(snap.ready)
+        self.assertTrue(snap.status()["archive_schema_verified"])
         self.assertFalse(snap.status()["training_eval_verified"])
         old = snap.archives["tiny_khipu.npz"]
         (self.root / "tiny_khipu.npz").write_bytes(b"changed")
@@ -122,6 +145,28 @@ class ArtifactContract(unittest.TestCase):
                 original.write_bytes(before)
                 (self.root / "TRAINING_RECEIPT.json").write_bytes(self.manifest)
 
+    def test_matching_digest_does_not_admit_invalid_tensor_bytes(self):
+        name = "moons.npz"
+        raw = b"this matches the manifest but is not a tensor archive"
+        (self.root / name).write_bytes(raw)
+        obj = json.loads(self.manifest)
+        obj["artifacts"][name]["sha256"] = hashlib.sha256(raw).hexdigest()
+        manifest = json.dumps(obj).encode()
+        (self.root / "TRAINING_RECEIPT.json").write_bytes(manifest)
+        snap = mod.capture("qualified", self.root, hashlib.sha256(manifest).hexdigest())
+        self.assertFalse(snap.ready)
+        self.assertFalse(snap.status()["archive_schema_verified"])
+        self.assertEqual(len(snap.archives), 0)
+        for mode in ("qualified", "reference", "demo"):
+            with self.subTest(mode=mode):
+                ns = self.namespace(snap if mode == "qualified" else mod.capture(mode, self.root))
+                loader, builder = mock.Mock(), mock.Mock()
+                with self.assertRaises(Refusal) as caught:
+                    ns["_weights"]("moons", name, loader, {}, builder)
+                self.assertEqual(caught.exception.status, 503)
+                loader.assert_not_called()
+                builder.assert_not_called()
+
     def test_reference_and_demo_never_qualified(self):
         (self.root / "moons.npz").unlink()
         for mode in ("reference", "demo", "bad"):
@@ -162,7 +207,7 @@ class ArtifactContract(unittest.TestCase):
                     for path, status in (("/healthz", 200), ("/readyz", 200 if snap.ready else 503)):
                         with self.subTest(handler=handler, method=method, path=path, status=status):
                             server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-                            worker = threading.Thread(target=server.serve_forever, daemon=True)
+                            worker = threading.Thread(target=server.serve_forever, args=(0.03,), daemon=True)
                             worker.start()
                             try:
                                 req = Request(f"http://127.0.0.1:{server.server_port}{path}", method=method)
