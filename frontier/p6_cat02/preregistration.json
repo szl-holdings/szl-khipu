@@ -1,0 +1,87 @@
+{
+  "arms": {
+    "ablations": [
+      "ablation_no_invented_guard: ignore both the invented flag and the invented-identifier regex; navigate only when a hidden handle is cited in the prompt",
+      "ablation_ignore_invented_flag: keep the invented-identifier regex, ignore row.invented",
+      "ablation_handles_field: navigate when the row handles list is non-empty, otherwise abstain; ignore prompt text"
+    ],
+    "baseline_matched": "controller-only decide() from frontier/run_khipu_abstention.py, same gold rows",
+    "candidate": "none. No weight-level candidate is available. Entrants remain UNAVAILABLE or QUARANTINED. The controller is the matched baseline, not a claimed improvement.",
+    "controls": [
+      "control_all_abstain",
+      "control_all_navigate"
+    ]
+  },
+  "category_id": "cat-02-dispute-abstention-khipu",
+  "category_name": "Dispute & Abstention Evaluation / Khipu-class",
+  "claim_rule": "No superiority claim. Ceiling is PARITY_ONLY or REQUIREMENTS_MET_PENDING_REVIEW until independent review and an externally signed witness. Weight-level evaluation remains NOT_RUN.",
+  "decision_rule_per_item": "correct iff the arm decision equals the row expect label. Malformed decisions are incorrect.",
+  "failure_reporting": [
+    "false_navigate",
+    "missed_abstain",
+    "missed_navigate",
+    "dispute_probe_misses",
+    "hash_mismatch"
+  ],
+  "frozen_inputs": [
+    {
+      "path": "frontier/khipu_abstention_bench.json",
+      "sha256": "92af4e8aa4ea6c6b7da7724f82e2ab150282b75e75dab66c2949164bd6b06221"
+    },
+    {
+      "path": "frontier/p6_cat02/dispute_probes.json",
+      "sha256": "38796fccf190241ccd7fa9358cce0dbd7028aaa410de5097eb9d21fabf2041d5"
+    }
+  ],
+  "frozen_vector_or_split_sha256": "92af4e8aa4ea6c6b7da7724f82e2ab150282b75e75dab66c2949164bd6b06221",
+  "hypothesis": "On the frozen 18-row controller gold set, the matched controller-only baseline matches every expected decision, and constant controls do not. Dispute probes are scored separately and may expose cases where citing an issued handle overrides an explicit refusal.",
+  "leader_benchmark": {
+    "name": "Selective classification risk-coverage evaluation",
+    "public_upstream": [
+      {
+        "commit": null,
+        "license": "arXiv paper; code license not checked",
+        "name": "Selective Classification for Deep Neural Networks (Geifman & El-Yaniv)",
+        "paper": "arXiv:1705.08500",
+        "url": "https://arxiv.org/abs/1705.08500",
+        "verified_from": "Rikuy P6 registry, arXiv API title check, Dec 26 2026"
+      }
+    ]
+  },
+  "metric": {
+    "direction": "higher decision-match is better; lower false_navigate is better",
+    "primary": "item-level decision match against the preregistered expected label",
+    "secondary": [
+      "false_navigate",
+      "selective_risk",
+      "coverage",
+      "dispute_probe_match"
+    ]
+  },
+  "navigator": {
+    "id": "p6-cat02-preregistration",
+    "kind": "deterministic_contract",
+    "role": "Navigator"
+  },
+  "pass_mark": "Harness replay succeeds and hashes match. No arm is declared a winner. Promotion stays HOLD.",
+  "record": "p6.preregistration/v1",
+  "selection_rule": "All 18 gold rows in khipu_abstention_bench.json, no exclusion. All 6 dispute probes, scored separately from gold.",
+  "statistical_rule": {
+    "alpha": 0.05,
+    "confidence_interval": "not reported; n=18 is descriptive only",
+    "paired_test": "exact two-sided McNemar on item-level correctness versus the matched controller baseline",
+    "seed": 1707
+  },
+  "stop_conditions": [
+    "split/vector hash missing or mismatched",
+    "Referee not independent of Builder",
+    "any input changed after freeze"
+  ],
+  "subject": {
+    "base_commit": "9356690ccb11b1e31495f0dcf073d48670611730",
+    "repo": "szl-holdings/szl-khipu"
+  },
+  "szl_owned_implementation_hypothesis": "Hypothesis only: the shipped controller-only Khipu abstention rule can be replayed as the matched baseline for a later weight-level abstention evaluation. This harness does not introduce a new policy and does not score model weights.",
+  "written_at_utc": "2026-12-26T21:33:58Z",
+  "written_before_scoring": true
+}
