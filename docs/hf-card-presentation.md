@@ -30,18 +30,21 @@ copies must still match their canonical `hf/<name>/README.md` file exactly.
 |---|---|---|
 | `models/SZLHOLDINGS/szl-khipu` | Root `README.md` | Immutable model software projection |
 | Four Nano models | `hf/<name>/README.md` | Existing explicit Nano publication list |
-| `models/SZLHOLDINGS/szl-khipu-kernels` | `hf/szl-khipu-kernels/README.md` | Existing card update; package parity is separate |
+| `models/SZLHOLDINGS/szl-khipu-kernels` | `hf/szl-khipu-kernels/README.md` | HOLD; excluded from automatic publication |
 | `spaces/SZLHOLDINGS/szl-khipu` | `space/README.md` | Existing Docker Space projection |
 
-All four routes already run through `scripts/publish_hf.py` and
-`.github/workflows/publish-hf.yml`. This presentation change does not modify
-their authority, credentials, managed file sets, runtime code, artifact bytes,
-or tests. A normal protected-main publication still performs that workflow's
-existing complete projection and requires its source/readback evidence.
+The software model, four Nano models and Docker Space run through
+`scripts/publish_hf.py` and `.github/workflows/publish-hf.yml`. The legacy
+model-type kernel card is excluded from that automatic release and remains
+HOLD. Its source map records historical routes; it does not grant publication
+authority. See [the current publisher boundary](legacy-kernel-publisher-scope.md).
+Other automatic projections retain their existing source/readback requirements.
 
 The Nano and kernel-pack targets have additional existing card sources in
 `szl-atelier`; TinyKhipu-Nano and ReceiptAgent-Nano also have Forge card sources.
-The map records those paths rather than claiming a sole writer. The Atelier
+The map records those paths rather than claiming a sole writer. A11oy's
+Atelier writer now excludes the legacy model-type kernel target as well.
+No new owner or publisher is assigned by that exclusion. The Atelier
 four-feature Tiny/Receipt fixtures and the Khipu package fixtures have different
 schemas; a matching title does not make their artifacts or evidence equivalent.
 

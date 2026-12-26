@@ -19,6 +19,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_REPOSITORY = "szl-holdings/szl-khipu"
 HF_REPOSITORY = "SZLHOLDINGS/szl-khipu"
+LEGACY_KERNEL_CARD_REPOSITORY = "SZLHOLDINGS/szl-khipu-kernels"
 WORKFLOW_NAME = "publish-hf"
 WORKFLOW_PATH = ".github/workflows/publish-hf.yml"
 DEFAULT_BRANCH = "main"
@@ -458,7 +459,13 @@ def validate_provenance(path: Path) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _put(api, repo: str, local: Path, dest: str, kind: str, message: str) -> None:
+def _put(api, repo: str, local: Path, dest: str, kind: str | None, message: str) -> None:
+    # The legacy model is documentation-only and has no admitted writer.
+    # Reject before checking local files so even a missing source cannot hide
+    # a forbidden target behind the historical "skip missing" behavior.
+    # Hugging Face treats a missing repo_type as the model repository type.
+    if kind in (None, "model") and repo.casefold() == LEGACY_KERNEL_CARD_REPOSITORY.casefold():
+        raise RuntimeError("LEGACY_KERNEL_CARD_HOLD: automatic publication is not authorized")
     if not local.is_file():
         print("skip missing", local, file=sys.stderr)
         return
@@ -675,14 +682,9 @@ def main(argv: list[str] | None = None) -> int:
         _put(api, rid, blob, blob.name, "model", f"{repo} weights")
         _put(api, rid, rec, "TRAINING_RECEIPT.json", "model", f"{repo} receipt")
 
-    _put(
-        api,
-        f"{org}/szl-khipu-kernels",
-        ROOT / "hf/szl-khipu-kernels/README.md",
-        "README.md",
-        "model",
-        "szl-khipu-kernels card — original cuts, not rehosts",
-    )
+    # A source/runtime release must not overwrite the held legacy card. A later
+    # card-only release needs its own reviewed source, parent and readback.
+    print(f"HOLD: model/{LEGACY_KERNEL_CARD_REPOSITORY} is not published", flush=True)
     _publish_model_source(api, hf_hub_download)
 
     provenance_path = Path(args.provenance_file).resolve()
