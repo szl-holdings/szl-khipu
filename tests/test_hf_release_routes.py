@@ -4,6 +4,7 @@
 import hashlib
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -22,6 +23,7 @@ COMMIT = "d" * 40
 
 def provider():
     api = mock.Mock(token=False)
+    api.auth_check.return_value = None
     api.repo_info.return_value.sha = PARENT
     return api
 
@@ -64,9 +66,13 @@ def test_changed_file_is_atomic_and_retry_converges(monkeypatch):
         heads["current"] = COMMIT
         return SimpleNamespace(oid=COMMIT)
     api.create_commit.side_effect = commit
-    for _ in range(2):
+    for attempt in range(2):
         plan = publisher._release_plan(api, None)
-        publisher._publish_nanos(api, None, lambda **kw: kw, plan)
+        verified = publisher._publish_nanos(api, None, lambda **kw: kw, plan)
+        assert verified == ([] if attempt else [{
+            "repo_id": target, "previous_hf_revision": PARENT, "hf_revision": COMMIT,
+            "sha256": {"moons.npz": hashlib.sha256(NEW.encode()).hexdigest()},
+        }])
     assert api.create_commit.call_count == 1
     contents[COMMIT] = b"independent provider edit"
     with pytest.raises(RuntimeError, match="independent provider edit"):
@@ -82,6 +88,93 @@ def test_invalid_seventh_parent_aborts_before_writes(monkeypatch):
         publisher._release_plan(api, mock.Mock())
     api.create_commit.assert_not_called()
     api.upload_folder.assert_not_called()
+
+
+@pytest.fixture
+def route(monkeypatch):
+    api = provider()
+    module = SimpleNamespace(HfApi=mock.Mock(return_value=api), hf_hub_download=mock.Mock(),
+                             CommitOperationAdd=mock.Mock())
+    monkeypatch.setitem(sys.modules, "huggingface_hub", module)
+    monkeypatch.setenv("HF_TOKEN", "synthetic")
+    monkeypatch.setenv("GITHUB_SHA", NEW)
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    monkeypatch.setattr(publisher, "_source_range", lambda: (None, NEW))
+    monkeypatch.setattr(publisher, "_nano_blob", lambda rev, name: (ROOT / name).read_bytes())
+    monkeypatch.setattr(publisher, "_canonical_deletions", lambda *a: [])
+    return api
+
+
+@pytest.mark.parametrize("failure", ["denied", "exception", "no-backend", "unexpected"])
+def test_last_write_access_failure_prevents_all_operations(route, failure, capsys):
+    err = RuntimeError("must never echo provider secret")
+    err.response = SimpleNamespace(status_code=403)
+    if failure == "no-backend":
+        del route.auth_check
+    else:
+        route.auth_check.side_effect = [None, {"denied": False, "exception": err, "unexpected": {}}[failure]]
+    with pytest.raises(RuntimeError, match="no writes attempted") as raised:
+        publisher.main([])
+    captured = capsys.readouterr()
+    assert "must never echo" not in str(raised.value) + captured.out + captured.err
+    if failure == "exception":
+        assert "HTTP 403" in str(raised.value)
+    assert route.repo_info.call_count == 7
+    route.create_commit.assert_not_called()
+    route.upload_folder.assert_not_called()
+    route.add_space_variable.assert_not_called()
+
+
+@pytest.mark.parametrize("flag", ["--preflight", "--check-hub-access"])
+def test_dry_modes_never_upload(route, flag):
+    assert publisher.main([flag]) == 0
+    assert route.auth_check.call_count == (2 if flag == "--check-hub-access" else 0)
+    assert route.repo_info.call_count == 7
+    route.create_commit.assert_not_called()
+    route.upload_folder.assert_not_called()
+    route.add_space_variable.assert_not_called()
+
+
+def test_permissions_match_only_planned_mutations(route):
+    plan = publisher._release_plan(route, None)
+    target = "SZLHOLDINGS/Moons-Nano"
+    plan[("model", target)] = (PARENT, {"README.md": b"approved change"})
+    publisher._check_write_access(route, plan)
+    assert route.auth_check.call_args_list == [
+        mock.call(repo_id=target, repo_type="model", write=True),
+        mock.call(repo_id=publisher.HF_REPOSITORY, repo_type="model", write=True),
+        mock.call(repo_id=publisher.HF_REPOSITORY, repo_type="space", write=True),
+    ]
+    plan[("model", publisher.LEGACY_CARD_REPO)] = (PARENT, {"README.md": b"held"})
+    with pytest.raises(RuntimeError, match="invalid Hub release scope"):
+        publisher._check_write_access(route, plan)
+
+
+@pytest.mark.parametrize("fault", ["archive", "trust", "energy", "duplicate", "staged", "provenance"])
+def test_source_or_staging_mismatch_blocks_before_first_write(route, monkeypatch, tmp_path, fault):
+    manifest = tmp_path / "provenance.json"
+    publisher.prepare_provenance(manifest)
+    contents = {p.name: p.read_bytes() for p in (ROOT / "artifacts").glob("*") if p.is_file()}
+    receipt = "TRAINING_RECEIPT.json"
+    data = json.loads(contents[receipt])
+    if fault == "archive":
+        contents["moons.npz"] = b"wrong"
+    elif fault == "duplicate":
+        contents[receipt] = b'{"energy_j": null,' + contents[receipt][1:]
+    elif fault == "staged":
+        contents[receipt] += b" "
+    elif fault == "provenance":
+        manifest.write_text("{}")
+    else:
+        data["energy_j" if fault == "energy" else "proven_trust"] = 1
+        contents[receipt] = json.dumps(data).encode()
+    monkeypatch.setattr(publisher, "_nano_blob", lambda rev, name: contents[Path(name).name])
+    with pytest.raises(RuntimeError, match="receipt|provenance"):
+        publisher.main(["--provenance-file", str(manifest)])
+    route.create_commit.assert_not_called()
+    route.upload_folder.assert_not_called()
+    route.add_space_variable.assert_not_called()
 
 
 @pytest.mark.parametrize("scenario", ["outside", "unowned", "stale", "edited", "missing"])

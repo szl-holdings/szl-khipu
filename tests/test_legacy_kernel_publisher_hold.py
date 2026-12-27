@@ -48,6 +48,7 @@ class LegacyKernelPublisherHoldTests(unittest.TestCase):
 
         api = mock.Mock()
         api.token = False
+        api.auth_check.return_value = None
         api.repo_info.return_value.sha = parent
         api.upload_file.side_effect = record("upload_file")
         api.upload_folder.side_effect = record("upload_folder")
@@ -66,13 +67,21 @@ class LegacyKernelPublisherHoldTests(unittest.TestCase):
             }, clear=True),
             mock.patch.dict(sys.modules, {"huggingface_hub": provider}),
             mock.patch.object(PUBLISH, "_source_range", return_value=(None, source)),
+            mock.patch.object(PUBLISH, "_nano_blob", side_effect=lambda rev, name: (ROOT / name).read_bytes()),
             mock.patch.object(PUBLISH, "_canonical_deletions", return_value=[]),
             mock.patch.object(PUBLISH, "_publish_model_source") as model,
             mock.patch.object(PUBLISH, "_publish_space") as space,
             mock.patch("socket.create_connection", side_effect=AssertionError("network forbidden")),
+            tempfile.TemporaryDirectory() as workdir,
             contextlib.redirect_stdout(output),
         ):
-            self.assertEqual(PUBLISH.main([]), 0)
+            manifest = Path(workdir) / "provenance.json"
+            PUBLISH.prepare_provenance(manifest)
+            self.assertEqual(PUBLISH.main(["--provenance-file", str(manifest)]), 0)
+        self.assertEqual(api.auth_check.call_args_list, [
+            mock.call(repo_id=PUBLISH.HF_REPOSITORY, repo_type=kind, write=True)
+            for kind in ("model", "space")
+        ])
         self.assertEqual(observed, [])
         model.assert_called_once()
         space.assert_called_once()
