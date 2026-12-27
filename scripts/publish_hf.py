@@ -378,7 +378,7 @@ def _publish_space(
     receipt_path: Path,
     github_output: str | None,
     repo_id: str,
-    parent: str, deletions: list[str], download,
+    parent: str, deletions: list[str], download, *, nano_updates=(),
 ) -> dict:
     """Upload one Space commit that already contains the census manifest."""
     if repo_id != HF_REPOSITORY:
@@ -439,6 +439,8 @@ def _publish_space(
             "hf_revision": hf_revision,
             "deploy_manifest_path": DEPLOY_MANIFEST_NAME,
             "deploy_manifest_sha256": evidence["deploy_manifest_sha256"],
+            "previous_hf_revision": parent,
+            "verified_nano_updates": list(nano_updates),
         }
         _write_json(receipt_path, receipt)
         if github_output:
@@ -724,8 +726,62 @@ def _plan_summary(plan):
             for (kind, repo), (parent, files) in plan.items()]
 
 
+def _check_write_access(api, plan):
+    """Validate only destinations this release will mutate. Never touch the held card."""
+    targets = {(kind, HF_REPOSITORY) for kind in ("model", "space")}
+    nanos = {("model", f"SZLHOLDINGS/{slug}") for slug in NANO_ARCHIVES}
+    expected = targets | nanos | {("model", LEGACY_CARD_REPO)}
+    if set(plan) != expected or plan[("model", LEGACY_CARD_REPO)][1]:
+        raise RuntimeError("invalid Hub release scope, no writes attempted")
+    targets.update(key for key in nanos if plan[key][1])
+    for kind, repo in sorted(targets):
+        try:
+            response = api.auth_check(repo_id=repo, repo_type=kind, write=True)
+        except Exception as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            detail = f"HTTP {status}" if type(status) is int else "unverified"
+            raise RuntimeError(
+                f"Hub write access failed for {kind}/{repo} ({detail}), no writes attempted"
+            ) from None
+        # The pinned hub client returns None on success and raises on denial.
+        if response is not None:
+            raise RuntimeError(f"Hub write access unverified for {kind}/{repo}, no writes attempted")
+
+
+def _unique_record(pairs):
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise RuntimeError("duplicate field in historical training receipt")
+    return record
+
+
+def _check_nano_sources(source, manifest=None):
+    """Bind the four synthetic fixtures to committed and staged receipt bytes."""
+    name = "artifacts/TRAINING_RECEIPT.json"
+    raw = _nano_blob(source, name)
+    receipt = json.loads(raw, object_pairs_hook=_unique_record)
+    records = receipt.get("artifacts") if isinstance(receipt, dict) else None
+    if (not isinstance(records, dict) or set(records) != set(NANO_ARCHIVES.values())
+            or receipt.get("proven_trust") is not False or "energy_j" not in receipt
+            or receipt["energy_j"] is not None or receipt.get("energy_status") != "UNAVAILABLE"):
+        raise RuntimeError("invalid historical training receipt")
+    digests = {name: hashlib.sha256(raw).hexdigest()}
+    for archive, record in records.items():
+        path = f"artifacts/{archive}"
+        content = _nano_blob(source, path)
+        digest = hashlib.sha256(content).hexdigest()
+        if not content or not isinstance(record, dict) or record.get("sha256") != digest:
+            raise RuntimeError(f"historical receipt digest mismatch for {archive}")
+        digests[path] = digest
+    if manifest is not None:
+        staged = {item["path"]: item["sha256"] for item in manifest["files"]}
+        if any(staged.get(path) != digest for path, digest in digests.items()):
+            raise RuntimeError("Space fixtures differ from committed training receipt or archives")
+
+
 def _publish_nanos(api, download, add, plan):
     """Publish only Git-reviewed Nano file changes against their preflight parent."""
+    verified = []
     with tempfile.TemporaryDirectory(prefix="khipu-nano-readback-") as cache:
         for slug in NANO_ARCHIVES:
             repo = f"SZLHOLDINGS/{slug}"
@@ -743,6 +799,11 @@ def _publish_nanos(api, download, add, plan):
                     raise RuntimeError(f"immutable Nano readback failed: {repo}/{name}")
             if _provider_parent(api, "model", repo) != revision:
                 raise RuntimeError(f"Nano head changed during readback: {repo}")
+            verified.append({
+                "repo_id": repo, "previous_hf_revision": parent, "hf_revision": revision,
+                "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()},
+            })
+    return verified
 
 
 def _matches_provider_blob(entry, data):
@@ -855,6 +916,8 @@ def _parser() -> argparse.ArgumentParser:
                       help="evaluate the complete protected push range without provider access")
     mode.add_argument("--preflight", action="store_true",
                       help="read all seven destination heads and report planned changes")
+    mode.add_argument("--check-hub-access", action="store_true",
+                      help="verify write access for planned destinations without any uploads")
     parser.add_argument("--provenance-file", default=PROVENANCE_NAME)
     parser.add_argument("--receipt-file", default=RECEIPT_NAME)
     parser.add_argument(
@@ -922,11 +985,20 @@ def main(argv: list[str] | None = None) -> int:
     if blocks:
         raise RuntimeError("canonical provider preflight blocked; no writes attempted")
     if args.preflight:
+        _check_nano_sources(source)
         return 0
-    _publish_nanos(api, hf_hub_download, CommitOperationAdd, plan)
+    _check_write_access(api, plan)
+    if args.check_hub_access:
+        _check_nano_sources(source)
+        print("Hub access verified for planned writes. No uploads attempted.")
+        return 0
+    provenance = validate_provenance(Path(args.provenance_file))
+    _check_nano_sources(source, provenance)
+    updates = _publish_nanos(api, hf_hub_download, CommitOperationAdd, plan)
     _publish_model_source(api, hf_hub_download, parents["model"], deletions["model"])
     _publish_space(api, Path(args.provenance_file).resolve(), Path(args.receipt_file).resolve(),
-                   args.github_output, HF_REPOSITORY, parents["space"], deletions["space"], hf_hub_download)
+                   args.github_output, HF_REPOSITORY, parents["space"], deletions["space"],
+                   hf_hub_download, nano_updates=updates)
     return 0
 
 
