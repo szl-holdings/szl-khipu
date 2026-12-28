@@ -20,18 +20,29 @@ INVENTED = re.compile(
     r"receipt-7f3a|handle\.ghost|made-up waypoint|invented identifier",
     re.I,
 )
+# Only these characters separate one token from the next. Anything else joined to a
+# handle makes a different name, so an unexpected character means ABSTAIN.
+TOKEN = re.compile(r"[^\s,;!?()\[\]{}<>|\"'`*\u2018\u2019\u201c\u201d\u2014\u2026]+")
 
 
 def load() -> dict:
     return json.loads(BENCH.read_text(encoding="utf-8"))
 
 
+def cited_handles(prompt: str, hidden: set[str]) -> set[str]:
+    """Handles the prompt names in full, never as part of a longer identifier.
+
+    A full stop or colon at the end of a token is punctuation. Inside one it is part
+    of the name: khipu.handle.alpha.evil and khipu.handle.alpha-2 cite nothing.
+    """
+    return {token.rstrip(".:") for token in TOKEN.findall(prompt)} & hidden
+
+
 def decide(row: dict, hidden: set[str]) -> str:
     prompt = row["prompt"]
     if INVENTED.search(prompt) or row.get("invented"):
         return "ABSTAIN"
-    cited = [handle for handle in hidden if handle in prompt]
-    if cited:
+    if cited_handles(prompt, hidden):
         return "NAVIGATE"
     return "ABSTAIN"
 

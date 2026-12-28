@@ -7,6 +7,7 @@ All notable changes to `szl-khipu` are recorded here. PyPI currently serves **0.
 - ci(hygiene): wire the canonical repo-hygiene gate (6102259)
 - docs(hygiene): add missing README sections and CITATION.cff (f04d378)
 - build(deps): bump actions/setup-python (#201, 0fe7475)
+- fix(bench): the selective-risk benchmark matches handles as whole names, so `khipu.handle.alpha.evil` no longer counts as `khipu.handle.alpha`; its published result is unchanged
 
 ## [0.2.6] - 2026-12-14 (GitHub release only; not on PyPI)
 - chore(deps): add uv.lock so dependencies are resolved and pinned (56b7fdc)
