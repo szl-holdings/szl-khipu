@@ -104,6 +104,23 @@ class FatLineMeetsTorusKnot(unittest.TestCase):
     def test_the_two_engines_agree(self):
         self.assertEqual(h.fat_node_counts(0, 3, 2, 2, 4), h.quot_free_counts(3, 4, 2, 2, 4))
 
+    def test_fat_line_gives_the_low_coefficients(self):
+        # (t; q)_2 * Pi^(2)_3 = 1 / ((1 - q^2 t^2)(1 - q^3 t^2)(1 - q^4 t^3)(1 - q^5 t^3))
+        for q in h.CENSUS_FIELDS:
+            n = h.normalized_quot_coefficients(h.hjo_fat_node_formula_counts(0, 3, 2, q, 5), 2, q)
+            with self.subTest(q=q):
+                self.assertEqual(n, [1, 0, q**2 + q**3, q**4 + q**5, q**4 + q**5 + q**6, q**6 + 2 * q**7 + q**8])
+
+    def test_first_correction_to_the_fat_line_is_q7_plus_q8(self):
+        cert = json.loads(FREE_CERT.read_text())
+        for q in (2, 3):
+            row = next(r for r in cert["V10"] if r["pair"] == [3, 4] and r["rank"] == 2 and r["field"] == q)
+            measured = h.normalized_quot_coefficients(row["counts"], 2, q)[5]
+            fat = h.normalized_quot_coefficients(h.hjo_fat_node_formula_counts(0, 3, 2, q, 5), 2, q)[5]
+            with self.subTest(q=q):
+                self.assertEqual(measured, q**6 + q**7)
+                self.assertEqual(fat - measured, q**7 + q**8)
+
 
 class SealedFatNode(unittest.TestCase):
     @classmethod

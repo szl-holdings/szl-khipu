@@ -260,11 +260,23 @@ N(1/4) = 14381/4096 = N<sub>3,4;2</sub>(1/2, 1).
 12, 48, 112, 192 over F<sub>2</sub> and 36, 324, 1053, 2916 over F<sub>3</sub>. Both rows equal
 q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Nothing here claims that N<sub>k</sub> is a polynomial in q
 (`polynomial_in_q_claimed: false`), but the question now comes down to one coefficient.
-Through colength 4 these counts equal those of the fat line y³ = 0 (V12, below), whose
-generating function Theorem 11.1 of arXiv:2610.34676 states as a product. So, granted that
-theorem in this case, N<sub>0</sub>–N<sub>4</sub> are polynomials in q. Thm 1.3 fixes N<sub>6</sub> from
-N<sub>0</sub>–N<sub>5</sub>, and Thm 1.5 fixes N<sub>7</sub>–N<sub>12</sub>. The series is therefore polynomial
-in q exactly when N<sub>5</sub> is. If N<sub>5</sub> = q⁶+q⁷, then N<sub>6</sub> = q⁶+q⁷+2q⁸+q⁹.
+Through colength 4 these counts equal those of the fat line y³ = 0 (V12, below). There,
+Theorem 11.1 of arXiv:2610.34676 gives
+(t; q)<sub>2</sub> Z = 1/((1 − q²t²)(1 − q³t²)(1 − q⁴t³)(1 − q⁵t³)). So, granted that theorem in this
+case, N<sub>0</sub>–N<sub>4</sub> = 1, 0, q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶ for every q. Thm 1.3 fixes N<sub>6</sub> from
+N<sub>0</sub>–N<sub>5</sub>, and Thm 1.5 fixes N<sub>7</sub>–N<sub>12</sub>. The series is therefore polynomial in q
+exactly when N<sub>5</sub> is. The fat line's own N<sub>5</sub> is q⁶+2q⁷+q⁸. The measured one is smaller by
+q⁷+q⁸ over F<sub>2</sub> and F<sub>3</sub> (`tests/test_hjo_fat_node.py`). If N<sub>5</sub> = q⁶+q⁷ for every q,
+then N<sub>6</sub> = q⁶+q⁷+2q⁸+q⁹.
+
+The fit was then tested out of sample over F<sub>4</sub>, MEASURED once on 2026-12-28, outside the
+sealed file and outside CI. Fitted to F<sub>2</sub> and F<sub>3</sub>, it predicted a colength-5 count of
+82405. The enumeration gave 1, 5, 101, 1765, 13797, 82405 for colengths 0–5, which took
+995,954,605 steps and 2157.9 s. So N<sub>2</sub>–N<sub>5</sub> = 80, 1280, 5376, 20480 also equal
+q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷ at q = 4, and the gap to the fat line is again q⁷+q⁸. Thm 1.3
+then gives N<sub>6</sub> = 413696, the fitted value, and a colength-6 count of 770533. Neither was
+enumerated. Three fields are still a fit, not a result. To reproduce the counts:
+`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 4, 5, budget=2*10**9))"`.
 
 That value of N<sub>6</sub> was MEASURED once, outside the sealed file and outside CI. Over F<sub>3</sub>,
 the colength-6 count is 79483, as Thm 1.3 predicts from colengths ≤ 5. It took 316,801,304
