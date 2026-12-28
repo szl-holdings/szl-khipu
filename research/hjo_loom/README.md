@@ -253,11 +253,22 @@ N<sub>9</sub> = 3072, N<sub>10</sub> = 3072, N<sub>11</sub> = 0, N<sub>12</sub> 
 q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Two values per coefficient cannot fix a polynomial, and
 nothing here claims that N<sub>k</sub> is one (`polynomial_in_q_claimed: false`).
 
+One more value was MEASURED once, outside the sealed file and outside CI. Over F<sub>3</sub>, the
+colength-6 count is 79483. It took 316,801,304 steps and 934.7 s on 2026-12-28. It gives
+N<sub>6</sub> = 35721, and N<sub>6</sub> = 1216 over F<sub>2</sub>. Both equal
+q⁶+q⁷+2q⁸+q⁹. Reflected with Thm 1.5, the fitted coefficients sum to 25 = Cat(3,4)² at q = 1.
+For the two-strand family the same sum is a consequence of Thm 1.6. There, AG<sub>N</sub> at
+q = 1 is a sum of multinomial coefficients, so N(1) = (k+1)<sup>N</sup> = Cat(2,2k+1)<sup>N</sup>.
+This parallels F<sub>N</sub>(1) = Cat<sup>N</sup> in V4. For (3,4) it remains a fit, not a result. To
+reproduce the count:
+`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 3, 6, budget=10**9))"`.
+
 Rank 1 rows are Hilbert schemes of points, which are classical. They are included as checks of
 the engine. For example, at (3,4) all seven fields give N(t) = 1 + q t² + q² t³ + q² t⁴ + q³ t⁶
 at that q.
 
-Rerun every number (measured 2026-12-28: `--jobs 2`, 258.5 s):
+Rerun every number. Measured on 2026-12-28: `--jobs 2` took 258.5 s here, and the CI check with
+`--jobs 4` took 3 min 25 s on a GitHub runner (run 52396944025):
 
 ```bash
 python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json

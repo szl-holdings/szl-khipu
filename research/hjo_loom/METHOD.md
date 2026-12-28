@@ -211,7 +211,7 @@ cross-check above.
 `y^2 = x^(2k+1)`.
 
 **Containment.** There are two proved bounds, and `K` is the smaller (`quot_free_cutoff`).
-(i) `R^N / M` has length `m`, so `𝔪^m R^N ⊆ M`. Now `𝔪^m` contains `T^(ia+jb)` whenever
+(i) `R / 𝔪 = F_q`, so `R^N / M` has length `m`, and `𝔪^m R^N ⊆ M`. Now `𝔪^m` contains `T^(ia+jb)` whenever
 `i + j ≥ m`, and it is closed, so it contains `T^j O` for every `j` at or above the conductor
 of `{ia + jb : i + j ≥ m}`. That conductor is at most `am + c`, because the set contains
 `am + ⟨a, b⟩`. (ii) `OM ⊇ M` has colength at most `Nδ + m` in `O^N`, so it contains
