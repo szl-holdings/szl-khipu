@@ -5,7 +5,7 @@
 import importlib, json, os, sys, tempfile, types, unittest
 from unittest import mock
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "frontier_openprob")
 
 
 class FakeApi:
@@ -16,17 +16,22 @@ class FakeApi:
     def upload_folder(self, **k): pass
 
 
-def load(snapshot_dir):
+def fake_hub(snapshot_dir):
     hub = types.ModuleType("huggingface_hub"); api = FakeApi()
     hub.HfApi = lambda *a, **k: api
     hub.snapshot_download = lambda *a, **k: snapshot_dir
-    sys.modules["huggingface_hub"] = hub
+    return hub, api
+
+
+def import_isolated(name):
+    """Import a module from HERE without leaving it, or HERE, in sys.modules / sys.path."""
     sys.path.insert(0, HERE)
     try:
-        mod = importlib.reload(importlib.import_module("frontier_entry"))
+        sys.modules.pop(name, None)
+        return importlib.import_module(name)
     finally:
         sys.path.remove(HERE)
-    return mod, api
+        sys.modules.pop(name, None)
 
 
 def done(api):
@@ -35,10 +40,12 @@ def done(api):
 
 class EntryStages(unittest.TestCase):
     def run_stage(self, stage, snapshot_dir):
-        mod, api = load(snapshot_dir)
+        hub, api = fake_hub(snapshot_dir)
+        mod = import_isolated("frontier_entry")
         calls = []
         env = {"FRONTIER_STAGE": stage, "FT_REPO": "org/adapter", "FRONTIER_RUN": "e600", "HF_TOKEN": "x"}
-        with mock.patch.dict(os.environ, env), mock.patch.object(mod.subprocess, "call", lambda cmd, **k: calls.append((cmd, k.get("env") or {})) or 0):
+        with mock.patch.dict(sys.modules, {"huggingface_hub": hub}), mock.patch.dict(os.environ, env), \
+                mock.patch.object(mod.subprocess, "call", lambda cmd, **k: calls.append((cmd, k.get("env") or {})) or 0):
             mod.main()
         return api, calls
 
@@ -71,14 +78,18 @@ class EntryStages(unittest.TestCase):
 class MaxNewTokens(unittest.TestCase):
     def test_ev_max_new_overrides_default(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"ABSTEVAL_OUT": d, "EV_MAX_NEW": "600"}):
-            sys.path.insert(0, HERE)
-            try:
-                mod = importlib.reload(importlib.import_module("run_eval"))
-            finally:
-                sys.path.remove(HERE)
+            mod = import_isolated("run_eval")
             self.assertEqual(mod.MAX_NEW, 600)
             mod.LOGF.close()
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoLeak(unittest.TestCase):
+    def test_stubs_do_not_leak(self):
+        EntryStages("test_train_stage_still_trains_then_evaluates").run_stage("train", "/nonexistent")
+        self.assertNotIn("frontier_entry", sys.modules)
+        hub = sys.modules.get("huggingface_hub")
+        self.assertFalse(hub is not None and isinstance(getattr(hub, "HfApi", None), type(lambda: 0)))

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
 """Exit 0 only if a tiny Qwen3.5 (built from the real base config) trains one step and generates on GPU with the installed kernels."""
-import copy, os, sys, torch, transformers
+import os, torch, transformers
 from peft import LoraConfig, get_peft_model
 from huggingface_hub import hf_hub_download
 cfg_path = hf_hub_download(os.environ["FT_BASE"], "config.json", token=os.environ.get("HF_TOKEN"))

@@ -126,7 +126,6 @@ def load_base_streaming(torch, transformers, base_dir):
                     src_dt = dt[meta["dtype"]]
                     s, e = meta["data_offsets"]
                     shape = meta["shape"]
-                    itemsize = torch.empty((), dtype=src_dt).element_size()
                     if not shape:
                         f.seek(base + s)
                         target.copy_(torch.frombuffer(bytearray(f.read(e - s)), dtype=src_dt).reshape(()))
