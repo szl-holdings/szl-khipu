@@ -70,6 +70,7 @@ __all__ = [
     "GaloisField", "galois_field", "nilpotent_pair_terms", "groupoid_prediction",
     "quot_free_cutoff", "quot_free_counts", "quot_free_census", "huang_jiang_two_strand_polynomial",
     "huang_jiang_two_strand_counts", "normalized_quot_coefficients", "reflection_report",
+    "hjo_theorem_1_3_value", "theorem_1_3_report", "fat_node_counts", "hjo_fat_node_formula_counts",
     "verify", "seal", "GOLDEN",
 ]
 
@@ -819,9 +820,10 @@ def _stable_subspace_count(dim: int, maps: tuple[tuple[int, ...], ...], field: G
         nonlead.pop()
         is_nonlead[p] = False
         # option B: p is the pivot of w_p = e_p + sum_{j in nonlead} x_j e_j (all j > p).
-        # An image of w_p leading at a non-pivot makes the system below
-        # inconsistent, so skipping it changes no count and no step.
-        if any(phi[p] >= 0 and is_nonlead[phi[p]] for phi in maps):
+        # Under an order-preserving map the image of w_p leads at phi[p]; if that
+        # is not a pivot the system below is inconsistent, so skipping it changes
+        # no count and no step. A map that reorders gets no such shortcut.
+        if any(keeps and phi[p] >= 0 and is_nonlead[phi[p]] for phi, keeps in zip(maps, ordered)):
             return
         free = list(nonlead)
         rows: list[list[int]] = []
@@ -846,6 +848,10 @@ def _stable_subspace_count(dim: int, maps: tuple[tuple[int, ...], ...], field: G
     if any(not (t > p or t == -1) or t >= dim for phi in maps for p, t in enumerate(phi)) \
             or any(len(phi) != dim for phi in maps):
         raise HjoHold("OPERATOR_NOT_RAISING")
+    ordered = []
+    for phi in maps:
+        hit = [t for t in phi if t >= 0]
+        ordered.append(all(u < v for u, v in zip(hit, hit[1:])))
     rec(dim - 1, 0)
     return total[0]
 
@@ -1018,6 +1024,165 @@ def reflection_report(a: int, b: int, rank: int, q: int, counts: list[int]) -> d
         status, holds = ("HOLDS", True) if not failed else ("FAILS", False)
     return {"status": status, "holds": holds, "degree_bound": top, "normalized": n,
             "nontrivial_pairs": len(pairs), "vanishing_checked": len(vanishing), "failed_at": failed}
+
+
+def hjo_theorem_1_3_value(a: int, b: int, rank: int, q: int) -> Fraction:
+    """N_{a,b;N}(1/q, 1). HJO (arXiv:2608.16086) Thm 1.3 says the free-module series
+    Z(t) = sum_m #Quot_m(R^N)(F_q) t^m has Z(q^-N) equal to this over prod_{j<=N} (1 - q^-j)."""
+    if type(q) is not int or q not in CENSUS_FIELDS:
+        raise HjoHold("FIELD_ORDER_UNSUPPORTED")
+    return sum((Fraction(c, q ** i) for coeffs in n_bivariate(a, b, rank).values()
+                for i, c in enumerate(coeffs)), Fraction(0))
+
+
+def theorem_1_3_report(a: int, b: int, rank: int, q: int, counts: list[int]) -> dict:
+    """Test R^N counts against HJO Thm 1.3, completed by the reflection principle.
+
+    With N_(2top-k) = q^(N (top-k)) N_k (Huang-Jiang Thm 1.5, top = N delta),
+    N(q^-N) = sum_{k<top} N_k (q^(-Nk) + q^(-N top)) + N_top q^(-N top). Thm 1.3 is
+    then one linear condition that fixes N_top from N_0..N_(top-1): IMPLIES_MIDDLE when
+    the counts stop just below it, HOLDS or FAILS once they reach it.
+    """
+    delta = gap_poset(a, b).delta
+    n = normalized_quot_coefficients(counts, rank, q)
+    top = rank * delta
+    out = {"status": "TOO_SHORT_TO_TEST", "holds": None, "implied_middle": None,
+           "measured_middle": n[top] if len(n) > top else None, "polynomial": None}
+    if len(n) < top:
+        return out
+    value = hjo_theorem_1_3_value(a, b, rank, q)
+    middle = value * q ** (rank * top) - sum(x * (q ** (rank * (top - k)) + 1) for k, x in enumerate(n[:top]))
+    if middle.denominator != 1:
+        out.update(status="FAILS", holds=False, implied_middle=middle)
+        return out
+    middle = int(middle)
+    poly = n[:top] + [middle] + [q ** (rank * (top - k)) * n[k] for k in range(top - 1, -1, -1)]
+    out.update(implied_middle=middle, polynomial=poly)
+    if len(n) == top:
+        out["status"] = "IMPLIES_MIDDLE"
+    else:
+        out.update(status="HOLDS" if n[top] == middle else "FAILS", holds=n[top] == middle)
+    return out
+
+
+# --------------------------------------------------------------------------
+# The fat node x^u y^v = 0. Huang-Jiang-Oblomkov, "Sheaves on nodal
+# singularities I", arXiv:2610.34676: Theorem A(a) (rank 1, proved there) and
+# Theorem 11.1 (rank r, stated there, proof deferred to part II).
+# --------------------------------------------------------------------------
+
+MAX_FAT_NODE_EXPONENT = 4
+
+
+def _fat_node_args(u: int, v: int, rank: int, q: int, n_max: int, budget: int = 1) -> GaloisField:
+    if any(type(x) is not int or not 0 <= x <= MAX_FAT_NODE_EXPONENT for x in (u, v)):
+        raise HjoHold("EXPONENT_INVALID")
+    if type(q) is not int or q not in CENSUS_FIELDS or type(rank) is not int \
+            or not 1 <= rank <= MAX_FREE_RANK:
+        raise HjoHold("FIELD_OR_RANK_INVALID")
+    if type(n_max) is not int or not 0 <= n_max <= MAX_FREE_COLENGTH:
+        raise HjoHold("COLENGTH_RANGE_INVALID")
+    if type(budget) is not int or budget < 1:
+        raise HjoHold("BUDGET_INVALID")
+    return _galois_field(q)
+
+
+def _fat_node_count(u: int, v: int, rank: int, field: GaloisField, n: int,
+                    work: list[int], budget: int) -> int:
+    basis = [(i, d - i, k) for d in range(n) for i in range(d, -1, -1) for k in range(rank)
+             if not (i >= u and d - i >= v)]
+    where = {t: p for p, t in enumerate(basis)}
+    maps = tuple(tuple(where.get((i + di, j + dj, k), -1) for i, j, k in basis)
+                 for di, dj in ((1, 0), (0, 1)))
+    return _stable_subspace_count(len(basis), maps, field, n, work, budget)
+
+
+def fat_node_counts(u: int, v: int, rank: int, q: int, n_max: int, *, budget: int = 2_000_000) -> list[int]:
+    """#{L in F = F_q[[x,y]]^rank : x^u y^v F in L, dim F/L = n}, n = 0..n_max.
+
+    F/L has length n, so L contains m^n F, and L is a codimension-n subspace of
+    F / (m^n F + x^u y^v F) stable under x and y. That space has the basis
+    x^i y^j e_k, i + j < n, not (i >= u and j >= v), and x, y raise the degree.
+    Exact enumeration; no formula from any paper.
+    """
+    field = _fat_node_args(u, v, rank, q, n_max, budget)
+    work = [0]
+    return [_fat_node_count(u, v, rank, field, n, work, budget) for n in range(n_max + 1)]
+
+
+def _series_mul(f: list[int], g: list[int], n: int) -> list[int]:
+    out = [0] * (n + 1)
+    for i, x in enumerate(f[: n + 1]):
+        if x:
+            for j, y in enumerate(g[: n + 1 - i]):
+                out[i + j] += x * y
+    return out
+
+
+def _fat_pi(rank: int, v: int, q: int, n: int) -> list[int]:
+    """Pi^(r)_v(Q) = prod_{i<v} prod_{k<r} 1 / (1 - q^(ri+k) Q^(i+1)), through Q^n."""
+    out = [1] + [0] * n
+    for i in range(v):
+        for k in range(rank):
+            c = q ** (rank * i + k)
+            out = _series_mul(out, [c ** (e // (i + 1)) if e % (i + 1) == 0 else 0 for e in range(n + 1)], n)
+    return out
+
+
+def _gauss_poly(n: int, k: int) -> list[int]:
+    """[n choose k]_x as coefficients in x, by [n, k] = [n-1, k-1] + x^k [n-1, k]."""
+    if k < 0 or k > n:
+        return [0]
+    if k in (0, n):
+        return [1]
+    left, right = _gauss_poly(n - 1, k - 1), [0] * k + _gauss_poly(n - 1, k)
+    return [(left[i] if i < len(left) else 0) + (right[i] if i < len(right) else 0)
+            for i in range(max(len(left), len(right)))]
+
+
+def hjo_fat_node_formula_counts(u: int, v: int, rank: int, q: int, n_max: int) -> list[int]:
+    """The counts that arXiv:2610.34676 gives for the fat node, through Q^n_max.
+
+    rank 1: Theorem A(a), Z = C_{u,v}(qQ, Q) / ((Q; qQ)_u (Q; qQ)_v), with C_{u,v}
+    the rank generating polynomial of u x v matrices (proved there). rank r >= 2:
+    Theorem 11.1 (stated there, proof deferred), Z = Pi^(r)_u Pi^(r)_v
+    H~_(r^v)[1 - Q + Q s^u; q, s], s = q^r Q, in the cases needing no Macdonald
+    polynomial beyond H~_(r) = (q; q)_r h_r[X / (1 - q)]: v = 1, and u = 0 or v = 0
+    where the plethysm is at 1. Any other case is refused.
+    """
+    _fat_node_args(u, v, rank, q, n_max)
+    n = n_max
+    if rank == 1:
+        c = [0] * (n + 1)
+        for m in range(min(u, v) + 1):
+            # R_m(u, v; x) = [u choose m]_x prod_{i<m} (x^v - x^i): u x v matrices of rank m
+            poly = _gauss_poly(u, m)
+            for i in range(m):
+                factor = [0] * (v + 1)
+                factor[v] += 1
+                factor[i] -= 1
+                poly = [sum(poly[j] * factor[e - j] for j in range(len(poly)) if 0 <= e - j < len(factor))
+                        for e in range(len(poly) + len(factor) - 1)]
+            for e, x in enumerate(poly):           # x = qQ, times Q^m
+                if x and e + m <= n:
+                    c[e + m] += x * q ** e
+        return _series_mul(_series_mul(_fat_pi(1, u, q, n), _fat_pi(1, v, q, n), n), c, n)
+    if u == 0 or v == 0:
+        return _fat_pi(rank, u + v, q, n)
+    if v != 1:
+        raise HjoHold("FORMULA_CASE_NOT_IMPLEMENTED")
+    # (q;q)_r h_r[(1 - Q + Q w)/(1 - q)] = sum_m [r choose m]_q (Q; q)_(r-m) (Q w)^m, w = s^u
+    num = [0] * (n + 1)
+    for m in range(rank + 1):
+        gauss = sum(c * q ** e for e, c in enumerate(_gauss_poly(rank, m)))
+        poch = [1] + [0] * n
+        for i in range(rank - m):
+            poch = _series_mul(poch, [1, -(q ** i)], n)
+        shift = m * (1 + u)
+        for e, x in enumerate(poch):
+            if x and e + shift <= n:
+                num[e + shift] += gauss * q ** (rank * u * m) * x
+    return _series_mul(_series_mul(_fat_pi(rank, u, q, n), _fat_pi(rank, 1, q, n), n), num, n)
 
 
 # --------------------------------------------------------------------------

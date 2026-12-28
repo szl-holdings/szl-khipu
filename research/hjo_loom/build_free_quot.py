@@ -9,7 +9,7 @@
 For R = F_q[[T^a, T^b]] every row counts R-submodules of the free module R^n of
 colength m by exact enumeration. V9 compares the counts for (2, b) with the closed
 formula of Huang-Jiang (arXiv:2312.12528 Thm 1.6). V10 tests the counts for other
-(a, b), where no closed formula is published, against the rationality and
+(a, b), where we know of no closed formula, against the rationality and
 reflection principle Huang-Jiang prove for every Gorenstein germ (Thm 1.2, 1.5).
 --check recomputes every number and requires byte-identical output; --jobs only
 spreads rows over processes. Finite checks and finite data; no theorem is proved.

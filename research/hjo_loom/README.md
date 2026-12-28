@@ -27,7 +27,9 @@ Huang–Jiang–Oblomkov, *Quot scheme of points on torus knot singularities*,
 | V7 | V5 over GF(4), GF(5), GF(7), GF(8), GF(9) as well as F<sub>2</sub>, F<sub>3</sub> | The V5 enumeration at five more values of q (v2 certificate); it does not test the GF(p<sup>k</sup>) tables (see V7 below) |
 | V8 | Each colength count is a polynomial in q (HJO Thm 1.2) | Exact interpolation of the formula at integer L; the brute-force counts, interpolated separately, give its coefficients once its degree is known |
 | V9 | #Quot<sub>m</sub><sup>R</sup>(R<sup>N</sup>) for R = F<sub>q</sub>[[T<sup>2</sup>,T<sup>b</sup>]], b odd, = Huang–Jiang [arXiv:2312.12528](https://arxiv.org/abs/2312.12528) Thm 1.6 at L = q | **Brute-force enumeration of submodules of the free module R<sup>N</sup>**, against the AG<sub>N</sub> sum expanded by separate code |
-| V10 | For a ≥ 3, where no closed formula is published, the R<sup>N</sup> counts satisfy Huang–Jiang Thm 1.2 (rationality) and Thm 1.5 (reflection principle) | The same enumeration; every relation the counts reach is tested, none assumed |
+| V10 | For a ≥ 3, where we know of no closed formula, the R<sup>N</sup> counts satisfy Huang–Jiang Thm 1.2 (rationality) and Thm 1.5 (reflection principle) | The same enumeration; every relation the counts reach is tested, none assumed |
+| V11 | The R<sup>N</sup> counts satisfy HJO Thm 1.3, an exact identity at t = q<sup>−N</sup> | Exact rational arithmetic against N<sub>a,b;N</sub>(1/q, 1), the V5 polynomial. With Thm 1.5, it fixes the middle coefficient from the counts below it |
+| V12 | Submodules of F<sub>q</sub>[[x,y]]<sup>r</sup> containing x<sup>u</sup>y<sup>v</sup>F, the free module over the fat node: Huang–Jiang–Oblomkov [arXiv:2610.34676](https://arxiv.org/abs/2610.34676) Theorem A(a) (r = 1) and Theorem 11.1 (r ≥ 2, proof deferred to part II) | **Brute-force enumeration** of the same kind, against the formulas expanded by separate code |
 
 ### Three implementation facts that make this exact and fast
 
@@ -223,7 +225,7 @@ A row with 0 extra checks, such as (4,5) with N = 1 at colength 4, has exactly d
 brute-force points: given the formula's degree the polynomial is determined, but no spare
 point tests it, and its 6 points are one short of the bound 6 + 1.
 
-## Free modules R<sup>N</sup> — V9 and V10 ([`free_quot_v1.json`](free_quot_v1.json), 2026-12-28)
+## Free modules R<sup>N</sup> — V9, V10 and V11 ([`free_quot_v1.json`](free_quot_v1.json), 2026-12-28)
 
 V1–V8 count R-submodules of F<sub>q</sub>[[T]]<sup>N</sup>, the free module over the
 normalization. Submodules of the free module R<sup>N</sup> itself are the harder case.
@@ -231,7 +233,11 @@ Huang–Jiang, *Motivic Coh and Quot zeta functions of singular curves*,
 [arXiv:2312.12528v3](https://arxiv.org/abs/2312.12528), prove two things. First, for every
 Gorenstein germ, N(t) = (t; q)<sub>N</sub> Z(t) is a polynomial (Thm 1.2). Second, it satisfies
 N(t) = q<sup>N²δ</sup> t<sup>2Nδ</sup> N(1/(q<sup>N</sup> t)) on F<sub>q</sub>-points (Thm 1.5).
-They give a closed formula only for y² = x<sup>2k+1</sup> (Thm 1.6, proved as Thm 10.1). The
+They give a closed formula only for y² = x<sup>2k+1</sup> (Thm 1.6, proved as Thm 10.1).
+Huang–Jiang–Oblomkov ([arXiv:2608.16086](https://arxiv.org/abs/2608.16086), §1) write that, apart
+from a = 2, they do not know whether these counts are polynomial in q. Their Thm 1.3 does give
+one exact identity for every (a, b): Z(q<sup>−N</sup>) = N<sub>a,b;N</sub>(1/q, 1) / ∏<sub>j≤N</sub> (1 − q<sup>−j</sup>), with
+N<sub>a,b;N</sub> the polynomial of V5. The
 counts here come from the V5 enumeration, run on R<sup>N</sup>; the reduction is in
 [METHOD.md](METHOD.md#addendum-v3-2026-12-28-submodules-of-the-free-module-rn).
 
@@ -239,6 +245,7 @@ counts here come from the V5 enumeration, run on R<sup>N</sup>; the reduction is
 | --- | --- | --- |
 | V9: (2,3) for N ≤ 3, (2,5) for N ≤ 2, (2,7) and (2,9) for N = 1; q up to 9 | 24 | Every one of the counts equals Thm 1.6 at L = q. Where the counts reach degree 2Nδ, the whole normalized polynomial equals the theorem's |
 | V10: (3,4), (3,5), (4,5), (3,7), (4,7), (5,6) | 19 | 17 pass every reflection relation they reach: 62 nontrivial pairs in all, plus vanishing above degree 2Nδ where reached. 2 are too short to test and are data only |
+| V11: every V9 and V10 series that reaches colength Nδ (`tests/test_hjo_free_quot.py`) | 41 | All 41 satisfy Thm 1.3 exactly |
 
 **Rank 2 at (3,4), over F<sub>2</sub>.** This is the first case past the two-strand family. The
 counts for colength 0–8 are 1, 3, 19, 99, 371, 1107, 3795, 9939, 24019. The normalized
@@ -246,21 +253,26 @@ coefficients N<sub>0</sub>–N<sub>8</sub> are 1, 0, 12, 48, 112, 192, 1216, 768
 principle predicts N<sub>7</sub> = 2²·N<sub>5</sub> = 768 and N<sub>8</sub> = 2⁴·N<sub>4</sub> = 1792, and the
 enumeration gives exactly these. Thm 1.5 then fixes the rest:
 N<sub>9</sub> = 3072, N<sub>10</sub> = 3072, N<sub>11</sub> = 0, N<sub>12</sub> = 4096. These four are labelled
-`IMPLIED_BY_THM_1_2_AND_1_5` and were not enumerated.
+`IMPLIED_BY_THM_1_2_AND_1_5` and were not enumerated. Thm 1.3 holds for the result:
+N(1/4) = 14381/4096 = N<sub>3,4;2</sub>(1/2, 1).
 
 **Observation, not a result.** At (3,4) rank 2, the measured N<sub>2</sub>–N<sub>5</sub> are
 12, 48, 112, 192 over F<sub>2</sub> and 36, 324, 1053, 2916 over F<sub>3</sub>. Both rows equal
-q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Two values per coefficient cannot fix a polynomial, and
-nothing here claims that N<sub>k</sub> is one (`polynomial_in_q_claimed: false`).
+q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Nothing here claims that N<sub>k</sub> is a polynomial in q
+(`polynomial_in_q_claimed: false`), but the question now comes down to one coefficient.
+Through colength 4 these counts equal those of the fat line y³ = 0 (V12, below), whose
+generating function Theorem 11.1 of arXiv:2610.34676 states as a product. So, granted that
+theorem in this case, N<sub>0</sub>–N<sub>4</sub> are polynomials in q. Thm 1.3 fixes N<sub>6</sub> from
+N<sub>0</sub>–N<sub>5</sub>, and Thm 1.5 fixes N<sub>7</sub>–N<sub>12</sub>. The series is therefore polynomial
+in q exactly when N<sub>5</sub> is. If N<sub>5</sub> = q⁶+q⁷, then N<sub>6</sub> = q⁶+q⁷+2q⁸+q⁹.
 
-One more value was MEASURED once, outside the sealed file and outside CI. Over F<sub>3</sub>, the
-colength-6 count is 79483. It took 316,801,304 steps and 934.7 s on 2026-12-28. It gives
-N<sub>6</sub> = 35721, and N<sub>6</sub> = 1216 over F<sub>2</sub>. Both equal
-q⁶+q⁷+2q⁸+q⁹. Reflected with Thm 1.5, the fitted coefficients sum to 25 = Cat(3,4)² at q = 1.
-For the two-strand family the same sum is a consequence of Thm 1.6. There, AG<sub>N</sub> at
-q = 1 is a sum of multinomial coefficients, so N(1) = (k+1)<sup>N</sup> = Cat(2,2k+1)<sup>N</sup>.
-This parallels F<sub>N</sub>(1) = Cat<sup>N</sup> in V4. For (3,4) it remains a fit, not a result. To
-reproduce the count:
+That value of N<sub>6</sub> was MEASURED once, outside the sealed file and outside CI. Over F<sub>3</sub>,
+the colength-6 count is 79483, as Thm 1.3 predicts from colengths ≤ 5. It took 316,801,304
+steps and 934.7 s on 2026-12-28, and gives N<sub>6</sub> = 35721. The sealed F<sub>2</sub> row gives 1216.
+At q = 1 these coefficients sum to 25 = Cat(3,4)², but that is not separate evidence:
+Thm 1.3 forces the sum to be N<sub>3,4;2</sub>(1, 1) = 25. For the two-strand family the same
+sum, (k+1)<sup>N</sup> = Cat(2,2k+1)<sup>N</sup>, follows from Thm 1.6, and it parallels
+F<sub>N</sub>(1) = Cat<sup>N</sup> in V4. To reproduce the count:
 `python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 3, 6, budget=10**9))"`.
 
 Rank 1 rows are Hilbert schemes of points, which are classical. They are included as checks of
@@ -272,6 +284,32 @@ Rerun every number. Measured on 2026-12-28: `--jobs 2` took 258.5 s here, and th
 
 ```bash
 python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json
+```
+
+## The fat node x<sup>u</sup>y<sup>v</sup> = 0 — V12 ([`fat_node_v1.json`](fat_node_v1.json), 2026-12-28)
+
+Huang–Jiang–Oblomkov, *Sheaves on nodal singularities I*
+([arXiv:2610.34676](https://arxiv.org/abs/2610.34676)), count submodules L ⊆ F = F<sub>q</sub>[[x,y]]<sup>r</sup>
+with x<sup>u</sup>y<sup>v</sup>F ⊆ L, the punctual Quot schemes of the free module of rank r over the fat
+node x<sup>u</sup>y<sup>v</sup> = 0. For r = 1 these are the Hilbert schemes of their Theorem A(a), proved
+there. For r ≥ 2, their Theorem 11.1 gives
+Z = Π<sup>(r)</sup><sub>u</sub> Π<sup>(r)</sup><sub>v</sub> H̃<sub>(r<sup>v</sup>)</sub>[1 − Q + Q s<sup>u</sup>; q, s], with s = q<sup>r</sup>Q, and the proof is
+deferred to part II. A colength-n submodule contains 𝔪<sup>n</sup>F, so the count is the V5
+enumeration on F / (𝔪<sup>n</sup>F + x<sup>u</sup>y<sup>v</sup>F), with x and y as the operators
+([METHOD.md](METHOD.md#addendum-v4-2026-12-28-the-fat-node)).
+
+| Part | Series | Result |
+| --- | --- | --- |
+| Theorem A(a), r = 1: (u,v) = (1,1) over F<sub>2</sub>–F<sub>5</sub> to colength 8; (2,1), (3,1), (4,1), (2,2), (3,2), (3,3) to colength 5–7 | 12 | Every count equals the theorem |
+| Theorem 11.1, r = 2 and 3: the fat line u = 0 with v = 2, 3, and one thin branch v = 1 with u = 1, 2, 3; over F<sub>2</sub>, F<sub>3</sub> and F<sub>4</sub>, to colength 4–7 | 11 | Every count equals the theorem |
+
+**Where the two censuses meet.** F<sub>q</sub>[[T<sup>a</sup>, T<sup>b</sup>]] = F<sub>q</sub>[[x, y]]/(y<sup>a</sup> − x<sup>b</sup>), and
+y<sup>a</sup> − x<sup>b</sup> ≡ y<sup>a</sup> modulo 𝔪<sup>b</sup>. So through colength b, the V10 counts are those of the
+fat line y<sup>a</sup> = 0. The sealed rank-2 counts for (3,4) and (3,5) equal the fat-line case of
+Theorem 11.1 through colength b, and differ at colength b + 1 (`tests/test_hjo_fat_node.py`).
+
+```bash
+python research/hjo_loom/build_fat_node.py --jobs 4 --check research/hjo_loom/fat_node_v1.json
 ```
 
 ## Limits
@@ -292,9 +330,13 @@ python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/f
   above was previously described as possibly-open; it is proved — Theorem 1.2 of
   [arXiv:2604.13238](https://arxiv.org/abs/2604.13238), stronger form, no containment hypothesis.
 - V9 and V10 are finite: N ≤ 3, colength ≤ 12, q ≤ 9, and a cap of 80,000,000 steps per
-  series. Rank 2 at a ≥ 3 reaches colength 8 over F<sub>2</sub> and 5 over F<sub>3</sub>. V10 tests
-  consequences of theorems; it compares with no closed formula, because none is published for
-  a ≥ 3. Thm 1.2 and Thm 1.6 are stated motivically over an algebraically closed field. As in
-  V5, the comparison is made at L = q.
+  series. Rank 2 at a ≥ 3 reaches colength 8 over F<sub>2</sub> and 5 over F<sub>3</sub>. V10 and V11
+  test consequences of theorems. They compare with no closed formula, because we know of none
+  for a ≥ 3. Thm 1.2 and Thm 1.6 are stated motivically over an algebraically closed field. As
+  in V5, the comparison is made at L = q.
+- V12 compares only the cases of Theorem 11.1 whose Macdonald polynomial has one row (v = 1)
+  or drops out (u = 0 or v = 0). With r ≥ 2, u ≥ 1 and v ≥ 2, it needs H̃<sub>(r<sup>v</sup>)</sub>
+  with v rows. That is not implemented, and the code refuses it. Theorem 11.1 is stated in arXiv:2610.34676 with
+  its proof deferred, so V12 tests a statement whose published proof we have not seen.
 - The torus knots of this mathematics are algebraic objects. Nothing here links them to the
   physical knots of khipus; the OKR work in `../okr_corpus/` is a separate study.

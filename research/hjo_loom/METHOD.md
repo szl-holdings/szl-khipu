@@ -237,6 +237,11 @@ each other. (c) A naive enumerator in the test file that lists every subspace, e
 its full set of vectors and tests stability by membership. (d) Raising `K` by 1 or 3 leaves
 every count unchanged; a `K` that was too small would miss submodules. (e) For a ≥ 3, the
 rationality and reflection relations of Thm 1.2 and Thm 1.5, as far as the counts reach.
+(f) Huang–Jiang–Oblomkov ([arXiv:2608.16086](https://arxiv.org/abs/2608.16086)) Thm 1.3,
+`Z(q^-N) = N_{a,b;N}(1/q, 1) / prod_{j<=N} (1 - q^-j)` (`theorem_1_3_report`). Thm 1.5 gives
+`N_(2top-k) = q^(N(top-k)) N_k` with `top = N delta`. So
+`N(q^-N) = sum_{k<top} N_k (q^-Nk + q^-N top) + N_top q^-N top`, and Thm 1.3 fixes `N_top` from
+the coefficients below it.
 
 ```bash
 python -m unittest tests.test_hjo_free_quot -v
@@ -245,3 +250,24 @@ python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/f
 
 As before, no model produced any of these numbers, and agreement on finitely many terms is
 evidence, not proof.
+
+## Addendum (v4, 2026-12-28): the fat node
+
+[`fat_node_v1.json`](fat_node_v1.json) counts submodules `L ⊆ F = F_q[[x,y]]^r` with
+`x^u y^v F ⊆ L` and `dim F/L = n` (`fat_node_counts`). `F/L` has length `n`, so `𝔪^n F ⊆ L`, and
+`L` corresponds to a codimension-`n` subspace of `W = F / (𝔪^n F + x^u y^v F)` stable under `x`
+and `y`. `W` has basis `x^i y^j e_k` with `i + j < n`, excluding those with `i ≥ u` and `j ≥ v`.
+Both operators send a basis vector to one of higher degree, or to zero. So with the basis ordered
+by degree, the V5 recursion applies unchanged.
+
+The counts are compared with Huang–Jiang–Oblomkov
+([arXiv:2610.34676](https://arxiv.org/abs/2610.34676)), expanded by separate code
+(`hjo_fat_node_formula_counts`). At `r = 1` that is Theorem A(a):
+`C_{u,v}(qQ, Q) / ((Q; qQ)_u (Q; qQ)_v)`, where `C_{u,v}` counts `u × v` matrices by rank. At
+`r ≥ 2` it is Theorem 11.1, whose proof is deferred to part II, in two cases. For `v = 1`,
+`H̃_(r) = (q; q)_r h_r[X / (1 − q)]`, and the numerator is
+`sum_m [r choose m]_q (Q; q)_(r−m) (Q s^u)^m`. For `u = 0` or `v = 0`, the plethysm is at `1`,
+and the formula is a product. Every other case is refused (`FORMULA_CASE_NOT_IMPLEMENTED`).
+
+The fat-node and free-module engines also meet. `y^a − x^b ≡ y^a` modulo `𝔪^b`, so through
+colength `b` the `R^N` counts over `F_q[[T^a, T^b]]` equal those of the fat line `y^a = 0`.

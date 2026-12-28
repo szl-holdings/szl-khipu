@@ -11,6 +11,8 @@ import importlib.util
 import itertools
 import json
 import unittest
+from fractions import Fraction
+from math import prod
 from pathlib import Path
 from unittest import mock
 
@@ -53,17 +55,22 @@ def _cusp_theorem_1_6(rank, q):
 
 
 def _naive_count(a, b, rank, q, m, K):
-    """#codim-m subspaces of R^rank / T^K O^rank (q prime) stable under T^a, T^b.
+    """#codim-m subspaces of R^rank / T^K O^rank (q prime) stable under T^a, T^b."""
+    semigroup = sorted({i * a + j * b for i in range(K) for j in range(K) if i * a + j * b < K})
+    basis = [(s, i) for s in semigroup for i in range(rank)]
+    where = {v: p for p, v in enumerate(basis)}
+    images = [[where.get((s + g, i)) for (s, i) in basis] for g in (a, b)]
+    return _naive_stable_count(len(basis), images, q, m)
+
+
+def _naive_stable_count(dim, images, q, m):
+    """#codim-m subspaces of F_q^dim (q prime) stable under the maps sending
+    basis vector x to images[k][x] (None meaning zero).
 
     Every subspace is listed once through its row-reduced basis and expanded to
     its full set of vectors; stability is tested by set membership. No linear
     solving, no shared code with the engine.
     """
-    semigroup = sorted({i * a + j * b for i in range(K) for j in range(K) if i * a + j * b < K})
-    basis = [(s, i) for s in semigroup for i in range(rank)]
-    where = {v: p for p, v in enumerate(basis)}
-    dim = len(basis)
-    images = [[where.get((s + g, i)) for (s, i) in basis] for g in (a, b)]
     r = dim - m
     if r < 0:
         return 0
@@ -127,6 +134,17 @@ class PublishedFormulas(unittest.TestCase):
                     expected[2 * j] = q ** j
                 with self.subTest(b=b, q=q):
                     self.assertEqual(h.huang_jiang_two_strand_polynomial(b, 1, q), expected[: b])
+
+    def test_two_strand_sum_at_q_one_is_a_catalan_power(self):
+        # At q = 1 the AG_N sum is a sum of multinomial coefficients, so
+        # N(1) = (k+1)^N = Cat(2, 2k+1)^N. N(1) is a polynomial in q of degree
+        # at most N^2 delta <= 4 here, so the seven census fields fix it.
+        qs = h.CENSUS_FIELDS
+        for b, rank in ((3, 1), (3, 2), (5, 1), (7, 1), (9, 1)):
+            values = [sum(h.huang_jiang_two_strand_polynomial(b, rank, q)) for q in qs]
+            at_one = sum(v * prod(Fraction(1 - r, q - r) for r in qs if r != q) for q, v in zip(qs, values))
+            with self.subTest(b=b, rank=rank):
+                self.assertEqual(at_one, ((b - 1) // 2 + 1) ** rank)
 
     def test_enumeration_matches_two_strand_theorem(self):
         plan = [(5, 1, 2, 7), (5, 1, 3, 6), (5, 2, 2, 4), (7, 1, 2, 7), (7, 2, 2, 3), (9, 1, 2, 6)]
@@ -205,6 +223,63 @@ class GorensteinStructure(unittest.TestCase):
         report = h.reflection_report(3, 4, 2, 2, h.quot_free_counts(3, 4, 2, 2, 2))
         self.assertEqual(report["nontrivial_pairs"], 0)
         self.assertEqual(report["status"], "TOO_SHORT_TO_TEST")
+
+
+class HjoTheorem13(unittest.TestCase):
+    """HJO (arXiv:2608.16086) Thm 1.3: Z(q^-N) = N_{a,b;N}(1/q, 1) / prod_j (1 - q^-j).
+
+    With the reflection principle this is one linear condition on N_0..N_{N delta},
+    so the counts below the middle fix the middle coefficient."""
+
+    @classmethod
+    def setUpClass(cls):
+        cert = json.loads(FREE_CERT.read_text())
+        cls.rows = {(tuple(r["pair"]), r["rank"], r["field"]): r for r in cert["V9"] + cert["V10"]}
+
+    def test_holds_for_rank_two_at_three_four_over_f2(self):
+        rep = h.theorem_1_3_report(3, 4, 2, 2, self.rows[((3, 4), 2, 2)]["counts"])
+        self.assertEqual(rep["status"], "HOLDS")
+        self.assertEqual(rep["implied_middle"], 1216)
+        self.assertEqual(rep["measured_middle"], 1216)
+        self.assertEqual(rep["polynomial"], [1, 0, 12, 48, 112, 192, 1216, 768, 1792, 3072, 3072, 0, 4096])
+
+    def test_fixes_the_middle_over_f3_from_lower_colengths(self):
+        counts = self.rows[((3, 4), 2, 3)]["counts"]
+        self.assertEqual(len(counts), 6)                     # sealed through colength 5
+        rep = h.theorem_1_3_report(3, 4, 2, 3, counts)
+        self.assertEqual(rep["status"], "IMPLIES_MIDDLE")
+        self.assertIsNone(rep["holds"])
+        self.assertEqual(rep["implied_middle"], 35721)
+        # the colength-6 count this forces is the one enumerated once (README)
+        self.assertEqual(rep["implied_middle"] + 4 * counts[5] - 3 * counts[4], 79483)
+
+    def test_every_sealed_series_that_reaches_the_middle_satisfies_it(self):
+        seen = 0
+        for (pair, rank, q), row in self.rows.items():
+            rep = h.theorem_1_3_report(*pair, rank, q, row["counts"])
+            if rep["status"] in ("HOLDS", "FAILS"):
+                seen += 1
+                with self.subTest(pair=pair, rank=rank, q=q):
+                    self.assertEqual(rep["status"], "HOLDS")
+        self.assertEqual(seen, 41)
+
+    def test_two_strand_theorem_satisfies_it(self):
+        for b, rank in ((3, 1), (3, 2), (3, 3), (5, 1), (5, 2), (7, 1)):
+            for q in (2, 3, 4):
+                poly = h.huang_jiang_two_strand_polynomial(b, rank, q)
+                with self.subTest(b=b, rank=rank, q=q):
+                    self.assertEqual(sum(Fraction(c, q ** (rank * k)) for k, c in enumerate(poly)),
+                                     h.hjo_theorem_1_3_value(2, b, rank, q))
+
+    def test_catches_a_wrong_count(self):
+        counts = list(self.rows[((3, 4), 2, 2)]["counts"])
+        counts[3] += 1
+        self.assertEqual(h.theorem_1_3_report(3, 4, 2, 2, counts)["status"], "FAILS")
+
+    def test_short_series(self):
+        rep = h.theorem_1_3_report(3, 4, 2, 2, [1, 3, 19])
+        self.assertEqual(rep["status"], "TOO_SHORT_TO_TEST")
+        self.assertIsNone(rep["implied_middle"])
 
 
 class Census(unittest.TestCase):
@@ -303,6 +378,19 @@ class FailClosed(unittest.TestCase):
         for maps in [((1, 0, -1),), ((1, 2, 3),), ((1, 2),)]:
             with self.subTest(maps=maps), self.assertRaises(h.HjoHold):
                 h._stable_subspace_count(3, maps, field, 1, [0], 100)
+
+    def test_operator_that_reorders_is_counted_exactly(self):
+        # Strictly raising but not order-preserving: e0 -> e3 and e1 -> e2. A
+        # pivot at 0 whose image e3 is not a pivot is still consistent here,
+        # through w_2 = e2 + x e3 and w_0 = e0 + e1 / x.
+        maps = ((3, 2, -1, -1),)
+        images = [[None if t < 0 else t for t in phi] for phi in maps]
+        for q in (2, 3):
+            field = h.galois_field(q)
+            for m in range(5):
+                with self.subTest(q=q, m=m):
+                    self.assertEqual(h._stable_subspace_count(4, maps, field, m, [0], 10 ** 6),
+                                     _naive_stable_count(4, images, q, m))
 
     def test_budget_refuses_instead_of_truncating(self):
         with self.assertRaises(h.HjoHold) as ctx:
