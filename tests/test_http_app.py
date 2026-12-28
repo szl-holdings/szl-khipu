@@ -137,6 +137,35 @@ class HttpAppTests(unittest.TestCase):
         self.assertEqual(ra["kernel"], "BLOCKED")
         self.assertEqual(ra["decision"], "BLOCKED")
 
+    def test_tiny_infer_uses_only_supplied_formula_handles(self) -> None:
+        query = {"kind": "tiny_khipu", "query": "resolve F18 handle"}
+        other = {"id": "h.f1", "note": "F1 node"}
+        target = {"id": "h.f18", "note": "F18 spare"}
+        for body in (query, dict(query, handles=[]), dict(query, handles=[other]),
+                     {"kind": "tiny_khipu", "handles": [target]}):
+            with self.subTest(body=body):
+                result = self._post("/api/infer", body)
+                self.assertEqual((result["decision"], result["cited"]), ("ABSTAIN", []))
+                self.assertEqual(result["grounding_policy"], "tiny-khipu.formula-id.v1")
+        resolved = self._post("/api/infer", dict(query, handles=[other, target]))
+        self.assertEqual(resolved["raw_decision"], "NAVIGATE")
+        self.assertEqual((resolved["decision"], resolved["cited"]), ("NAVIGATE", ["h.f18"]))
+        refused = self._post("/api/infer", dict(query, handles=[other]))
+        self.assertEqual(refused["raw_decision"], resolved["raw_decision"])
+        self.assertEqual(refused["p"], resolved["p"])
+
+    def test_tiny_infer_rejects_invalid_inputs(self) -> None:
+        good = {"id": "a", "note": "F18"}
+        for value in (None, {}, "bad", [None], [{}], [good, good], [dict(good, id=" ")],
+                      [dict(good, note=1)], [dict(good, id=42)]):
+            with self.subTest(value=value), self.assertRaises(HTTPError) as ctx:
+                self._post("/api/infer", {"kind": "tiny_khipu", "handles": value})
+            self.assertEqual(ctx.exception.code, 400)
+            self.assertTrue(json.loads(ctx.exception.read())["blocked"])
+        with self.assertRaises(HTTPError) as ctx:
+            self._post("/api/infer", {"kind": "tiny_khipu", "query": 18})
+        self.assertEqual(ctx.exception.code, 400)
+
     def test_unknown_is_404(self) -> None:
         with self.assertRaises(HTTPError) as ctx:
             self._get("/nope")

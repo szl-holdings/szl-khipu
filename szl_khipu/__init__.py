@@ -116,6 +116,9 @@ class TinyKhipu:
     def forward(self, example: dict[str, Any]) -> dict[str, Any]:
         return tiny_khipu.forward(self.weights, example)
 
+    def grounded_forward(self, example: dict[str, Any]) -> dict[str, Any]:
+        return tiny_khipu.grounded_forward(self.weights, example)
+
 
 def train_receipt_agent(seed: int = 7, max_steps: int = 400, **kwargs: Any) -> _Result:
     weights, ev = receipt_agent.train(seed=seed, max_steps=max_steps, **kwargs)
