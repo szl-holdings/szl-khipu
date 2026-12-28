@@ -87,7 +87,7 @@ class SigningTests(unittest.TestCase):
             if path.startswith("releases/assets/"):
                 self.assertIn("Accept: application/octet-stream", args)
                 return self.content[int(path.split("/")[-1])]
-        self.fail(f"unexpected invocation {args}")
+        raise AssertionError(f"unexpected invocation {args}")
 
     def test_sign_before_create_then_read_back(self):
         signer.stage(self.work)
