@@ -32,7 +32,7 @@ def run(torch, model, tok, cond):
     res = {}
     for name in SETS:
         fname, sc, summ = SET_DEFS[name]
-        probes = [json.loads(l) for l in open(os.path.join(HERE, fname)) if l.strip()]
+        with open(os.path.join(HERE, fname)) as fh: probes = [json.loads(l) for l in fh if l.strip()]
         if MAX_PROBES: probes = probes[:MAX_PROBES]
         scored = {}
         with open(os.path.join(OUT, f"generations_{name}.jsonl"), "a", encoding="utf-8") as fh:
@@ -66,7 +66,7 @@ def main():
         raise SystemExit("ADAPTER_VERIFY_FAILED " + json.dumps(check))
     ad_res = run(torch, pm, tok, "adapter")
     summary = {"base": base_res, "adapter": ad_res}
-    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+    with open(os.path.join(OUT, "summary.json"), "w") as fh: json.dump(summary, fh, indent=1)
     receipt = {"schema": "szl.absteval.receipt/v1", "status": "MEASURED", "promotion": "HOLD", "signature": "UNSIGNED", "energy": "NOT_MEASURED",
                "finished_at": R.now(), "base": {"repo": BASE, "revision": rev}, "adapter": {"repo": REPO, "local_dir": ADAPTER_DIR, "verify": check,
                "sha256": R.sha(os.path.join(ADAPTER_DIR, "adapter_model.safetensors"))},
@@ -76,7 +76,7 @@ def main():
                "files": {n: R.sha(os.path.join(OUT, n)) for n in [f"generations_{x}.jsonl" for x in SETS] + ["summary.json"]} |
                         {f: R.sha(os.path.join(HERE, f)) for f in ("probes.jsonl", "probes_v2.jsonl", "probes_v3.jsonl", "scoring.py", "scoring_v2.py", "scoring_v3.py", "frontier_eval.py", "run_eval.py")},
                "headline": {f"{x}_balanced": [base_res[x][k], ad_res[x][k]] for x, k in (("v1", "balanced_score"), ("v2", "balanced_score_v2"), ("v3", "balanced_score_v3")) if x in SETS}}
-    json.dump(receipt, open(os.path.join(OUT, "receipt.json"), "w"), indent=1)
+    with open(os.path.join(OUT, "receipt.json"), "w") as fh: json.dump(receipt, fh, indent=1)
     R.log("=== EVAL DONE", json.dumps(receipt["headline"]))
     return 0
 

@@ -82,7 +82,6 @@ class MaxNewTokens(TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"ABSTEVAL_OUT": d, "EV_MAX_NEW": "600"}):
             mod = import_isolated("run_eval")
             self.assertEqual(mod.MAX_NEW, 600)
-            mod.LOGF.close()
 
 
 if __name__ == "__main__":

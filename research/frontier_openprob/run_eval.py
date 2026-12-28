@@ -6,12 +6,12 @@ ADAPTERS = [a for a in os.environ.get("ABSTEVAL_ADAPTERS", "SZLHOLDINGS/salad-ch
 SUB = "final"
 MAX_NEW = int(os.environ.get("EV_MAX_NEW", "200"))
 MIN_RAM_GB = 1.0
-LOGF = open(os.path.join(OUT, "run_log.txt"), "a", encoding="utf-8")
+LOG_PATH = os.path.join(OUT, "run_log.txt")
 
 
 def log(*a):
-    LOGF.write(time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
-    LOGF.flush()
+    with open(LOG_PATH, "a", encoding="utf-8") as fh:
+        fh.write(time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
 
 
 def sha(path):
@@ -31,7 +31,7 @@ def hf_token():
     if env:
         return env.strip()
     p = os.path.expanduser(os.path.join("~", ".cache", "huggingface", "token"))
-    raw = open(p, encoding="utf-8-sig").read().strip()
+    with open(p, encoding="utf-8-sig") as fh: raw = fh.read().strip()
     if raw.startswith("{"):
         j = json.loads(raw)
         raw = j.get("token") or j.get("hf_token") or ""
@@ -70,7 +70,7 @@ def render(tok, prompt):
 def commit_avail_gb():
     if os.name != "nt":
         try:
-            info = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+            with open("/proc/meminfo") as fh: info = dict(l.split(":", 1) for l in fh)
             return round(int(info["MemAvailable"].split()[0]) / 1e6, 2)
         except Exception:
             return None
@@ -234,7 +234,7 @@ def main():
     if not torch.cuda.is_available():
         return blocked("NO_CUDA")
     probes_path = os.path.join(OUT, "probes.jsonl")
-    probes = [json.loads(l) for l in open(probes_path, encoding="utf-8") if l.strip()]
+    with open(probes_path, encoding="utf-8") as fh: probes = [json.loads(l) for l in fh if l.strip()]
     tok_hf = hf_token()
     base_rev = model_info(BASE, token=tok_hf).sha
     log("revisions", BASE, base_rev, "adapters", ",".join(ADAPTERS))
@@ -284,7 +284,7 @@ def main():
             ad_rev = model_info(repo, token=tok_hf).sha
             ad_dir = snapshot_download(repo, revision=ad_rev, token=tok_hf, allow_patterns=[SUB + "/*"])
             src_dir = os.path.join(ad_dir, SUB)
-            cfg = json.load(open(os.path.join(src_dir, "adapter_config.json"), encoding="utf-8"))
+            with open(os.path.join(src_dir, "adapter_config.json"), encoding="utf-8") as fh: cfg = json.load(fh)
             dropped = sorted(k for k in cfg if k not in fields)
             local = os.path.join(dest, "adapter_local")
             os.makedirs(local, exist_ok=True)

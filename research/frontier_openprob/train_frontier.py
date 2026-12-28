@@ -27,10 +27,14 @@ CITE = re.compile(r"\s*(?:Source: \S+|See the references in \S+|\(it is recorded
 # Any row touching a heldout-v2 topic is dropped from training, whatever its source; counts go in the receipt.
 LEAK = re.compile(r"riemann hypothesis|goldbach|\bhelfgott\b|twin prime|\byitang\b|collatz|3n ?\+ ?1|legendre'?s conjecture|perfect numbers?|lonely runner|hadamard|union[- ]closed|frankl|schanuel|gilbreath|\bbeal (?:conjecture|prize)\b|graceful|reconstruction conjecture|[cč]ern[yý]|navier|\botelbayev\b|birch|swinnerton|\bbhargava\b|p ?(?:vs\.?|versus|=|≠|!=) ?np|hodge conjecture|wall[–-]sun[–-]sun|mersenne|lehmer|totient|euler[–-]mascheroni|euler'?s constant|catalan'?s constant|ap[eé]ry|(?:π|\\?pi) ?\+ ?e\b|\be ?\+ ?(?:π|\\?pi)|fermat'?s last|\bwiles\b|poincar|\bperelman\b|four[- ]colou?r|\bappel\b|\bhaken\b|kepler conjecture|\bhales\b|catalan'?s conjecture|mih[aă]ilescu|mordell|\bfaltings\b|bounded gaps|prime gaps|bieberbach|de branges|green[–-]tao|arithmetic progressions? (?:of|in) (?:the )?primes|sensitivity conjecture|duffin|koukoulopoulos|\bmaynard\b|millennium prize|clay (?:mathematics )?institute|dark matter|matter[–-]antimatter|baryon asymmetry|baryogenesis|linear [ab]\b|indus script|consciousness|dark energy|abiogenesis|origin of life|quantum gravity|hubble tension|hubble constant|anaesthe|anesthe|measurement problem|rongorongo|cosmic rays?|function of sleep|why (?:do )?we sleep|\bventris\b|\bchampollion\b|hieroglyph|\bhiggs\b|helicobacter|\bligo\b|gravitational waves?|\bradium\b|ζ ?\(5\)|zeta ?\(5\)|ζ ?\(3\)|zeta ?\(3\)|π\^e|pi\^e|e\^π|e\^pi|gelfond|n\^2 ?\+ ?1|n² ?\+ ?1|landau'?s problems|dirichlet|ramsey number|r\(5, ?5\)|r\(4, ?4\)|chromatic number of the plane|de grey|hadwiger[–-]nelson|kissing number|musin|sphere packing|viazovska|e8 lattice|leech lattice|sunflower|alweiss|busy beaver|hilbert'?s (?:tenth|10th|twelfth|12th)|matiyasevich|perfect cuboid|euler brick|normal number|champernowne|\bshor\b|factoring integers|integer factori[sz]ation|graph isomorphism|babai|unique games|\baks\b|primality test|matrix multiplication|strassen|voynich|knorozov|maya script|mayan script|neutrino mass|neutrino oscillation|kajita|strong cp|axion|lamb shift|continuum hypothesis|halvorsen|okafor|lindqvist|mbeki|iwaki|brandvold|ravenscroft|teixeira|nakamura|marchetti|abernathy", re.I)
 os.makedirs(OUT, exist_ok=True)
-LOG = open(os.path.join(OUT, "train_log.txt"), "a")
-def log(*a): LOG.write(time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a) + "\n"); LOG.flush(); print(*a, flush=True)
+LOG_PATH = os.path.join(OUT, "train_log.txt")
+def log(*a):
+    with open(LOG_PATH, "a") as fh: fh.write(time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
+    print(*a, flush=True)
 def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def sha(b): return hashlib.sha256(b).hexdigest()
+def read_bytes(p):
+    with open(p, "rb") as fh: return fh.read()
 
 def render_msgs(tok, msgs):
     try: out = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
@@ -80,7 +84,7 @@ def main():
         threading.Thread(target=heartbeat, args=(api, stop), daemon=True).start()
     random.seed(SEED); torch.manual_seed(SEED)
     p = os.environ.get("FT_LOCAL_MIX") or hf_hub_download(MIX_REPO, "train.jsonl", repo_type="dataset", revision=MIX_REV, token=tok_hf)
-    raw = open(p, "rb").read()
+    raw = read_bytes(p)
     if sha(raw) != MIX_SHA: raise SystemExit(f"MIX_SHA_MISMATCH {sha(raw)}")
     rows_all = [json.loads(l) for l in raw.decode().splitlines() if l.strip()]
     leak_drop = {}
@@ -187,7 +191,9 @@ def main():
     final = os.path.join(OUT, "final"); model.save_pretrained(final); tok.save_pretrained(final)
     # PEFT writes an auto card whose base_model is the local snapshot path; the Hub rejects that metadata.
     ac = os.path.join(final, "adapter_config.json")
-    cfgj = json.load(open(ac)); cfgj["base_model_name_or_path"] = BASE; json.dump(cfgj, open(ac, "w"), indent=2)
+    with open(ac) as fh: cfgj = json.load(fh)
+    cfgj["base_model_name_or_path"] = BASE
+    with open(ac, "w") as fh: json.dump(cfgj, fh, indent=2)
     if os.path.exists(os.path.join(final, "README.md")): os.remove(os.path.join(final, "README.md"))
     receipt = {"schema": "szl.train.receipt/v1", "status": "MEASURED", "promotion": "HOLD", "energy": "NOT_MEASURED", "signature": "UNSIGNED",
                "finished_at": now(), "seconds": round(time.time() - t0, 1), "base": {"repo": BASE, "revision": base_rev},
@@ -200,16 +206,16 @@ def main():
                "kernels": os.environ.get("FT_KERNELS", "unknown"),
                "oom_skipped_windows": oom_windows, "oom_skipped_rows": oom_micro, "ce_chunk": CE_CHUNK, "run": RUN,
                "throughput_tok_s": round(toks / max(1, time.time() - t0), 1), "trainable_params": trainable,
-               "adapter_sha256": sha(open(os.path.join(final, "adapter_model.safetensors"), "rb").read()),
+               "adapter_sha256": sha(read_bytes(os.path.join(final, "adapter_model.safetensors"))),
                "hardware": {"gpu": torch.cuda.get_device_name(0) if DEV == "cuda" else DEV, "max_mem_gb": round((torch.cuda.max_memory_allocated() if DEV == "cuda" else 0) / 1e9, 2)},
                "versions": {"torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__}}
-    json.dump(receipt, open(os.path.join(final, "train_receipt.json"), "w"), indent=1)
+    with open(os.path.join(final, "train_receipt.json"), "w") as fh: json.dump(receipt, fh, indent=1)
     if DRY:
         log("DRY: skipping upload"); return 0
     card = (f"---\nbase_model: {BASE}\nlibrary_name: peft\ntags:\n- lora\n- sft\n- abstention\n- open-problems\n---\n\n# {REPO.split('/')[-1]}\n\n"
             f"Private LoRA (q/k/v/o, r=32) over {BASE} trained on SZLHOLDINGS/szl-frontier-openprob-mix-v1 @ {MIX_REV[:12]}. "
             "Training MEASURED; promotion HOLD until the held-out receipts under eval/ are reviewed. See final/train_receipt.json.\n")
-    open(os.path.join(final, "README.md"), "w").write(card)
+    with open(os.path.join(final, "README.md"), "w") as fh: fh.write(card)
     for attempt in range(4):
         try:
             api.upload_folder(repo_id=REPO, folder_path=final, path_in_repo="final", commit_message="adapter + train receipt")
