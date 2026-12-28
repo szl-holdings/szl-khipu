@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
 """Offline checks for frontier_entry stages: no network, no GPU; the Hub and subprocesses are stubbed."""
-import importlib, json, os, sys, tempfile, types, unittest
-from unittest import mock
+import importlib, json, os, sys, tempfile, types
+from unittest import TestCase, main, mock
 
 HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "frontier_openprob")
 
@@ -38,7 +38,7 @@ def done(api):
     return [json.loads(b) for p, b in api.uploads if p.endswith("/DONE.json")]
 
 
-class EntryStages(unittest.TestCase):
+class EntryStages(TestCase):
     def run_stage(self, stage, snapshot_dir):
         hub, api = fake_hub(snapshot_dir)
         mod = import_isolated("frontier_entry")
@@ -51,7 +51,9 @@ class EntryStages(unittest.TestCase):
 
     def test_eval_stage_scores_hub_adapter_without_training(self):
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(os.path.join(d, "final")); open(os.path.join(d, "final", "adapter_config.json"), "w").write("{}")
+            os.makedirs(os.path.join(d, "final"))
+            with open(os.path.join(d, "final", "adapter_config.json"), "w") as fh:
+                fh.write("{}")
             api, calls = self.run_stage("eval", d)
         scripts = [os.path.basename(c[0][1]) for c in calls if len(c[0]) > 1 and str(c[0][1]).endswith(".py")]
         self.assertNotIn("train_frontier.py", scripts)
@@ -75,7 +77,7 @@ class EntryStages(unittest.TestCase):
         self.assertEqual(evals[0]["EV_ADAPTER_DIR"], "/tmp/ft/final")
 
 
-class MaxNewTokens(unittest.TestCase):
+class MaxNewTokens(TestCase):
     def test_ev_max_new_overrides_default(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"ABSTEVAL_OUT": d, "EV_MAX_NEW": "600"}):
             mod = import_isolated("run_eval")
@@ -84,10 +86,10 @@ class MaxNewTokens(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()
 
 
-class NoLeak(unittest.TestCase):
+class NoLeak(TestCase):
     def test_stubs_do_not_leak(self):
         EntryStages("test_train_stage_still_trains_then_evaluates").run_stage("train", "/nonexistent")
         self.assertNotIn("frontier_entry", sys.modules)

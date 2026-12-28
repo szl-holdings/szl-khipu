@@ -34,7 +34,8 @@ def main():
         mix = os.environ.get("MIX_REPO", "SZLHOLDINGS/szl-frontier-openprob-mix-v1")
         try:
             if api.file_exists(mix, "PREP_DONE.json", repo_type="dataset"): print("PREP_ALREADY_DONE", flush=True); return
-        except Exception: pass
+        except Exception:
+            pass  # best effort: if the Hub cannot answer, run prep anyway
         rc = subprocess.call([sys.executable, os.path.join(WORK, "prep.py")], cwd=WORK, timeout=3 * 3600)
         print("PREP_RC", rc, flush=True)
         if rc != 0:
@@ -46,7 +47,8 @@ def main():
     api.create_repo(repo, private=True, exist_ok=True)
     try:
         if api.file_exists(repo, tag + "/DONE.json"): print("ALREADY_DONE", flush=True); return
-    except Exception: pass
+    except Exception:
+        pass  # best effort: if the Hub cannot answer, run anyway; a rerun only rewrites this run's eval folder
     if stage == "eval":
         from huggingface_hub import snapshot_download
         sub = os.environ.get("EV_ADAPTER_SUBDIR", "final")
