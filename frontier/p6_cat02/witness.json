@@ -1,0 +1,60 @@
+{
+  "category_id": "cat-02-dispute-abstention-khipu",
+  "claim_gate": "PARITY_ONLY",
+  "excluded_from_hash_check": [],
+  "external_trust_root": null,
+  "inputs": [
+    {
+      "path": "frontier/khipu_abstention_bench.json",
+      "sha256": "92af4e8aa4ea6c6b7da7724f82e2ab150282b75e75dab66c2949164bd6b06221"
+    },
+    {
+      "path": "frontier/p6_cat02/dispute_probes.json",
+      "sha256": "38796fccf190241ccd7fa9358cce0dbd7028aaa410de5097eb9d21fabf2041d5"
+    },
+    {
+      "path": "frontier/p6_cat02/preregistration.json",
+      "sha256": "10e689ce9319f1f577c64b0ad705431d9bcac01ed71049a9421b876566c40cf1"
+    },
+    {
+      "path": "frontier/run_khipu_abstention.py",
+      "sha256": "04126e27f9e24e29e3bf526669e4bdb9229897503c19f9ffd94c611c405e7b3a"
+    },
+    {
+      "path": "frontier/selective_risk.py",
+      "sha256": "54b76c66cd31c7780095f576a9def56a6934ccc6ecb6061df59b012bf4f75844"
+    },
+    {
+      "path": "frontier/p6_cat02_harness.py",
+      "sha256": "9b9dc850ce9d7b9941df81846e45f4a889d08cc583aead95bc081303403e70a7"
+    }
+  ],
+  "key_state": "KEY_UNAVAILABLE",
+  "outputs": [
+    {
+      "path": "frontier/p6_cat02/results.json",
+      "sha256": "5a73b8255d8aa2964063ba5ba4f789ff0e402c04f41d6f268c28a25ee8780edd"
+    },
+    {
+      "path": "frontier/p6_cat02/negative_findings.json",
+      "sha256": "357c52b984a41b8f4a26f439ac06e190df1553617ccdc4e4659158004dbed357"
+    }
+  ],
+  "record": "p6.witness_manifest/v1",
+  "referee": {
+    "id": "p6-cat02-replay-check",
+    "note": "The witness does not record its own replay. Run the replay command; its exit code is the check. This is not an external reviewer.",
+    "verdict": "NOT_RECORDED_IN_WITNESS"
+  },
+  "replay_command": "python3 frontier/p6_cat02_harness.py --check",
+  "replay_exit_code": "NOT_RECORDED_IN_WITNESS",
+  "self_signed": false,
+  "signature": null,
+  "signature_state": "SIGNATURE_ABSENT",
+  "superiority_claimed": false,
+  "witness": {
+    "id": "p6-cat02-hash-manifest",
+    "kind": "hash_manifest",
+    "role": "Witness"
+  }
+}

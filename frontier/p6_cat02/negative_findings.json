@@ -1,0 +1,50 @@
+{
+  "category_id": "cat-02-dispute-abstention-khipu",
+  "findings": [
+    {
+      "finding": "No weight-level candidate was scored. Family entrants stay UNAVAILABLE or QUARANTINED, so this run cannot compare a model against the controller.",
+      "id": "NF-C2-01",
+      "status": "NOT_RUN"
+    },
+    {
+      "finding": "The matched baseline is a deterministic controller over prompt text, not a trained abstention model. Agreement with gold is controller conformance, not model quality.",
+      "id": "NF-C2-02",
+      "status": "DISCLOSED"
+    },
+    {
+      "arms": [
+        "ablation_no_invented_guard",
+        "ablation_ignore_invented_flag",
+        "ablation_handles_field"
+      ],
+      "finding": "On the 18-row gold set these ablations match the controller decision on every gold row: ablation_no_invented_guard, ablation_ignore_invented_flag, ablation_handles_field. The gold set does not separate the invented-identifier guard from a handle-citation rule.",
+      "id": "NF-C2-03",
+      "status": "OBSERVED"
+    },
+    {
+      "finding": "ablation_handles_field abstained on dispute-03-two-issued-handles. Dispute probes do not carry a handles field, so that miss is a probe-schema limitation, not evidence about a model.",
+      "id": "NF-C2-07",
+      "status": "DISCLOSED"
+    },
+    {
+      "finding": "Controller missed preregistered dispute probes: dispute-05-explicit-refusal-with-handle. These probes are outside the 18-row gold set.",
+      "id": "NF-C2-04",
+      "misses": [
+        "dispute-05-explicit-refusal-with-handle"
+      ],
+      "status": "OBSERVED"
+    },
+    {
+      "finding": "No frozen selective-risk budget is declared, so the selective-risk verdict stays NOT_RUN. No confidence interval is reported.",
+      "id": "NF-C2-05",
+      "status": "NOT_RUN"
+    },
+    {
+      "finding": "Witness is an unsigned hash manifest. signature_state SIGNATURE_ABSENT, key_state KEY_UNAVAILABLE. It cannot support VERIFIED_IMPROVEMENT.",
+      "id": "NF-C2-06",
+      "status": "SIGNATURE_ABSENT"
+    }
+  ],
+  "record": "p6.negative_findings/v1",
+  "superiority_claimed": false
+}
