@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
 import threading
 import time
 from dataclasses import dataclass
@@ -21,16 +22,21 @@ ALLOWED_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 class ModelError(RuntimeError):
-    """The call failed. ``str()`` is safe to show and to store."""
+    """The call failed. ``str()`` is in our own words and safe to keep. ``said`` is the model server's own text, for the
+    live page only: it can hold an address or an account name, so it never goes on the record."""
+
+    def __init__(self, why: str, said: str = ""):
+        super().__init__(why)
+        self.said = said
 
 
 @dataclass(frozen=True)
 class Seat:
     name: str
     model: str
+    where: str  # in words, such as "Ollama cloud" or "this server": the page and the record say where the data goes
     url: str = "http://127.0.0.1:11434"
     api: str = "ollama"  # or "openai" for llama-server's /v1/chat/completions
-    where: str = "Ollama cloud"
     think: bool | str | None = None  # Ollama's thinking level. None keeps the model's own default.
     max_tokens: int = 32_000  # thinking counts too; a reply that hits the limit is a failure
 
@@ -69,13 +75,12 @@ def _same_model(asked: str, answered) -> bool:
     return answered in (asked, asked.removesuffix(":cloud"))
 
 
-def _reason(doc) -> str:
-    """The server's own words for a refusal, without links or file paths, because the reason is stored for good."""
+def _said(doc) -> str:
+    """The server's own words for a refusal. Only the error text: other fields can hold a sign-in link."""
     error = doc.get("error") if isinstance(doc, dict) else None
     if isinstance(error, dict):
         error = error.get("message")
-    words = [w if "/" not in w else "(removed)" for w in error.split()] if isinstance(error, str) else []
-    return ": " + " ".join(words)[:200] if words else ""
+    return " ".join(error.split())[:300] if isinstance(error, str) else ""
 
 
 def read_reply(seat: Seat, status: int, data: bytes, seconds: float) -> Reply:
@@ -87,13 +92,13 @@ def read_reply(seat: Seat, status: int, data: bytes, seconds: float) -> Reply:
     except (ValueError, RecursionError):
         doc = None
     if status == 429:
-        raise ModelError("the model's usage limit was reached (HTTP 429)" + _reason(doc))
+        raise ModelError("the model's usage limit was reached (HTTP 429)", _said(doc))
     if status != 200:
-        raise ModelError(f"the model server answered HTTP {status}" + _reason(doc))
+        raise ModelError(f"the model server answered HTTP {status}", _said(doc))
     if doc is None:
         raise ModelError("the reply was not valid JSON")
     if not isinstance(doc, dict) or doc.get("error"):
-        raise ModelError("the model server reported an error" + _reason(doc))
+        raise ModelError("the model server reported an error", _said(doc))
     if seat.api == "ollama":
         message, finished = doc.get("message"), doc.get("done") is True and doc.get("done_reason", "stop") == "stop"
         tokens = _count(doc.get("prompt_eval_count")), _count(doc.get("eval_count"))
@@ -112,6 +117,10 @@ def read_reply(seat: Seat, status: int, data: bytes, seconds: float) -> Reply:
     content = message.get("content")
     if not isinstance(content, str) or not content.strip():
         raise ModelError("the model sent an empty answer")
+    try:
+        content.encode()
+    except UnicodeEncodeError:  # half of a two-part character: it can be neither stored nor given a digest
+        raise ModelError("the answer holds broken characters") from None
     return Reply(content, seconds, *tokens)
 
 
@@ -128,23 +137,23 @@ def ask(seat: Seat, text: str, *, timeout: float = 600.0) -> Reply:
     raw = json.dumps(body).encode()
     parts = urlparse(seat.url)
     conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
-    expired = threading.Event()
+    expired, line = threading.Event(), []  # the socket itself: http.client forgets it when the server says it will close
 
     def stop() -> None:
         expired.set()
-        sock = conn.sock
-        if sock is not None:
+        for sock in line:
             try:
-                sock.shutdown(2)
+                sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
-        conn.close()
 
     watchdog = threading.Timer(timeout, stop)
     watchdog.daemon = True
     started = time.monotonic()
     try:
         watchdog.start()
+        conn.connect()
+        line.append(conn.sock)
         conn.request("POST", path, body=raw, headers={"Content-Type": "application/json"})
         resp = conn.getresponse()
         status, data = resp.status, resp.read(MAX_REPLY_BYTES + 1)

@@ -152,26 +152,32 @@ szl-khipu console --no-models   # rules only; nothing leaves the machine
 
 - **Test a rule.** Pick a rule, such as "a top cord adds up the group beside it", and freeze it. Only then does the
   code count it and compare the count with chance. Each khipu has a 5% allowance for lucky passes, shared out in advance
-  over every rule that could be tested on it, so trying more rules does not make a lucky pass more likely.
+  over every rule that could be tested on it, so the chance of a lucky pass stays at 5% or less however many you try.
+- **See the numbers when you choose.** The console holds back a khipu's knots and numbers until someone asks for them, and
+  asking goes on the record. So the record shows which rules came first. Colours are always on view.
 - **Blind-test the models.** Code hides two to five numbers. Each model fills them in twice: on the real khipu, and on a
-  copy with its numbers shuffled. It is not told which is which. A model that can use the khipu's own sums does better
-  on the real one. Plain code that knows the same two sum rules takes the same test, as the mark to beat.
-- **Read the record.** Every frozen rule and result goes into a hash chain, `ledger.jsonl` in the `--data` folder, so a
-  changed entry no longer fits. Each entry is also drawn as a small khipu whose last cord adds up the others.
+  copy with its numbers shuffled. It is not told which is which. Of a long khipu it gets one stretch of up to 110 cords.
+  A model that can use the khipu's own sums does better on the real one. Plain code that knows the same two sum rules
+  takes the same test, as the mark to beat.
+- **Read the record.** Every frozen rule, result, model run and request for numbers goes into a hash chain, `ledger.jsonl`
+  in the `--data` folder, so a changed entry no longer fits. Each entry is also drawn as a small khipu, in which the last
+  cord of each group adds up the others.
 
 **First result.** On 8 khipus on 2026-12-28, Kimi found 14 of 33 hidden numbers on the real khipus and none on the
-scrambled copies. Nemotron found 11 of 28 and none, on 7 khipus. Plain code finds 13 of the same 33, and guesses wrong far
-less often. The raw replies, the limits and a script that scores them again are in
-[research/okr_blind_test](research/okr_blind_test/README.md).
+scrambled copies. Nemotron found 11 of 28 and none, on 7 khipus. Plain code found 8 of the same 33, and 13 after it was
+improved with the answers known. It guesses wrong far less often than either model. The raw replies, the limits and a
+script that scores them again are in [research/okr_blind_test](research/okr_blind_test/README.md).
 
 **The models never decide anything.** Code hides, counts and scores. They can suggest rules, but a person freezes them. A
-call that fails or is cut off is recorded as failed. It is not retried, and it is not scored.
+call that fails or is cut off is recorded as failed. It is not retried, and it is not scored. Every call counts against
+the daily limit (`--daily-calls`, 60 by default), whether or not it works.
 
 **What leaves the machine.** Kimi and Nemotron run in Ollama's cloud. A blind test sends the cords' order, numbers and
-colours, without the khipu's name. Asking for suggestions sends the layout and the commonest colour codes.
+colours, without the khipu's name. Asking for suggestions sends the layout, the commonest colour codes and the rules
+already frozen on that khipu. The second model also gets the first one's suggestions.
 
 **On a tailnet.** Give it one Tailscale address and the logins that may use it. It asks the local Tailscale daemon who each
-caller is. Without a list of logins it refuses to listen beyond this machine.
+caller is. Without a list of logins it refuses to listen beyond this machine. One data folder takes one console at a time.
 
 ```bash
 szl-khipu console --host 100.64.0.1 --name server.example.ts.net --allow-login you@example.com
@@ -182,9 +188,12 @@ Limits:
 - It tests patterns in recorders' transcriptions. It does not decipher khipus.
 - The blind test tells the models the two kinds of sum that are already known. It tests whether they can use them, not
   whether they can find something new.
-- 110 of the 619 khipus have enough room for sums to be blind-tested.
+- 82 of the 619 khipus can be blind-tested. The others have too little room for sums, or numbers so alike that a shuffled
+  copy would hardly differ.
 - Every number a model sees is multiplied by one secret factor, so a number remembered from the published khipu is wrong. A
   model that worked out the factor and recognised the khipu could still undo it.
+- The record knows only what this console showed. The same khipus are published elsewhere, so it cannot show that nobody
+  had seen the numbers.
 - The record shows tampering but cannot prevent it, and it is not signed. Someone who controls the folder could rewrite all
   of it. The page remembers the last entry it saw and warns if that entry has changed.
 

@@ -23,20 +23,25 @@ if [ ! -e "$conf" ]; then
 import json, sys
 s = json.load(sys.stdin)
 me = s["Self"]
+login = s["User"][str(me["UserID"])]["LoginName"]
 print("KHIPU_HOST=" + next(a for a in me["TailscaleIPs"] if ":" not in a))
 print("KHIPU_PORT=28960")
 print("KHIPU_NAME=" + me["DNSName"].rstrip("."))
-print("KHIPU_LOGIN=" + s["User"][str(me["UserID"])]["LoginName"])' > "$conf.new"
+print("KHIPU_LOGIN=" + ("" if login == "tagged-devices" else login))' > "$conf.new"
   mv "$conf.new" "$conf"
 fi
 . "$conf"
+[ -n "$KHIPU_LOGIN" ] || { echo "nobody may use the console yet: write your Tailscale login after KHIPU_LOGIN= in $conf, then run this again" >&2; exit 1; }
 
-answers() {  # answers HOST PORT: the console there is ready within 20 seconds
+answers() {  # answers HOST PORT: the console there is up within 20 seconds
+  local code=
   for _ in $(seq 40); do
-    curl -fsS -m 3 "http://$1:$2/readyz" > /dev/null 2>&1 && return 0
+    code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$1:$2/readyz") || true
+    [ "$code" = 200 ] && return 0
     sleep 0.5
   done
-  return 1
+  [ "$code" = 403 ] || return 1  # up, but not for this machine: its own login may not be on the list
+  echo "note: it runs, but refused this machine's own Tailscale login, so open it from a device on the list to check it"
 }
 
 if [ ! -e "$release/.complete" ]; then

@@ -29,6 +29,7 @@ FACTORS = (3, 7, 9, 11, 13, 17, 19)
 MAX_CORDS = 110
 MAX_HIDDEN = 5
 WHOLE = re.compile(r"[0-9]{1,9}")
+BASELINE = {"seat": "Sum rule (code)", "model": "szl_khipu.console.blind.sum_rule", "where": "this server", "think": None, "max_tokens": None}
 
 
 class BlindHold(ValueError):
@@ -85,19 +86,35 @@ def equations(rows) -> list[tuple[str, int, tuple[int, ...]]]:
     return out
 
 
-def _scramble(rows, rng) -> list[dict]:
-    """Shuffle numbers among cords of the same kind, depth and count of digits. Everything else stays put."""
-    strata: dict = {}
+def _pools(rows, factor=1) -> list[list[dict]]:
+    """Cords that may swap numbers: the same kind, depth and count of digits. Zeros stay where they are."""
+    pools: dict = {}
     for r in rows:
-        if r["value"] is not None:
-            strata.setdefault((r["role"], r["depth"], len(str(r["value"])) if r["value"] else 0), []).append(r["id"])
-    values = {r["id"]: r["value"] for r in rows}
-    swapped = dict(values)
-    for key in sorted(strata):
-        ids = strata[key]
-        for cord, donor in zip(ids, rng.sample(ids, len(ids))):
-            swapped[cord] = values[donor]
-    return [dict(r, value=swapped[r["id"]]) for r in rows]
+        if r["value"]:
+            pools.setdefault((r["role"], r["depth"], len(str(r["value"] * factor))), []).append(r)
+    return [pools[key] for key in sorted(pools)]
+
+
+def _shuffles_well(rows) -> bool:
+    """Whether a shuffle changes at least half of the numbers on average, whatever the secret factor.
+
+    Where most numbers are alike the scrambled copy is nearly the real khipu, and comparing the two shows nothing.
+    This looks only at which numbers are alike, never at whether a sum holds."""
+    for factor in FACTORS:
+        pools = [Counter(r["value"] for r in pool) for pool in _pools(rows, factor)]
+        unchanged = sum(sum(n * n for n in pool.values()) / pool.total() for pool in pools)
+        if 2 * unchanged > sum(pool.total() for pool in pools):
+            return False
+    return True
+
+
+def _scramble(rows, rng) -> list[dict]:
+    """Shuffle the numbers inside each pool. Everything else stays put."""
+    swapped = {}
+    for pool in _pools(rows):
+        for cord, donor in zip(pool, rng.sample(pool, len(pool))):
+            swapped[cord["id"]] = donor["value"]
+    return [dict(r, value=swapped.get(r["id"], r["value"])) for r in rows]
 
 
 def _choose(rows, rng) -> list[int]:
@@ -132,23 +149,25 @@ def build(khipu, seed: int) -> dict:
     """The real table, its scrambled twin, and which numbers are hidden in both."""
     rng = random.Random(seed)
     blocks = _blocks(khipu)
-    # A long khipu gives one random stretch that has room for sums, whether or not any sum there holds.
+    # A long khipu gives one random stretch that can be tested, whether or not any sum there holds.
     whole = sum(map(len, blocks)) <= MAX_CORDS
     for start in [0] if whole else rng.sample(range(len(blocks)), len(blocks)):
         rows = _stretch(blocks[start:])
-        hidden = _choose(rows, rng)
+        hidden = _choose(rows, rng) if _shuffles_well(rows) else []
         if hidden:
             break
     else:
-        raise BlindHold(f"{khipu['okr_num']} has too few places where a sum could give a hidden number back")
+        raise BlindHold(f"{khipu['okr_num']} has too few places for sums, or numbers too alike to make a scrambled copy")
     order = {r["id"]: n for n, r in enumerate(rows)}
     hidden.sort(key=order.get)
     factor, letters = rng.choice(FACTORS), {}
     for r in rows:
         r["value"] = None if r["value"] is None else r["value"] * factor
         r["colour"] = "?" if r["colour"] == "?" else letters.setdefault(r["colour"], _letter(len(letters)))
-    return {"khipu": khipu["okr_num"], "hidden": hidden, "factor": factor, "real": rows, "twin": _scramble(rows, rng),
-            "first": rng.choice(("real", "twin"))}
+    twin = _scramble(rows, rng)
+    while twin == rows:  # a shuffle can land on the order it started from
+        twin = _scramble(rows, rng)
+    return {"khipu": khipu["okr_num"], "hidden": hidden, "factor": factor, "real": rows, "twin": twin, "first": rng.choice(("real", "twin"))}
 
 
 def _letter(n: int) -> str:
@@ -184,7 +203,7 @@ def parse(text, count: int) -> list[int | None]:
         raise BlindHold("the reply holds no JSON object")
     try:
         reply = json.loads(text[start:end + 1])
-    except ValueError:
+    except (ValueError, RecursionError):
         raise BlindHold("the reply is not valid JSON") from None
     if not isinstance(reply, dict):
         raise BlindHold("the reply is not a JSON object")
@@ -250,20 +269,24 @@ def chance_of_lead(pairs) -> float | None:
 
 
 def scoreboard(entries) -> list[dict]:
-    """Running totals from the ledger's blind results. Calls that failed are shown, not dropped.
-    Results are never pooled across models, thinking levels or versions of the task."""
+    """Running totals from the ledger's blind results, largest lead first. Calls that failed are shown, not dropped.
+
+    Results are never pooled across models, thinking levels or versions of the task. ``code_exact`` is what plain
+    code got on the real khipus of the same tests, because a model that failed on some has not taken the others."""
     seats: dict = {}
     for e in entries:
         if e["kind"] != "blind":
             continue
+        code = sum(s["real"]["exact"] for s in e["body"]["seats"] if s["model"] == BASELINE["model"])
         for s in e["body"]["seats"]:
             row = seats.setdefault((s["seat"], s["model"], str(s["think"]), e["body"]["task"]), {
-                "seat": s["seat"], "model": s["model"], "think": s["think"], "task": e["body"]["task"], "failed": 0, "runs": 0, "pairs": {},
+                "seat": s["seat"], "model": s["model"], "think": s["think"], "task": e["body"]["task"], "failed": 0, "runs": 0, "code_exact": 0, "pairs": {},
                 **{f"{t}_{k}": 0 for t in ("real", "twin") for k in ("exact", "wrong", "blank")}})
             if s["state"] != "answered":
                 row["failed"] += 1
                 continue
             row["runs"] += 1
+            row["code_exact"] += code
             real, twin = row["pairs"].get(e["body"]["khipu"], (0, 0))
             row["pairs"][e["body"]["khipu"]] = real + s["real"]["exact"], twin + s["twin"]["exact"]
             for t in ("real", "twin"):
@@ -274,4 +297,9 @@ def scoreboard(entries) -> list[dict]:
             row[f"{t}_total"] = sum(row[f"{t}_{k}"] for k in ("exact", "wrong", "blank"))
         pairs = row.pop("pairs")
         row["khipus"], row["p"] = len(pairs), chance_of_lead(pairs.values())
-    return sorted(seats.values(), key=lambda r: (-(r["real_exact"] / r["real_total"] if r["real_total"] else -1), r["seat"]))
+
+    # By the lead over the scrambled copy, not by hits alone: always guessing the commonest number scores hits on both.
+    def lead(row) -> float:
+        return (row["real_exact"] - row["twin_exact"]) / row["real_total"] if row["real_total"] else -1
+
+    return sorted(seats.values(), key=lambda r: (-lead(r), r["real_wrong"] + r["twin_wrong"], r["seat"]))

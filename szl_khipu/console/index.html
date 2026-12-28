@@ -33,7 +33,7 @@
           <h2 id="khipu-title">Loading…</h2>
           <p id="khipu-facts" class="muted"></p>
         </div>
-        <label class="switch"><input id="peek" type="checkbox"> Show knots and numbers</label>
+        <label class="switch"><input id="peek" type="checkbox"> Show knots and numbers (goes on the record)</label>
       </div>
       <div id="stage" class="stage" tabindex="0" role="group" aria-label="Khipu drawing. Use the left and right arrow keys to move between cords."></div>
       <p id="cord" class="cord" aria-live="polite">Select a cord to read it.</p>
@@ -62,7 +62,7 @@
 
       <section class="card" aria-labelledby="blind-title">
         <h2 id="blind-title">Blind-test the models</h2>
-        <p>Code hides a few numbers. Each model gets this khipu and a scrambled copy of it, and is not told which is which. The task names the two known kinds of sum. A model that can use them does better on the real khipu.</p>
+        <p>Code hides a few numbers. Each model gets this khipu, or one stretch of it if it is long, and a scrambled copy of the same cords. It is not told which is which. The task names the two known kinds of sum. A model that can use them does better on the real khipu. Plain code that knows the same two sums takes the test too, as the mark to beat.</p>
         <div class="row">
           <button class="btn btn-secondary" type="button" id="blind">Run a blind test</button>
           <button class="btn btn-secondary" type="button" id="other" hidden>Open one that can be tested</button>
@@ -82,13 +82,17 @@
       <div class="bar">
         <div class="who">
           <h2 id="record-title">The record</h2>
-          <p class="muted">Every frozen rule and every result, in order. Each entry is chained to the one before it and tied into its own khipu, where the last cord of a group must equal the sum of the others.</p>
+          <p class="muted">Every frozen rule and every result, newest first. Each entry is chained to the one before it and tied into its own khipu, where the last cord of a group must equal the sum of the others.</p>
         </div>
-        <button class="btn btn-secondary" type="button" id="verify">Check the record</button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="accept" hidden>Accept this as the record</button>
+          <button class="btn btn-secondary" type="button" id="verify">Check the record</button>
+        </div>
       </div>
       <p id="luck" class="muted"></p>
       <p id="verify-note" class="note" role="status"></p>
       <ol id="record" class="record"></ol>
+      <button class="btn btn-secondary" type="button" id="older" hidden>Show older entries</button>
     </section>
   </main>
 

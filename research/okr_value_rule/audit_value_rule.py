@@ -23,9 +23,11 @@ long knot of 3.0 turns worth 300, and "LNone3" is one worth 3 whose turns were
 not recorded.
 
 Fail closed: an unparseable row or an unknown knot value is counted as such and
-never scored as a pass; a file with no knot question, or with one this tool
-cannot read, is refused, and so is a misaligned prediction file. Digests are
-integrity checks, not signatures. Exploratory; not decipherment.
+never scored as a pass. Refused: a file with no knot question, a file that asks
+about "knots in order" in a form this tool cannot read, and a misaligned
+prediction file. Rows without those words count as not_applicable, so check that
+number too. Digests are integrity checks, not signatures. Exploratory; not
+decipherment.
 """
 
 import argparse

@@ -4,9 +4,10 @@
 
 Each entry is also tied into a small khipu. One group of cords carries its digest and, for a result,
 another carries its counts: found and not found, or right, wrong and blank. Each group's top cord must
-equal its sum. okr_khipu, the engine that reads the museum khipus, reads these too. The knots are a view a person can add up by hand.
-They catch a miscount; the hash chain is what catches an edit. Unsigned: a digest shows that a
-record changed, not who wrote it. Tamper-evident, not tamper-proof.
+equal its sum. okr_khipu, the engine that reads the museum khipus, reads these too. The knots are a
+view a person can add up by hand. They are tied from the entry itself, so they cannot show that the
+entry is right; the hash chain is what catches an edit.
+Unsigned: a digest shows that a record changed, not who wrote it. Tamper-evident, not tamper-proof.
 
 Top cords that equal the sum of pendant cords were first described by L. Leland Locke (1912).
 Most historical khipus do not work this way.
@@ -19,17 +20,22 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
+try:
+    import fcntl
+except ImportError:  # Windows. A second writer is still caught before each write.
+    fcntl = None
+
 from szl_khipu import okr_khipu as okr
 from szl_khipu.chain import ZERO, canon_strict, sha256_hex
 
 SCHEMA = "szl.khipu_console_ledger/v1"
-KINDS = ("freeze", "look", "blind", "suggest")
+KINDS = ("freeze", "look", "show", "blind", "ask", "suggest")
 FIELDS = ("schema", "seq", "prev", "utc", "kind", "body", "sha256")
 MAX_LINE = 1_000_000
 
 
 class LedgerHold(RuntimeError):
-    """The stored record does not verify. Nothing more is written until a person looks."""
+    """The stored record does not verify, or cannot take an entry. Nothing is written until a person looks."""
 
 
 def digest(entry: dict) -> str:
@@ -38,8 +44,8 @@ def digest(entry: dict) -> str:
 
 def _knots(value: int) -> list[dict]:
     """Inka base-ten knots: singles for tens and up; a figure-eight for 1 and a long knot for 2-9 in the units."""
-    if value < 0 or value > 99_999:
-        raise LedgerHold("a receipt cord holds 0 to 99,999")
+    if not 0 <= value <= 9_999_999:
+        raise LedgerHold("a receipt cord holds 0 to 9,999,999")
     knots, digits = [], str(value)
     for place, digit in zip(range(len(digits) - 1, -1, -1), map(int, digits)):
         if place:
@@ -119,6 +125,24 @@ def verify_entries(entries) -> dict:
     return {"ok": True, "entries": count, "first_bad": None, "why": None, "head": prev}
 
 
+def _stamp(stat) -> tuple[int, int]:
+    return stat.st_size, stat.st_mtime_ns
+
+
+def claim(folder: Path):
+    """Keep the folder for this process. The system lets go when the process ends, however it ends."""
+    if fcntl is None:
+        return None
+    folder.mkdir(parents=True, exist_ok=True)
+    handle = open(folder / "ledger.lock", "a")  # noqa: SIM115 - held open on purpose
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        raise LedgerHold(f"another console is already using {folder}") from None
+    return handle
+
+
 class Ledger:
     """One JSONL file, one writer process. Verified in full when opened."""
 
@@ -127,6 +151,7 @@ class Ledger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._entries = self._load()
+        self._stamp = _stamp(os.stat(self.path)) if self.path.exists() else None
         state = verify_entries(self._entries)
         if not state["ok"]:
             raise LedgerHold(f"{self.path.name}: entry {state['first_bad']} {state['why']}")
@@ -138,11 +163,15 @@ class Ledger:
         raw = self.path.read_bytes()
         if raw and not raw.endswith(b"\n"):
             raise LedgerHold(f"{self.path.name}: the last line is cut short")
-        for n, line in enumerate(raw.splitlines(), 1):
+        for n, line in enumerate(raw.split(b"\n")[:-1], 1):
             try:
-                entries.append(json.loads(line))
-            except ValueError:
+                entry = json.loads(line)
+                same = canon_strict(entry).encode() == line
+            except (TypeError, ValueError, RecursionError):
                 raise LedgerHold(f"{self.path.name}: line {n} is not JSON") from None
+            if not same:  # such as a false field written in front of the real one, which a reader would see first
+                raise LedgerHold(f"{self.path.name}: line {n} is not written the way this console writes it")
+            entries.append(entry)
         return entries
 
     def append(self, kind: str, body: dict) -> dict:
@@ -160,9 +189,17 @@ class Ledger:
                 raise LedgerHold("entry is too large")
             fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
-                if os.write(fd, line) != len(line):
-                    raise LedgerHold("entry was not written in full")
-                os.fsync(fd)
+                before = os.fstat(fd)
+                if _stamp(before) != self._stamp and self._load() != self._entries:
+                    raise LedgerHold("the stored record is not the one this server wrote")
+                try:
+                    if os.write(fd, line) != len(line):
+                        raise LedgerHold("the disk did not take the whole entry")
+                    os.fsync(fd)
+                except (LedgerHold, OSError):
+                    os.ftruncate(fd, before.st_size)  # half an entry would make the whole record unreadable
+                    raise
+                self._stamp = _stamp(os.fstat(fd))
             finally:
                 os.close(fd)
             # Memory follows the disk, never the other way round.
@@ -172,6 +209,10 @@ class Ledger:
     def entries(self) -> list[dict]:
         with self._lock:
             return list(self._entries)
+
+    def head(self) -> str:
+        entries = self.entries()
+        return entries[-1]["sha256"] if entries else ZERO
 
     def get(self, sha256: str) -> dict | None:
         return next((e for e in self.entries() if e["sha256"] == sha256), None)

@@ -62,8 +62,10 @@ python -I research/okr_value_rule/audit_value_rule.py --labels eval.jsonl --pred
 
 `--preds` rows (`khipu`, `gold`, `pred`) must align one-to-one, in order, with
 the arithmetic rows of `--labels`; a misaligned file is refused (exit 2). A
-`--labels` file with no knot question, or with one in wording the tool does not
-know, is refused too, so an unread file is never reported as a clean one.
+`--labels` file is refused too when it holds no knot question the tool can read,
+or asks about "knots in order" in a form it does not know. Any other row it does
+not recognise is counted as `not_applicable`, so check that count before calling
+a file clean.
 
 ## Limits
 

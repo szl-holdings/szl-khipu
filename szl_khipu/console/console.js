@@ -3,8 +3,8 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { khipu: null, tests: {}, cords: [], at: -1, run: null };
-const SEEN = "khipu-console-last-seen", SHOWN = "khipu-console-numbers-shown";
+const state = { khipu: null, tests: {}, at: -1, run: null, said: {}, total: 0, asked: 0, painted: 0 };
+const SEEN = "khipu-console-last-seen";
 
 // ---------------------------------------------------------------- helpers
 
@@ -32,8 +32,11 @@ async function api(path, body) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("The console server did not answer.");
+    state.down = true;
+    showHealth();
+    throw Object.assign(new Error("The console server did not answer."), { offline: true });
   }
+  if (state.down) { state.down = false; showHealth(); }
   let data = null;
   try { data = await response.json(); } catch { /* handled below */ }
   if (!response.ok) throw new Error(sentence(data && data.error ? data.error : `The server answered HTTP ${response.status}`));
@@ -49,11 +52,27 @@ function sentence(text) {
 function say(node, text, bad = false) {
   node.textContent = text;
   node.classList.toggle("bad", bad);
+  delete node.dataset.words;
+}
+
+// The words are read out when they change. The seconds are for the eye only, or a screen reader would never stop.
+function progress(node, words, seconds) {
+  if (node.dataset.words !== words) {
+    say(node, words);
+    node.dataset.words = words;
+    node.append(el("span", { "aria-hidden": "true" }));
+  }
+  node.lastChild.textContent = ` (${Math.round(seconds)} s)`;
+}
+
+function showHealth() {
+  const trouble = state.down ? "The console server is not answering." : state.broken || state.alarm;
+  say($("health"), trouble || `Connected · ${plural(state.total, "entry", "entries")} on the record`, Boolean(trouble));
 }
 
 const number = (n) => Number(n).toLocaleString("en-US");
 const small = (p) => (p < 0.0001 ? p.toExponential(1) : String(Number(p.toPrecision(2))));
-const plural = (n, word) => `${number(n)} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n, word, words = `${word}s`) => `${number(n)} ${n === 1 ? word : words}`;
 const when = (utc) => new Date(utc).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const thinking = (s) => (s.think === false ? "thinking off" : s.think === true ? "thinking on" : s.think ? `thinking ${s.think}` : "");
 
@@ -99,8 +118,10 @@ function draw(cords, { knots, label }) {
   });
   const order = (a, b) => a.c.ordinal - b.c.ordinal || a.i - b.i;
   roots.sort((a, b) => (a.c.primary || 0) - (b.c.primary || 0) || order(a, b));
-  // Leave room above the main cord for the longest top cord and its number.
-  const rise = (c) => Math.max(Math.min(96, (c.length || 28) * 1.8), knots ? 34 - knotMarks(c.knots, 0, 0, -1).end : 0) + 24;
+  const reach = (c, up) => Math.max(up ? 40 : 46, Math.min(up ? 96 : 210, (c.length || 28) * (up ? 1.8 : 4)));
+  // Leave room above the main cord for the longest top cord, its number and its side cords.
+  const rise = (c) => Math.max(24 + Math.max(reach(c, true), knots ? 34 - knotMarks(c.knots, 0, 0, -1).end : 0),
+    ...(kids.get(c.label) || []).map((side) => 12 + rise(side.c)));
   const main = Math.max(18, ...cords.filter((c) => c.role === "top").map(rise));
   const parts = [], place = [];
   let x = 24, key = null, low = main + 60;
@@ -108,12 +129,12 @@ function draw(cords, { knots, label }) {
   const put = (row, x0, y0, up) => {
     const { c, i } = row, dir = up ? -1 : 1, mine = x;
     const run = knots ? knotMarks(c.knots, mine, y0 + dir * 22, dir) : { marks: [], end: y0 };
-    const size = Math.max(up ? 40 : 46, Math.min(up ? 96 : 210, (c.length || 28) * (up ? 1.8 : 4)));
+    const size = reach(c, up);
     const y1 = up ? Math.min(y0 - size, run.end - 12) : Math.max(y0 + size, run.end + 14);
     const path = x0 === mine ? `M${mine} ${y0}V${y1}` : `M${x0} ${y0}Q${mine} ${y0} ${mine} ${y0 + 14}V${y1}`;
     const g = svg("g", { "data-i": i }, svg("path", { class: "edge", d: path }));
-    const strand = svg("path", { class: "strand", d: path });
-    strand.style.stroke = fill(c.rgb);
+    const strand = svg("path", { class: c.rgb || c.colour === undefined ? "strand" : "strand bare", d: path });
+    if (c.rgb || c.colour === undefined) strand.style.stroke = fill(c.rgb);
     g.append(strand, ...run.marks);
     if (c.broken) g.append(svg("path", { class: "torn", d: `M${mine - 5} ${y1 + 3}l3.3 4 3.4-4 3.3 4` }));
     if (knots) {
@@ -162,12 +183,8 @@ function select(i, scroll) {
   if (scroll) $("stage").scrollTo({ left: state.place[i].x - $("stage").clientWidth / 2 });
 }
 
-const shown = new Set(recall(SHOWN) || []);
-
 function paint() {
   const k = state.khipu, peek = $("peek").checked;
-  // Unticking the box does not unsee the numbers.
-  if (peek) { shown.add(k.id); keep(SHOWN, [...shown]); }
   const { image, place } = draw(k.cords, { knots: peek, label: `${k.id}: ${plural(k.cords.length, "cord")} in ${plural(k.groups, "group")}` });
   state.place = place;
   state.walk = place.map((p, i) => [p ? p.x : 0, i]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
@@ -175,29 +192,59 @@ function paint() {
   if (state.at >= 0) select(state.at, false); else say($("cord"), "Select a cord to read it.");
 }
 
-async function open(id) {
+// The server holds the numbers back until someone asks, and asking goes on the record. Unticking does not take it off again.
+async function peek() {
+  try {
+    if ($("peek").checked && !state.khipu.numbers) {
+      await api("/api/show", { khipu: state.khipu.id });
+      await Promise.all([open(state.khipu.id), refresh()]);
+    } else paint();
+  } catch (error) {
+    $("peek").checked = false;
+    say($("cord"), error.message, true);
+  }
+}
+
+// The last khipu asked for wins, whatever order the answers come in. Anything pressed meanwhile waits for it.
+let opening = Promise.resolve(true), turn = 0;
+function open(id) { return (opening = load(id, ++turn)); }
+
+async function ready() {
+  const ok = await opening;
+  if (!ok) opening = Promise.resolve(true);  // the press is dropped once; the khipu still on screen can be used again
+  return ok;
+}
+
+async function load(id, mine) {
   try {
     const k = await api(`/api/khipu?id=${encodeURIComponent(id)}`);
+    if (mine !== turn) return opening;
     if (!state.khipu || state.khipu.id !== k.id) {
       state.at = -1;
+      state.said = {};
       $("peek").checked = false;
-      $("ideas").hidden = true;
-      $("blind-result").replaceChildren();
-      say($("rule-note"), "");
+      $("colour").replaceChildren(...k.colours.map(([code, n]) => el("option", { value: code, textContent: `${code} (${plural(n, "hanging cord")})` })));
+      if (!state.run) say($("rule-note"), "");
       $("stage").scrollLeft = 0;
     }
     state.khipu = k;
     $("pick").value = k.id;
-    history.replaceState(null, "", `#${k.id}`);
+    if (!location.hash) history.replaceState(null, "", `#${k.id}`); else if (location.hash !== `#${k.id}`) location.hash = k.id;
     $("khipu-title").textContent = k.name && k.name !== k.id ? `${k.id} (${k.name})` : k.id;
+    const bare = k.cords.filter((c) => !c.rgb).length;
     $("khipu-facts").textContent = [k.museum, k.provenance && k.provenance.toLowerCase() !== "unknown" ? `from ${k.provenance}` : "place of origin not recorded",
-      plural(k.cords.length, "cord")].filter(Boolean).join(" · ");
-    $("colour").replaceChildren(...k.colours.map(([code, n]) => el("option", { value: code, textContent: `${code} (${plural(n, "cord")})` })));
+      plural(k.cords.length, "cord"), bare && `${number(bare)} of unknown colour, drawn striped`].filter(Boolean).join(" · ");
     paint();
     paintRules();
+    paintIdeas();
+    paintBlind();
     blindHint();
+    return true;
   } catch (error) {
+    if (mine !== turn) return opening;
+    if (state.khipu) $("pick").value = state.khipu.id;
     say($("cord"), error.message, true);
+    return false;
   }
 }
 
@@ -205,9 +252,18 @@ async function open(id) {
 
 const VERDICT = {
   HOLDS_UP: ["✓", "Holds up"],
-  NO_BETTER_THAN_CHANCE: ["✕", "No better than chance"],
+  COULD_BE_LUCK: ["✕", "Could be luck"],
+  NOT_FOUND: ["✕", "Not found here"],
   NOT_TESTABLE: ["–", "Cannot be tested on this khipu"],
 };
+
+function reading(r) {
+  const q = r.result, bar = `to hold up it must be ${small(r.verdict.bar)} or less`;
+  if (!q.places) return "This khipu has nothing to test the rule on.";
+  const count = `True for ${number(q.observed)} of ${plural(q.places, ...state.tests[r.test].unit)}`;
+  if (r.verdict.verdict === "NOT_TESTABLE") return `${count}, but this khipu is too small to tell. Even the highest count possible comes up too often by chance (p = ${small(q.least)}; ${bar}).`;
+  return `${count}. Chance alone gives about ${Number(q.expected.toPrecision(2))}. p = ${small(q.p)}; ${bar}.`;
+}
 
 const ruleName = (test, params) => state.tests[test].title + (params.colour ? `: ${params.colour}` : "");
 
@@ -224,19 +280,17 @@ function paintRules() {
   explain();
   $("frozen-title").hidden = !k.rules.length;
   $("frozen").replaceChildren(...[...k.rules].reverse().map((r) => {
-    const item = el("li", {}, el("p", { className: "title", textContent: ruleName(r.test, r.params) }));
+    const item = el("li", { id: `rule-${r.seq}`, tabIndex: -1 }, el("p", { className: "title", textContent: ruleName(r.test, r.params) }));
     if (r.result) {
-      const [mark, word] = VERDICT[r.verdict.verdict], q = r.result;
-      item.append(el("p", { className: "verdict", textContent: word, "data-mark": mark }));
-      item.append(el("p", { className: "muted", textContent: q.places
-        ? `Found in ${number(q.observed)} of ${plural(q.places, "place")}. Chance alone gives about ${Number(q.expected.toPrecision(2))}. p = ${small(q.p)}; to hold up it must be ${small(r.verdict.bar)} or less.`
-        : "This khipu has no place where the rule could apply." }));
+      const [mark, word] = VERDICT[r.verdict.verdict];
+      item.append(el("p", { className: "verdict", textContent: word, "data-mark": mark }), el("p", { className: "muted", textContent: reading(r) }));
     } else {
       const button = el("button", { className: "btn btn-secondary", type: "button", textContent: "Show the result" });
-      button.addEventListener("click", () => look(r.id, button));
+      button.addEventListener("click", () => look(r, button));
       item.append(button);
     }
-    item.append(el("p", { className: "muted", textContent: `Frozen ${when(r.utc)} by ${r.by === "person" ? "a person" : `a person, on ${r.by}'s suggestion`}${r.peeked ? " · numbers already seen" : ""}` }));
+    const seen = state.tests[r.test].in_view ? "with the colours in view" : r.numbers_shown ? "after the numbers were shown here" : "before any numbers were shown here";
+    item.append(el("p", { className: "muted", textContent: `Frozen ${when(r.utc)} by a person${r.by === "person" ? "" : `, on ${r.by}'s suggestion`}, ${seen}` }));
     return item;
   }));
 }
@@ -244,107 +298,135 @@ function paintRules() {
 function explain() {
   const id = new FormData($("rule-form")).get("test"), t = state.tests[id];
   $("colour-field").hidden = !(t && t.param);
-  $("how").textContent = t ? `${t.how} To measure chance: ${t.null.charAt(0).toLowerCase()}${t.null.slice(1)}` : "Choose a rule. Trying more of them does not make a lucky pass more likely: every rule has its own small share of a 5% allowance.";
+  $("how").textContent = t ? `${t.how} To measure chance: ${t.null.charAt(0).toLowerCase()}${t.null.slice(1)}${t.in_view ? " The drawing already shows the colours; the small share allows for that." : ""}` : "Choose a rule. However many you try on one khipu, the chance of a lucky pass stays at 5% or less: every rule has its own small share of that allowance.";
 }
 
-async function freeze(test, params, by = "person") {
+// The list is drawn again after every change, so put the keyboard back where the reader was.
+function returnTo(seq) {
+  const item = $(`rule-${seq}`);
+  if (item) (item.querySelector("button") || item).focus();
+}
+
+async function freeze(test, params, by = "person", khipu = null) {
+  if (!(await ready()) || (khipu && khipu !== state.khipu.id)) return;
   try {
-    const r = await api("/api/freeze", { khipu: state.khipu.id, test, params, peeked: shown.has(state.khipu.id), by });
-    say($("rule-note"), r.already ? "That rule was already frozen here." : `Frozen as entry ${r.seq}. Now you can look.`);
+    const r = await api("/api/freeze", { khipu: state.khipu.id, test, params, by });
     await Promise.all([open(state.khipu.id), refresh()]);
+    say($("rule-note"), r.already ? "That rule was already frozen here." : `Frozen as entry ${r.seq}. Now you can look.`);
+    returnTo(r.seq);
   } catch (error) {
     say($("rule-note"), error.message, true);
   }
 }
 
-async function look(id, button) {
+async function look(rule, button) {
+  const id = state.khipu.id;
   button.disabled = true;
   button.textContent = "Counting…";
   try {
-    await api("/api/look", { id });
-    say($("rule-note"), "");
+    const r = await api("/api/look", { id: rule.id });
+    await Promise.all([state.khipu.id === id ? open(id) : null, refresh()]);
+    if (state.khipu.id !== id) return;
+    say($("rule-note"), `Result: ${VERDICT[r.verdict.verdict][1].toLowerCase()}.`);
+    returnTo(rule.seq);
   } catch (error) {
-    say($("rule-note"), error.message, true);
+    button.disabled = false;
+    button.textContent = "Show the result";
+    if (state.khipu.id === id) say($("rule-note"), error.message, true);
   }
-  await Promise.all([open(state.khipu.id), refresh()]);
 }
 
 // ---------------------------------------------------------------- model runs
 
-async function follow(job, note) {
-  state.run = job.id;
-  setBusy(true);
+// Follow one run to its end. The run lives on the server, so a dropped connection or a closed page does not stop it.
+async function follow(job) {
+  const note = $(job.kind === "blind" ? "blind-note" : "rule-note"), { khipu, kind } = job;
+  let lost = 0;
+  state.run = job;
   try {
+    blindHint();
     while (job.state === "running") {
-      const seats = Object.entries(job.seats).filter(([, s]) => s !== "waiting" || job.kind === "blind").map(([name, s]) => `${name}: ${s}`).join(" · ");
-      say(note, `${seats} (${Math.round(job.seconds)} s)`);
+      const seats = Object.entries(job.seats).filter(([, s]) => s !== "waiting" || kind === "blind").map(([name, s]) => `${name}: ${s}`).join(" · ");
+      progress(note, lost ? "The console is not answering. The run goes on there. Still trying." : `${khipu} · ${seats}`, lost || job.seconds);
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      job = await api(`/api/run?id=${job.id}`);
+      try {
+        job = await api(`/api/run?id=${job.id}`);
+        lost = 0;
+      } catch (error) {
+        if (!error.offline || ++lost > 300) throw error;
+      }
     }
-    if (job.state !== "done") throw new Error(sentence(job.why || "The run failed"));
-    if (note !== $("blind-note")) say(note, "");
-    return (await refresh()).entries.find((e) => e.sha256 === job.entry);
   } finally {
     state.run = null;
+  }
+  const here = state.khipu.id === khipu;
+  await Promise.all([here ? open(khipu) : null, refresh()]);
+  if (job.state !== "done") throw new Error(sentence(job.why || "The run failed"));
+  if (here) { state.said = job.said; paintBlind(); paintIdeas(); }
+  if (kind === "blind") blindHint(here ? "Finished." : `The test on ${khipu} has finished.`);
+  else say(note, here ? "The models have answered. Their ideas are below." : `The ideas for ${khipu} are ready.`);
+}
+
+async function ask(kind) {
+  if (state.run || !(await ready())) return;
+  const note = $(kind === "blind" ? "blind-note" : "rule-note");
+  $("blind").disabled = $("suggest").disabled = true;
+  try {
+    const body = { khipu: state.khipu.id };
+    await follow(await (kind === "blind" ? api("/api/blind", body) : api("/api/suggest", body)));
+  } catch (error) {
     blindHint();
+    say(note, error.message, true);  // after the hint, so the reason stays on screen
   }
 }
 
 const testable = () => state.index.filter((k) => k.blind);
 const canTest = () => testable().some((k) => k.id === state.khipu.id);
 
-function setBusy(busy) {
+// Say what a blind test would do here before anyone presses the button.
+function blindHint(news = "") {
+  const busy = Boolean(state.run);
   $("blind").disabled = busy || !state.models || !canTest();
   $("suggest").disabled = busy || !state.models;
-}
-
-// Say what a blind test would do here before anyone presses the button.
-function blindHint(left) {
-  if (left !== undefined) state.left = left;
   $("other").hidden = !state.models || canTest();
-  setBusy(Boolean(state.run));
-  if (state.run) return;
-  if (!state.models) say($("blind-note"), "No model is set up on this console.");
-  else if (!canTest()) say($("blind-note"), `This khipu has too little room for sums, so a blind test would show nothing. ${number(testable().length)} of the ${number(state.index.length)} khipus can be tested.`);
-  else say($("blind-note"), `Sends this khipu's public cord data to ${state.models.map((s) => `${s.seat} (${[s.where, thinking(s)].filter(Boolean).join(", ")})`).join(" and ")}. It can take a few minutes. ${plural(state.left ?? 0, "model call")} left today.`);
+  if (busy && state.run.kind === "blind") return;
+  const hint = !state.models ? "No model is set up on this console."
+    : !canTest() ? `A blind test would show nothing here: this khipu has too little room for sums, or too many equal numbers. ${number(testable().length)} of the ${number(state.index.length)} khipus can be tested.`
+      : `Sends public cord data from this khipu, without its name, to ${state.models.map((s) => `${s.seat} (${[s.where, thinking(s)].filter(Boolean).join(", ")})`).join(" and ")}. It can take a few minutes. ${plural(state.left ?? 0, "model call")} left today.`;
+  say($("blind-note"), `${news} ${hint}`.trim());
 }
 
-async function blindTest() {
-  const id = state.khipu.id;
-  $("blind-result").replaceChildren();
-  try {
-    const entry = await follow(await api("/api/blind", { khipu: id }), $("blind-note"));
-    if (state.khipu.id !== id) return;
-    const b = entry.body, key = b.sealed, cell = (s) => `${s.exact} right, ${s.wrong} wrong, ${s.blank} blank`;
-    $("blind-result").replaceChildren(
-      el("p", { textContent: `Hidden: ${key.hidden.map((c, i) => `${c} (${number(key.answers.real[i] / key.factor)})`).join(", ")}. The models saw every number multiplied by ${key.factor}, so a number remembered from the published khipu would be wrong.` }),
-      el("div", { className: "scroll" }, el("table", { className: "table" },
-        el("thead", {}, el("tr", {}, ...["", "Real khipu", "Scrambled copy"].map((h) => el("th", { scope: "col", textContent: h })))),
-        el("tbody", {}, ...b.seats.map((s) => el("tr", {}, el("th", { scope: "row", textContent: s.seat }),
-          ...(s.state === "answered" ? [el("td", { textContent: cell(s.real) }), el("td", { textContent: cell(s.twin) })]
-            : [el("td", { colSpan: 2, className: "bad", textContent: `Failed: ${s.why}. Not counted.` })])))))));
-  } catch (error) {
-    say($("blind-note"), error.message, true);  // after follow()'s own hint, so the reason stays on screen
-  }
+function paintBlind() {
+  const entry = state.khipu.blind;
+  if (!entry) { $("blind-result").replaceChildren(); return; }
+  const b = entry.body, key = b.sealed, all = state.khipu.cords.length, cell = (s) => `${s.exact} right, ${s.wrong} wrong, ${s.blank} blank`;
+  const failed = (s) => `Failed: ${sentence(s.why)}${state.said[s.seat] ? ` It said: ${sentence(state.said[s.seat])}` : ""} Not counted.`;
+  $("blind-result").replaceChildren(
+    el("h3", { textContent: `Latest blind test here, ${when(entry.utc)}` }),
+    el("p", { textContent: `Hidden: ${key.hidden.map((c, i) => `${c} (${number(key.answers.real[i] / key.factor)})`).join(", ")}. ${b.cords < all ? `The models saw ${b.cords} of its ${number(all)} cords. ` : ""}They saw every number multiplied by ${key.factor}, so a number remembered from the published khipu would be wrong.` }),
+    el("div", { className: "scroll" }, el("table", { className: "table" },
+      el("thead", {}, el("tr", {}, ...["Contestant", "Real khipu", "Scrambled copy"].map((h) => el("th", { scope: "col", textContent: h })))),
+      el("tbody", {}, ...b.seats.map((s) => el("tr", {}, el("th", { scope: "row", textContent: s.seat }),
+        ...(s.state === "answered" ? [el("td", { textContent: cell(s.real) }), el("td", { textContent: cell(s.twin) })]
+          : [el("td", { colSpan: 2, className: "bad", textContent: failed(s) })])))))));
 }
 
-async function suggest() {
-  const id = state.khipu.id;
-  try {
-    const entry = await follow(await api("/api/suggest", { khipu: id }), $("rule-note"));
-    if (state.khipu.id !== id) return;
-    const s = entry.body;
-    $("ideas").hidden = false;
-    $("ideas").replaceChildren(...(s.rules.length ? s.rules.map((r) => {
-      const button = el("button", { className: "btn btn-secondary", type: "button", textContent: "Freeze this rule" });
-      button.addEventListener("click", () => { button.disabled = true; freeze(r.test, r.params, s.proposer); });
-      return el("li", {}, el("p", { className: "title", textContent: ruleName(r.test, r.params) }),
-        el("p", { textContent: `${s.proposer}: ${sentence(r.why)}` }),
-        el("p", { textContent: r.doubt ? `${s.skeptic} objects: ${sentence(r.doubt)}` : s.skeptic ? `${s.skeptic} gave no objection (${s.skeptic_state}).` : "No second model checked this." }), button);
-    }) : [el("li", { textContent: `${s.proposer} named no rule that can be tested here.` })]));
-  } catch (error) {
-    say($("rule-note"), error.message, true);
-  }
+function paintIdeas() {
+  const entry = state.khipu.ideas, frozen = new Set(state.khipu.rules.map((r) => r.test + JSON.stringify(r.params)));
+  $("ideas").hidden = !entry;
+  if (!entry) return;
+  const s = entry.body, said = state.said[s.proposer];
+  const none = s.why ? `${s.proposer} gave no usable answer: ${sentence(s.why)}${said ? ` It said: ${sentence(said)}` : ""}`
+    : s.dropped ? `${s.proposer} named ${plural(s.dropped, "rule")}, but only ones already frozen here or not usable on this khipu.` : `${s.proposer} named no rule.`;
+  $("ideas").replaceChildren(...(s.rules.length ? s.rules.map((r) => {
+    const done = frozen.has(r.test + JSON.stringify(r.params));
+    const button = el("button", { className: "btn btn-secondary", type: "button", disabled: done, textContent: done ? "Frozen below" : "Freeze this rule" });
+    button.addEventListener("click", () => { button.disabled = true; freeze(r.test, r.params, s.proposer, entry.body.khipu); });
+    return el("li", {}, el("p", { className: "title", textContent: ruleName(r.test, r.params) }),
+      el("p", { textContent: `${s.proposer}: ${sentence(r.why)}` }),
+      el("p", { textContent: r.doubt ? `${s.skeptic} objects: ${sentence(r.doubt)}` : s.skeptic_why ? `${s.skeptic} did not check this: ${sentence(s.skeptic_why)}`
+        : s.skeptic ? `${s.skeptic} gave no objection.` : "No second model checked this." }), button);
+  }) : [el("li", { textContent: none })]));
 }
 
 // ---------------------------------------------------------------- scoreboard and record
@@ -355,13 +437,15 @@ function paintScore(data) {
     $("score").replaceChildren(el("p", { textContent: "No blind test has been run yet." }));
     return;
   }
-  $("score-lead").textContent = "Totals from every blind test on this console. Wrong guesses count both copies; a number left blank is not a wrong guess. The last column is the chance of a lead this large if each khipu's real and scrambled copies were swapped at random. It is a running tally, so treat it as a guide.";
+  $("score-lead").textContent = "Totals from every blind test on this console. A model has to beat plain code on the same tests to add anything. Wrong guesses count both copies; a number left blank is not a wrong guess. The last column is the chance of a lead this large if each khipu's real and scrambled copies were swapped at random. It is a running tally, so treat it as a guide.";
+  const versions = new Set(data.seats.map((s) => s.task)).size > 1;
   $("score").replaceChildren(el("table", { className: "table" },
-    el("thead", {}, el("tr", {}, ...["Contestant", "Khipus", "Right on real", "Right on scrambled", "Wrong guesses", "Chance of this lead"].map((h) => el("th", { scope: "col", textContent: h })))),
+    el("thead", {}, el("tr", {}, ...["Contestant", "Khipus", "Right on real", "Plain code, same tests", "Right on scrambled", "Wrong guesses", "Chance of this lead"].map((h) => el("th", { scope: "col", textContent: h })))),
     el("tbody", {}, ...data.seats.map((s) => el("tr", {},
-      el("th", { scope: "row", textContent: [s.seat, thinking(s)].filter(Boolean).join(", ") }),
+      el("th", { scope: "row", textContent: [s.seat, thinking(s)].filter(Boolean).join(", ") }, el("span", { className: "model", textContent: s.model + (versions ? ` on ${s.task}` : "") })),
       el("td", { textContent: `${s.khipus}${s.runs > s.khipus ? ` in ${s.runs} tests` : ""}${s.failed ? ` (${s.failed} failed)` : ""}` }),
       el("td", { textContent: share(s.real_exact, s.real_total) }),
+      el("td", { textContent: s.seat === data.baseline ? "–" : share(s.code_exact, s.real_total) }),
       el("td", { textContent: share(s.twin_exact, s.twin_total) }),
       el("td", { textContent: share(s.real_wrong + s.twin_wrong, s.real_total + s.twin_total) }),
       el("td", { textContent: s.p === null ? "–" : small(s.p) }))))));
@@ -372,11 +456,16 @@ const told = (e) => {
   if (e.kind === "freeze") return b.what === "rule" ? `Froze a rule on ${b.khipu}: ${ruleName(b.test, b.params)}` : `Sealed a blind test on ${b.khipu}`;
   if (e.kind === "look") return `Result on ${b.khipu}: ${VERDICT[b.verdict.verdict][1].toLowerCase()} (${ruleName(b.test, b.params)})`;
   if (e.kind === "blind") return `Blind test finished on ${b.khipu}`;
-  return `${b.proposer} suggested ${plural(b.rules.length, "rule")} for ${b.khipu}`;
+  if (e.kind === "show") return `Showed the numbers of ${b.khipu}`;
+  if (e.kind === "ask") return `Asked ${b.seats.map((s) => s.seat).join(" and ")} what to test on ${b.khipu}`;
+  return b.why ? `${b.proposer} gave no usable answer for ${b.khipu}` : `${b.proposer} suggested ${plural(b.rules.length, "rule")} for ${b.khipu}`;
 };
 
-function paintRecord(data) {
-  $("record").replaceChildren(...data.entries.map((e) => {
+// Entries come newest first, a page at a time.
+function receipts(entries) {
+  state.oldest = entries.length ? entries[entries.length - 1].seq : 0;
+  $("older").hidden = !state.oldest;
+  return entries.map((e) => {
     const cords = e.knots.map((k, i) => ({ ...k, label: `r${i}`, ordinal: i, length: 14, rgb: null }));
     const words = e.knots.map((k) => `${k.name} ${number(k.value)}`).join(", ");
     return el("li", {}, el("p", {}, el("strong", { textContent: told(e) })),
@@ -384,42 +473,75 @@ function paintRecord(data) {
       draw(cords, { knots: true, label: `Receipt khipu: ${words}` }).image,
       el("details", {}, el("summary", { textContent: "What the cords say" }), el("p", { textContent: sentence(words) }),
         el("p", { className: "digest", textContent: e.sha256 })));
-  }));
+  });
+}
+
+async function older() {
+  try {
+    $("record").append(...receipts((await api(`/api/record?before=${state.oldest}`)).entries));
+  } catch (error) {
+    say($("verify-note"), error.message, true);
+  }
+}
+
+function paintRecord(data) {
+  $("record").replaceChildren(...receipts(data.entries));
   $("luck").textContent = data.rules_tested
-    ? `${plural(data.rules_tested, "rule")} tested so far, ${number(data.rules_held)} held up. Luck alone would give at most ${Number(data.rules_by_luck.toPrecision(2))} passes.` : "";
+    ? `${plural(data.rules_tested, "rule")} tested so far, ${number(data.rules_held)} held up. On average, luck alone would give no more than ${Number(data.rules_by_luck.toPrecision(2))}. That counts the whole 5% for a khipu once its numbers were shown here. Colour rules picked by eye can add to it.` : "";
   if (data.unfinished) $("record").prepend(el("li", {}, el("p", { className: "bad", textContent: `${plural(data.unfinished, "blind test")} sealed but never finished. The server stopped during the run.` })));
 }
 
 // This browser is an outside witness: it keeps the newest entry it has seen, so a record that is later cut short or rewritten is caught here.
-async function witness(data) {
-  const seen = recall(SEEN);
+// `seen` is read before the record is asked for, because another tab may see newer entries while the answer is on its way.
+async function witness(data, seen) {
   if (seen && Number.isInteger(seen.seq)) {
     const now = data.entries.find((e) => e.seq === seen.seq) || (seen.seq < data.total ? await api(`/api/entry?seq=${seen.seq}`) : null);
-    if (!now) return `This browser saw entry ${seen.seq}, but the record now stops at ${data.total - 1}. Entries have been removed.`;
+    if (!now) return `This browser saw entry ${seen.seq}, but the record now holds only ${plural(data.total, "entry", "entries")}. Entries were removed, or this is another record.`;
     if (now.sha256 !== seen.sha256) return `Entry ${seen.seq} is not the one this browser saw. The record has been rewritten.`;
   }
-  if (data.total) keep(SEEN, { seq: data.total - 1, sha256: data.head });
+  const newest = recall(SEEN);
+  if (data.total && !(newest && newest.seq >= data.total)) keep(SEEN, { seq: data.total - 1, sha256: data.head });
   return null;
 }
 
+// Only a person can say that another record is meant to be here, such as after a move to a new folder.
+async function accept() {
+  keep(SEEN, null);
+  await verify();
+  $("verify").focus();
+}
+
 async function refresh() {
+  const seen = recall(SEEN), mine = ++state.asked;
   const [record, score] = await Promise.all([api("/api/record"), api("/api/scoreboard")]);
+  if (mine < state.painted) return record;  // a newer answer is already on screen
+  state.painted = mine;
+  state.total = record.total;
   paintRecord(record);
   paintScore(score);
-  state.alarm = await witness(record);
-  blindHint(Math.max(0, score.daily_calls - score.calls_today));
-  say($("health"), state.alarm || `Connected · ${number(record.total)} ${record.total === 1 ? "entry" : "entries"} on the record`, Boolean(state.alarm));
+  state.alarm = await witness(record, seen);
+  $("accept").hidden = !state.alarm;
+  state.left = Math.max(0, score.daily_calls - score.calls_today);
+  blindHint();
+  showHealth();
   return record;
+}
+
+// Ask the server to read its stored record again. A damaged one is named in the health line until it is sound.
+async function check() {
+  const v = await api("/api/verify");
+  state.broken = v.ok ? null : v.first_bad === null ? `The stored record is damaged: ${sentence(v.why)}` : `The stored record breaks at entry ${v.first_bad}: ${v.why}. That entry or an earlier one was changed.`;
+  showHealth();
+  return v;
 }
 
 async function verify() {
   say($("verify-note"), "Checking every entry…");
   try {
-    const v = await api("/api/verify");
+    const v = await check();
     await refresh();
-    if (state.alarm) say($("verify-note"), state.alarm, true);
-    else if (v.ok) say($("verify-note"), `All ${plural(v.entries, "entry").replace("entrys", "entries")} follow from the one before, and every receipt adds up.`);
-    else say($("verify-note"), v.first_bad === null ? sentence(v.why) : `Entry ${v.first_bad} fails: ${v.why}. Entries before it are sound.`, true);
+    const trouble = state.broken || state.alarm;
+    say($("verify-note"), trouble || `All ${plural(v.entries, "entry", "entries")} follow from the one before, and every receipt adds up.`, Boolean(trouble));
   } catch (error) {
     say($("verify-note"), error.message, true);
   }
@@ -434,7 +556,10 @@ async function start() {
   surface();
 
   $("pick").addEventListener("change", () => open($("pick").value.trim().toUpperCase()));
-  $("peek").addEventListener("change", paint);
+  // Links such as "Skip to the khipu" use the hash too, so only a khipu's own number counts.
+  const linked = () => (/^#KH\d+$/.test(location.hash) ? location.hash.slice(1) : null);
+  window.addEventListener("hashchange", () => { const id = linked(); if (id && state.khipu && id !== state.khipu.id) open(id); });
+  $("peek").addEventListener("change", peek);
   $("stage").addEventListener("click", (event) => { const g = event.target.closest("[data-i]"); if (g) select(Number(g.dataset.i), false); });
   $("stage").addEventListener("keydown", (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -450,22 +575,35 @@ async function start() {
     if (!test) say($("rule-note"), "Choose a rule first.", true);
     else freeze(test, state.tests[test].param ? { colour: $("colour").value } : {});
   });
-  $("suggest").addEventListener("click", suggest);
-  $("blind").addEventListener("click", blindTest);
+  $("suggest").addEventListener("click", () => ask("suggest"));
+  $("blind").addEventListener("click", () => ask("blind"));
   $("other").addEventListener("click", () => { const pool = testable(); open(pool[Math.floor(Math.random() * pool.length)].id); });
   $("verify").addEventListener("click", verify);
+  $("older").addEventListener("click", older);
+  $("accept").addEventListener("click", accept);
+  // "Connected" has to stay true on a page left open.
+  const ping = () => { if (!document.hidden) api("/healthz").catch(() => {}); };
+  setInterval(ping, 30000);
+  document.addEventListener("visibilitychange", ping);
 
   try {
-    const [index, tests, ready] = await Promise.all([api("/api/khipus"), api("/api/tests"), api("/readyz")]);
+    const [index, tests] = await Promise.all([api("/api/khipus"), api("/api/tests")]);
     state.tests = tests.tests;
-    state.models = ready.seats.length ? ready.seats : null;
+    state.models = index.seats.length ? index.seats : null;
     state.index = index.khipus;
     $("khipus").replaceChildren(...index.khipus.map((k) => el("option", { value: k.id, label: [k.name, plural(k.cords, "cord"), k.museum].filter(Boolean).join(" · ") })));
     $("source").textContent = `Data: Open Khipu Repository, ${number(index.corpus.khipus)} khipus, ${index.corpus.doi}. ${index.corpus.license}.`;
-    await open(location.hash.slice(1) || "KH0405");
-    await refresh();
+    if (linked() && !(await open(linked()))) {
+      const why = $("cord").textContent;
+      history.replaceState(null, "", location.pathname);
+      await open("KH0405");
+      say($("cord"), why, true);
+    } else if (!state.khipu) await open("KH0405");
+    const { run } = await refresh();
+    await check();
+    if (run) await follow(run);
   } catch (error) {
-    say($("health"), error.message, true);
+    if (!state.down) say($("health"), error.message, true);
   }
 }
 

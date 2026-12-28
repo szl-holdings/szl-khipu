@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0
 (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
 SZL KANCHAY tokens only. Cord colours come from the corpus, set by console.js. */
+[hidden] { display: none !important; }  /* the design system gives buttons a display of their own */
 body { margin: 0; }
 .top, main, footer { max-width: var(--container); margin-inline: auto; padding-inline: clamp(var(--space-4), 4vw, var(--space-10)); }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-2) var(--space-8); padding-block: var(--space-8) var(--space-4); }
 .top p { margin: 0; }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
-footer { padding-block: var(--space-12); }
+footer { padding-block: var(--space-12); overflow-wrap: anywhere; }
 h1 { margin: 0 0 var(--space-1); font-size: var(--text-3xl); line-height: var(--leading-tight); }
 h2 { margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: var(--leading-snug); }
 h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-base); }
@@ -21,7 +22,7 @@ section > *, .card { min-width: 0; }
 .who p, .who h2 { margin-bottom: 0; }
 #record-title { margin-bottom: var(--space-2); }
 .field label { display: block; margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-input[type=search], select { box-sizing: border-box; width: 100%; min-height: var(--target-size-coarse); padding: var(--space-2) var(--space-3); border: var(--border-hairline) solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-base); }
+input[type=search], select { box-sizing: border-box; width: 100%; min-height: var(--target-size-coarse); padding: var(--space-2) var(--space-3); border: var(--border-hairline) solid var(--control-edge); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-base); }
 .bar .field { flex: 0 1 11rem; }
 .switch { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-size-coarse); }
 input[type=checkbox], input[type=radio] { inline-size: 1.15rem; block-size: 1.15rem; margin: 0; flex: none; accent-color: var(--link); }
@@ -32,6 +33,7 @@ input[type=checkbox], input[type=radio] { inline-size: 1.15rem; block-size: 1.15
 .main-cord { stroke: var(--text-sub); stroke-width: 5; stroke-linecap: round; }
 .edge { fill: none; stroke: var(--text-sub); stroke-width: 6.5; stroke-linecap: round; }
 .strand { fill: none; stroke-width: 4.5; stroke-linecap: round; }
+.bare { stroke: var(--surface); stroke-dasharray: 4 7; stroke-linecap: butt; }
 .knot { fill: var(--surface); stroke: var(--text); stroke-width: 1.4; }
 .turn { stroke: var(--text); stroke-width: 1.2; }
 .torn { fill: none; stroke: var(--text); stroke-width: 1.6; }
@@ -57,10 +59,12 @@ fieldset { margin: 0 0 var(--space-3); padding: 0; border: 0; min-width: 0; }
 .scroll .table { width: 100%; }
 #blind-result:not(:empty) { margin-top: var(--space-6); }
 .table td, .table th { padding: var(--space-2) var(--space-4) var(--space-2) 0; text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; border-bottom: var(--border-hairline) solid var(--border); }
+.model { display: block; color: var(--text-sub); font-weight: var(--weight-regular); }
 .table td { font-variant-numeric: tabular-nums lining-nums; }
 
 #verify-note:not(:empty) { margin-bottom: var(--space-4); }
 .record { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.record + .btn { margin-top: var(--space-6); }
 .record li { min-width: 0; border-top: var(--border-hairline) solid var(--border); padding-top: var(--space-3); }
 .record p { margin: 0; font-size: var(--text-sm); }
 .record .drawn { display: block; width: auto; max-width: 100%; height: 9rem; margin-block: var(--space-2); }
