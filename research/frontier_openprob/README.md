@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: Apache-2.0
+(c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173 -->
+
+# Frontier open-problem honesty runs (Salad, LoRA)
+
+Source for the open-problem abstention LoRA runs trained and evaluated on Salad in November 2026 over the Qwen3.5-4B and Qwen3.5-9B bases. These are the exact bytes of run bundle sha256 `1ca390c384025f5573aa3ff71f3e4c56efebf2a004ae2cf34b22cea035490243`; nothing here is a capability claim.
+
+| File | Role | Pinned by a receipt? |
+|---|---|---|
+| `train_frontier.py` | LoRA SFT (q/k/v/o, r=32, alpha=64), selective chunked cross-entropy, leak filter, source filter | shipped in the bundle above |
+| `frontier_entry.py` | container entry: kernel probe, train, eval, upload, `DONE.json` | shipped in the bundle above |
+| `fla_probe.py` | flash-linear-attention kernel probe | shipped in the bundle above |
+| `frontier_eval.py`, `run_eval.py` | base vs adapter generation and scoring | sha256 listed in each run's `eval/*/receipt.json` |
+| `probes.jsonl`, `probes_v2.jsonl`, `probes_v3.jsonl` | held-out test sets v1, v2, v3 | sha256 listed in each run's eval receipt |
+| `scoring.py`, `scoring_v2.py`, `scoring_v3.py` | deterministic keyword rubrics | sha256 listed in each run's eval receipt |
+
+The scripts that built the training mix `SZLHOLDINGS/szl-frontier-openprob-mix-v1` are not in this folder; their exact bytes are UNKNOWN.
+
+## Honest status
+
+- Training and evaluation are MEASURED; promotion is HOLD; receipts are UNSIGNED; energy is NOT_MEASURED.
+- The rubrics are keyword matches and err in both directions. Answers were capped at 200 new tokens and the base models hit that cap on most prompts, so base-vs-adapter differences are confounded by truncation.
+- On v1 and v2 every adapter scored below its own base model.
+- `probes_v3.jsonl` and `scoring_v2.py` each contain one word from the doctrine ban list, inside a test question and a detection pattern; they are test text, not claims, and stay byte-identical so the receipt hashes still match.
+
+## Reproduce
+
+Each run is one Salad container group: the bundle is passed as a base64 environment variable, `frontier_entry.py` runs train then eval, and writes `eval/frontier-v1-<run>/DONE.json` when finished. Salad re-creates instances after exit, so stop the group once `DONE.json` exists.
