@@ -353,12 +353,12 @@ apart earn half, an unreadable cord earns nothing, a different value costs
 
 | Pair | Read | Bits | Best shuffle | Equal nonzero values | One object? | Museum and number | Mentioned before |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| UR1175 ~ UR233 | fwd | 505.7 | 33.7 | 73 | no | Berlin VA42518 / Berlin VA 63038 b | none found |
-| AS038/HP036 ~ UR122 | fwd | 345.0 | 66.6 | 28 | no | Lima MNAAHP3550 / Göteborg 1938.45.0228 | Field Guide: listed as similar |
+| UR1175 ~ UR233 | fwd | 505.7 | 33.7 | 73 | no | Berlin VA42518 / Berlin VA 63038 b | quipus project (C24) |
+| AS038/HP036 ~ UR122 | fwd | 345.0 | 66.6 | 28 | no | Lima MNAAHP3550 / Göteborg 1938.45.0228 | Chirinos 2010, as cited by the quipus project; Field Guide: listed as similar |
 | UR266 ~ UR275 | fwd | 304.2 | 48.9 | 44 | no | Incahuasi project 13829 / Incahuasi project 13836-2014 | none found |
 | UR255 ~ UR267A | fwd | 279.3 | 92.4 | 46 | no | Incahuasi project 9228-13 / Incahuasi project 13092 | OKR notes: match |
 | UR064 ~ UR068 | fwd | 263.8 | 31.9 | 41 | no | Puruchuco #3 Tex 641 Rt 639 / Puruchuco 2 | Urton and Brezine 2005 |
-| UR1175 ~ UR232 | fwd | 255.3 | 28.7 | 50 | no | Berlin VA42518 / Berlin VA63038(B) | none found |
+| UR1175 ~ UR232 | fwd | 255.3 | 28.7 | 50 | no | Berlin VA42518 / Berlin VA63038(B) | quipus project (C24) |
 | AS125 ~ UR247 | fwd | 191.6 | 94.7 | 14 | yes | Berlin VA42670 / Berlin VA 42610 | Field Guide: duplicate |
 | UR1107 ~ UR237 | rev | 185.1 | 39.5 | 23 | yes | Berlin VA24370(B) / Berlin VA 66834 | Field Guide: duplicate |
 | UR053B ~ UR053C | fwd | 134.8 | 44.7 | 25 | no | Lima, BCR ATE 3517 / Lima, BCR ATE 3517 | none found |
@@ -366,9 +366,9 @@ apart earn half, an unreadable cord earns nothing, a different value costs
 | UR066 ~ UR067 | fwd | 123.7 | 28.0 | 16 | no | Puruchuco 4a / museum not recorded, s/n | Urton and Brezine 2005; OKR notes |
 | UR063 ~ UR073 | fwd | 108.8 | 39.7 | 25 | no | Puruchuco s/n / Puruchuco Tex 0637 Rt 0635/28 | Urton and Brezine 2005 |
 | UR009 ~ UR021 | rev | 93.2 | 33.4 | 20 | no | Leymebamba CMA 850/LC1-479 / Leymebamba INC-498 | none found |
-| UR1118 ~ UR218 | fwd | 90.7 | 37.4 | 8 | no | Berlin VA42601 / Berlin VA 42559 | none found |
+| UR1118 ~ UR218 | fwd | 90.7 | 37.4 | 8 | no | Berlin VA42601 / Berlin VA 42559 | quipus project (C24) |
 | UR1114 ~ UR1123 | fwd | 86.8 | 30.2 | 10 | no | Berlin VA16148 / Berlin VA47085 | none found |
-| UR137 ~ QU02 | fwd | 53.3 | 22.1 | 8 | no | Lowe, Miami 57.172.002 / Dallas B388/T41299.24 | none found |
+| UR137 ~ QU02 | fwd | 53.3 | 22.1 | 8 | no | Lowe, Miami 57.172.002 / Dallas B388/T41299.24 | quipus project (C24) |
 | UR055 ~ UR277 | fwd | 49.6 | 41.7 | 9 | no | Museo Oro 4117-789-1014 203/INC-88 / Incahuasi project 13834-2014 | none found |
 | AS026B ~ AS066 | fwd | 45.1 | 34.9 | 10 | no | Penn Museum SA4030 / Núñez del Prado, Cuzco 2a | none found |
 | JC009 ~ JC013 | fwd | 41.7 | 23.1 | 9 | no | Incahuasi project PAI-007-2016 / Incahuasi project PAI-008-2016 | none found |
@@ -378,6 +378,13 @@ cords differ by 3 cm or less at the median. "Mentioned before" lists what the
 OKR notes, the Khipu Field Guide (pages read on 2026-11-24) and the
 matching-khipu literature say. "None found" is not a claim that nobody has
 noticed.
+
+Credit added on 2026-12-28. The quipus project (dariodemh,
+https://github.com/dariodemh/quipus, finding C24 in `findings_table.csv`)
+reports five of these pairs from its own search, and credits AS038 ~ UR122 to
+Chirinos 2010. Contreras (arXiv 2612.08613) also reports the two UR1175 pairs,
+as one Berlin khipu whose parts match KH0470 and KH0469.
+Which of these came first was not established here, so none is claimed as new.
 
 What the pairs show:
 

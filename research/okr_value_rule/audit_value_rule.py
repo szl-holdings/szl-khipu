@@ -17,8 +17,14 @@ leaves intact. Label mode reads prompt/completion rows that list one cord's
 knots ("knots in order (type+place) = S100, S10, L2.02") and reports which rule
 each completion agrees with. Prediction mode rescores model outputs against both.
 
+Knot tokens are written as the old sets wrote them: a type and a value ("S100"),
+and for long knots the recorded turns as a decimal between them. "L3.0300" is a
+long knot of 3.0 turns worth 300, and "LNone3" is one worth 3 whose turns were
+not recorded.
+
 Fail closed: an unparseable row or an unknown knot value is counted as such and
-never scored as a pass; a misaligned prediction file is refused. Digests are
+never scored as a pass; a file with no knot question, or with one this tool
+cannot read, is refused, and so is a misaligned prediction file. Digests are
 integrity checks, not signatures. Exploratory; not decipherment.
 """
 
@@ -39,7 +45,10 @@ RULES = {
                         "other knots contribute knot_value_type",
 }
 KNOT_LIST_RE = re.compile(r"knots in order \(type\+place\) = (?P<knots>.+?)\. Using the decimal")
-TOKEN_RE = re.compile(r"^(?P<type>[A-Za-z?']{1,3}?)(?P<value>\d+)(?:\.(?P<turns>\d+))?$")
+TOKEN_RE = re.compile(r"(?P<type>S|L|LL|BL|SP|E|EE|TF|\?|'')(?P<value>[0-9]{1,7})")
+LONG_TOKEN_RE = re.compile(r"(?P<type>L|LL|BL|SP)(?P<turns>None|[0-9]{1,3}\.[0-9])(?P<value>[0-9]{1,7})")
+WHOLE_RE = re.compile(r"[0-9]{1,9}")
+KNOT_QUESTION = "knots in order"
 SEALED_DEFAULT = Path(__file__).resolve().parent / "value_rule_audit_v1.json"
 
 
@@ -48,15 +57,22 @@ class AuditHold(ValueError):
 
 
 def parse_knots(text):
-    """Parse 'S100, S10, L2.02' into [(type, value, turns_or_None), ...]."""
+    """Parse 'S100, S10, L2.02' into [(type, value, turns_or_None), ...]. A value of 0 means unknown."""
     knots = []
     for raw in str(text).split(","):
         tok = raw.strip()
-        m = TOKEN_RE.match(tok)
+        long_knot = LONG_TOKEN_RE.fullmatch(tok)
+        m = long_knot or TOKEN_RE.fullmatch(tok)
         if not m:
             raise AuditHold(f"unparseable knot token: {tok!r}")
-        turns = m.group("turns")
-        knots.append((m.group("type").upper(), int(m.group("value")), int(turns) if turns is not None else None))
+        value, turns = int(m["value"]), None
+        if long_knot and m["turns"] != "None":
+            if not m["turns"].endswith(".0"):
+                raise AuditHold(f"a knot cannot have part of a turn: {tok!r}")
+            turns = int(m["turns"][:-2])
+            # The old builder wrote unread long knots as 0.0 turns worth 1. The corpus has no value for them.
+            value = value if turns else 0
+        knots.append((m["type"], value, turns))
     if not knots:
         raise AuditHold("empty knot list")
     return knots
@@ -79,20 +95,23 @@ def cord_value(knots, rule):
 
 def classify_label(row):
     """Return (status, detail) for one prompt/completion row."""
-    prompt = row.get("prompt") if isinstance(row, dict) else None
-    if not isinstance(prompt, str):
-        return "unparsed", {"why": "row has no string prompt"}
-    m = KNOT_LIST_RE.search(prompt)
+    if not isinstance(row, dict):
+        raise AuditHold("every row must be a JSON object")
+    prompt = row.get("prompt")
+    asks = isinstance(prompt, str) and KNOT_QUESTION in prompt
+    m = KNOT_LIST_RE.search(prompt) if asks else None
     if not m:
+        if asks or row.get("tier") == "okr-cipher-qa":
+            return "unparsed", {"why": "a knot question in wording this tool does not know"}
         return "not_applicable", {}
     try:
         knots = parse_knots(m.group("knots"))
     except AuditHold as exc:
         return "unparsed", {"why": str(exc)}
-    try:
-        gold = int(str(row.get("completion", "")).strip())
-    except ValueError:
-        return "unparsed", {"why": "completion is not an integer"}
+    answer = str(row.get("completion", "")).strip()
+    if not WHOLE_RE.fullmatch(answer):
+        return "unparsed", {"why": "completion is not a whole number"}
+    gold = int(answer)
     canon = cord_value(knots, "canonical")
     mult = cord_value(knots, "turns_multiplied")
     detail = {"khipu": row.get("khipu"), "gold": gold, "canonical": canon, "turns_multiplied": mult}
@@ -117,6 +136,14 @@ def audit_labels(rows):
     return dict(sorted(counts.items())), details
 
 
+def require_coverage(counts):
+    """Refuse a file this tool cannot fully read, so 'nothing checked' never looks like 'nothing wrong'."""
+    if counts.get("unparsed"):
+        raise AuditHold(f"{counts['unparsed']} knot questions could not be read")
+    if not sum(n for status, n in counts.items() if status != "not_applicable"):
+        raise AuditHold("no row asks for a cord total, so nothing was checked")
+
+
 def rescore_predictions(label_details, preds):
     """Rescore predictions aligned 1:1, in order, with the scored (arithmetic) label rows."""
     scored = [d for d in label_details if d["status"] != "unparsed"]
@@ -125,7 +152,7 @@ def rescore_predictions(label_details, preds):
     hits = Counter()
     known = 0
     for i, (d, p) in enumerate(zip(scored, preds)):
-        if p.get("khipu") != d.get("khipu") or p.get("gold") != d.get("gold"):
+        if not isinstance(p, dict) or p.get("khipu") != d.get("khipu") or p.get("gold") != d.get("gold"):
             raise AuditHold(f"prediction row {i} does not align with its label row")
         pred = p.get("pred")
         hits["published_gold"] += int(pred == d["gold"])
@@ -221,7 +248,10 @@ def main(argv=None):
     ap.add_argument("--check", nargs="?", const=str(SEALED_DEFAULT), help="recompute and compare with a sealed result")
     a = ap.parse_args(argv)
     if a.check:
-        sealed = json.loads(Path(a.check).read_text(encoding="utf-8"))
+        try:
+            sealed = json.loads(Path(a.check).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise AuditHold(f"cannot read the sealed result {a.check}: {type(exc).__name__}") from None
         fresh = corpus_audit()
         if fresh != sealed:
             print("MISMATCH: recomputed corpus audit differs from the sealed result", file=sys.stderr)
@@ -232,9 +262,10 @@ def main(argv=None):
     if a.corpus or a.seal:
         out["corpus"] = corpus_audit()
         if a.seal:
-            Path(a.seal).write_text(json.dumps(out["corpus"], indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            Path(a.seal).write_bytes((json.dumps(out["corpus"], indent=1, sort_keys=True) + "\n").encode())
     if a.labels:
         counts, details = audit_labels(_read_jsonl(a.labels))
+        require_coverage(counts)
         out["labels"] = {"file_sha256": _sha256(a.labels), "status_counts": counts}
         if a.preds:
             out["predictions"] = dict(rescore_predictions(details, _read_jsonl(a.preds)), file_sha256=_sha256(a.preds))

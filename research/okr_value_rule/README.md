@@ -40,14 +40,20 @@ model in `research/okr_corpus`), so they are weak evidence either way.
 
 ## Why this exists
 
-The SZL OKR-structure training and evaluation sets on the Hub
+The older SZL OKR-structure training and evaluation sets on the Hub
 (`SZLHOLDINGS/khipu-structure-sft-v2`, `SZLHOLDINGS/khipu-structure-eval-v1`,
-both private) label their "cord total value" questions with the
-`turns_multiplied` rule. Those labels cannot be compared with OKR readings or
-with `research/okr_corpus`, and an exact-match score against them measures
-agreement with that rule, not with the canonical reading. Label mode shows which
-rule each label follows; prediction mode rescores model outputs against both.
-Results from the private files are not committed here.
+both public when checked without a login on 2026-12-28) label their "cord total
+value" questions with the `turns_multiplied` rule. Those labels cannot be
+compared with OKR readings or with `research/okr_corpus`, and an exact-match
+score against them measures agreement with that rule, not with the canonical
+reading. Label mode shows which rule each label follows; prediction mode rescores
+model outputs against both.
+
+Counts for both files are in `old_sets_label_audit_v1.json`, with each file's
+sha256 and Hub revision (MEASURED 2026-12-28). Wherever the two rules disagree,
+the label follows `turns_multiplied` and never the canonical reading: 160 of 160
+labels in the evaluation set and 821 of 821 in the training set. The files in
+`SZLHOLDINGS/khipu-structure-sft-v3` replace both sets.
 
 ```bash
 python -I research/okr_value_rule/audit_value_rule.py --check
@@ -55,7 +61,9 @@ python -I research/okr_value_rule/audit_value_rule.py --labels eval.jsonl --pred
 ```
 
 `--preds` rows (`khipu`, `gold`, `pred`) must align one-to-one, in order, with
-the arithmetic rows of `--labels`; a misaligned file is refused (exit 2).
+the arithmetic rows of `--labels`; a misaligned file is refused (exit 2). A
+`--labels` file with no knot question, or with one in wording the tool does not
+know, is refused too, so an unread file is never reported as a clean one.
 
 ## Limits
 

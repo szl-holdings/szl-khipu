@@ -1,0 +1,34 @@
+{
+ "label": "MEASURED 2026-12-28 with audit_value_rule.py --labels on the public files; counts only, no rows copied; unsigned digests",
+ "schema": "szl.okr_old_sets_label_audit/v1",
+ "sets": {
+  "khipu-structure-eval-v1": {
+   "file": "khipu_structure_eval_v1.jsonl",
+   "file_sha256": "fb05fb061538de0e9111e9eac5be523c7f7c476f0fca285ea25807b2dc2d26ac",
+   "repo": "SZLHOLDINGS/khipu-structure-eval-v1",
+   "revision": "986fdc9ed34ea70cfb80e2251ab31e77d19815a6",
+   "rows": 343,
+   "status_counts": {
+    "gold_turns_multiplied": 160,
+    "not_applicable": 61,
+    "rules_agree_gold_ok": 120,
+    "unknown_value": 2
+   }
+  },
+  "khipu-structure-sft-v2": {
+   "file": "khipu_structure_sft_v2.jsonl",
+   "file_sha256": "0e4a09da905e708b63e661cf83b09df30e9352d143f725a5b24f4a22f107c616",
+   "repo": "SZLHOLDINGS/khipu-structure-sft-v2",
+   "revision": "efe51478e8392cc7c7a7bd4619ea7dc703a563b7",
+   "rows": 3203,
+   "status_counts": {
+    "gold_turns_multiplied": 821,
+    "not_applicable": 1630,
+    "rules_agree_gold_ok": 743,
+    "rules_agree_gold_other": 1,
+    "unknown_value": 8
+   }
+  }
+ },
+ "tool_sha256": "c840226f739970101b1fecf5db9741d83a8260b6947594005d7f8412e41c05ec"
+}
