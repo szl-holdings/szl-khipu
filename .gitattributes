@@ -13,3 +13,6 @@ research/okr_corpus/LICENSE-OKR.txt -text
 /szl_khipu/yarqa.py -text
 /benchmarks/yarqa_cpu.py -text
 /research/okr_structure_sft/build_structure_sft.py -text
+
+# Preserve the provider card's exact line endings and Markdown hard breaks.
+/hf/szl-khipu/README.md -text -whitespace
