@@ -52,6 +52,23 @@ class StressTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "kernel decision changed"):
                 stress.score(w, rows)
 
+    @staticmethod
+    def recount(weights, x):
+        # Reconstruct the precedence independently of decide, rule_check and
+        # score. This cross-checks the four published label indices as well.
+        deny = ((x[:, 8] > .5) | (x[:, 4] <= .5) | (x[:, 3] <= .5) |
+                (x[:, 9] <= .5) | (x[:, 1] > .5) | (x[:, 0] < .5))
+        escalate = (x[:, 2] <= .5) | (x[:, 5] <= .5)
+        warn = (x[:, 7] <= .5) | (x[:, 13] < .9)
+        truth = np.select([deny, escalate, warn], [2, 3, 1], default=0)
+        # Count from raw network outputs in a single batch, without using
+        # the per-case decision wrapper or its agreement flag.
+        probabilities = agent.forward_batch(weights, x)["p"]
+        if not np.isfinite(probabilities).all():
+            raise ValueError("invalid probabilities in independent recount")
+        prediction = np.argmax(probabilities, axis=1)
+        return np.bincount(4 * truth + prediction, minlength=16).reshape(4, 4)
+
     def test_real_fit_and_checkpoint_round_trip(self):
         with tempfile.TemporaryDirectory() as base:
             out = Path(base) / "fresh experiment"
@@ -66,18 +83,24 @@ class StressTests(unittest.TestCase):
             self.assertFalse(report["promotion_authorized"])
             self.assertTrue(report["synthetic_only"])
             self.assertEqual(set(report["results"]), {"reference", "candidate"})
-            for model in report["results"].values():
+            checkpoints = {"candidate": weights,
+                           "reference": agent.load_npz(str(ROOT / "artifacts/receipt_agent.npz"))}
+            suites = {"generator": agent.synth_features(2048, 201)[0],
+                      "mixed": stress.mixed(202, 4096), "boundary": stress.boundary()}
+            for name, model in report["results"].items():
                 for suite, n in (("generator", 2048), ("mixed", 4096), ("boundary", 6400)):
                     s = model[suite]
                     m = np.array(s["matrix"])
                     self.assertEqual(m.shape, (4, 4))
+                    independent = self.recount(checkpoints[name], suites[suite])
+                    np.testing.assert_array_equal(m, independent)
+                    if suite == "boundary":
+                        np.testing.assert_array_equal(m.sum(axis=1), [9, 21, 6280, 90])
                     self.assertTrue((m.sum(axis=1) > 0).all())
                     self.assertEqual(m.sum(), n)
                     self.assertEqual(s["kernel_preserved"], n)
                     self.assertEqual(s["correct"], m.trace())
                     self.assertEqual(s["false_allow"], m[1:, 0].sum())
-            self.assertEqual(stress.score(weights, stress.boundary()),
-                             report["results"]["candidate"]["boundary"])
             # Record the comparison with the exact CI revision for reproducibility.
             print("NANO_STRESS_REPORT=" + raw.strip(), flush=True)
             self.assertNotEqual(subprocess.run(cmd, cwd=base, capture_output=True,

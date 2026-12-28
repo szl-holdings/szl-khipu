@@ -23,10 +23,11 @@ def _validated_features(features: np.ndarray) -> np.ndarray | None:
     """Validate actual values; a caller-supplied finite flag is not evidence."""
     try:
         raw = np.asarray(features)
-        if raw.size != FEATURE_DIM or np.iscomplexobj(raw):
+        if np.ma.isMaskedArray(features) or raw.shape != (FEATURE_DIM,) or raw.dtype.kind not in "fiu":
             return None
-        z = np.array(raw, dtype=np.float64, copy=True).ravel()
-    except (TypeError, ValueError, OverflowError):
+        with np.errstate(over="raise", invalid="raise"):
+            z = np.array(raw, dtype=np.float64, copy=True)
+    except (TypeError, ValueError, OverflowError, FloatingPointError):
         return None
     if not np.isfinite(z).all():
         return None
@@ -153,15 +154,44 @@ def forward_batch(w: dict[str, np.ndarray], X: np.ndarray) -> dict[str, np.ndarr
     return {"h1": h1, "a1": a1, "h2": h2, "a2": a2, "logits": logits, "p": p}
 
 
+_SHAPES = {
+    "W1": (HIDDEN[0], FEATURE_DIM), "b1": (HIDDEN[0],),
+    "W2": (HIDDEN[1], HIDDEN[0]), "b2": (HIDDEN[1],),
+    "W3": (N_CLASSES, HIDDEN[1]), "b3": (N_CLASSES,),
+}
+
+
+def _check_weights(w: dict[str, np.ndarray]) -> None:
+    if not isinstance(w, dict) or set(w) != set(_SHAPES):
+        raise ValueError("invalid ReceiptAgent weight keys")
+    for key, shape in _SHAPES.items():
+        tensor = w[key]
+        if (not isinstance(tensor, np.ndarray) or np.ma.isMaskedArray(tensor)
+                or tensor.shape != shape or tensor.dtype.kind not in "fiu"
+                or not np.isfinite(tensor).all()):
+            raise ValueError(f"invalid ReceiptAgent tensor {key}")
+
+
 def predict(w: dict[str, np.ndarray], X: np.ndarray) -> np.ndarray:
-    X = np.asarray(X, dtype=np.float64)
-    if X.ndim == 1:
-        X = X[None, :]
-        squeeze = True
-    else:
-        squeeze = False
-    pred = np.argmax(forward_batch(w, X)["p"], axis=1)
-    return pred[0] if squeeze else pred
+    """Predict only from complete, finite tensors and a vector or batch."""
+    _check_weights(w)
+    raw = np.asarray(X)
+    if (np.ma.isMaskedArray(X) or raw.dtype.kind not in "fiu"
+            or raw.ndim not in (1, 2) or raw.shape[-1] != FEATURE_DIM):
+        raise ValueError("expected a real ReceiptAgent vector or batch")
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
+            batch = np.atleast_2d(raw.astype(np.float64, copy=False))
+            if not np.isfinite(batch).all():
+                raise ValueError("non-finite ReceiptAgent input")
+            outputs = forward_batch(w, batch)
+            # BLAS may return non-finite values without raising a NumPy error.
+            if not all(np.isfinite(value).all() for value in outputs.values()):
+                raise ValueError("non-finite ReceiptAgent output")
+            pred = np.argmax(outputs["p"], axis=1)
+    except FloatingPointError as exc:
+        raise ValueError("non-finite ReceiptAgent arithmetic") from exc
+    return pred[0] if raw.ndim == 1 else pred
 
 
 def _step(
@@ -285,14 +315,23 @@ def decide(features: np.ndarray, weights: dict[str, np.ndarray] | None = None) -
             "reason": "invalid or non-finite features; surrogate not evaluated",
         }
     kernel = int(rule_check(features))
-    model = int(predict(weights, features)) if weights is not None else kernel
-    return {
+    result: dict[str, Any] = {
         "kernel": LABELS[kernel],
-        "surrogate": LABELS[model],
-        "agree": kernel == model,
+        "surrogate": None,
+        "agree": None,
         "advisory": True,
         "decision": LABELS[kernel],
     }
+    if weights is None:
+        result["reason"] = "no weights; surrogate not evaluated"
+        return result
+    try:
+        model = int(predict(weights, features))
+    except ValueError:
+        result["reason"] = "surrogate unavailable; invalid weights or arithmetic"
+        return result
+    result.update(surrogate=LABELS[model], agree=kernel == model)
+    return result
 
 
 def save_npz(path: str, weights: dict[str, np.ndarray]) -> None:
@@ -300,5 +339,13 @@ def save_npz(path: str, weights: dict[str, np.ndarray]) -> None:
 
 
 def load_npz(path: str) -> dict[str, np.ndarray]:
-    data = np.load(path)
-    return {k: np.asarray(data[k], dtype=np.float64) for k in data.files}
+    with np.load(path, allow_pickle=False) as data:
+        if len(data.files) != len(_SHAPES) or set(data.files) != set(_SHAPES):
+            raise ValueError("invalid ReceiptAgent archive keys")
+        raw = {k: data[k] for k in data.files}
+    _check_weights(raw)
+    with np.errstate(over="raise", invalid="raise"):
+        try:
+            return {k: np.asarray(v, dtype=np.float64) for k, v in raw.items()}
+        except FloatingPointError as exc:
+            raise ValueError("invalid ReceiptAgent weight conversion") from exc

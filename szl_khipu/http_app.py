@@ -424,13 +424,15 @@ def api_infer(body: dict[str, Any]) -> dict[str, Any]:
         z[9] = 0.0 if _flag(body, "no_allow", "noAllow") else 1.0
         z[13] = 0.95
         d = receipt_agent.decide(z, w)
+        if d["agree"] is None:
+            raise RequestRejected(503, "ReceiptAgent prediction unavailable")
         CHAIN.emit("infer", "receipt_agent", {"kernel": d.get("kernel")})
         return _stamp(
             {
                 "kind": kind,
                 "kernel": d["kernel"],
                 "surrogate": d["surrogate"],
-                "agree": bool(d["agree"]),
+                "agree": d["agree"],
                 "decision": d["decision"],
                 "weights": source,
                 "what_not": "Kernel rule_check wins. Not 1.5B.",
