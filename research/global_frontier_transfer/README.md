@@ -162,10 +162,97 @@ Limits of the three sketches:
 - `dispatch` is a simulation over supplied affinities. No SaladCloud node was
   contacted and no scheduling improvement is claimed for real workloads.
 
+## Refresh: 2026-12-28
+
+What changed in these groups, or was missed, since the November study. Every
+mechanism below is another group's work, cited as prior art. Every sketch is
+MODELED. No benchmark figure from any source is repeated here, and none is an
+SZL result.
+
+### How the sources were read (2026-12-28)
+
+- arxiv.org, research.nvidia.com, blogs.nvidia.com, the IETF datatracker and
+  fin.ai did not resolve from the research session. Papers were read through
+  their Hugging Face paper pages; GitHub was read through its web pages.
+- Every page was read through a summarising fetch, so the rules below are
+  paraphrases. Check each against the primary source before pinning a golden
+  vector or promoting a sketch.
+- GitHub release pages show day and month only; 2026 is inferred.
+- READ means the primary page was opened. UNVERIFIED means a search snippet
+  or secondary source only.
+
+### Items
+
+| Group | Country | Item | Date | Status |
+|-------|---------|------|------|--------|
+| Single author, affiliation not stated | Not stated | Janus: evidence-before-effect sagas and offline-verifiable provenance for agentic LLMs (arXiv 2609.38266) | 2026-10-01 | READ |
+| NVIDIA NeMo | US | Switchyard routing docs: stage router, escalation router, advisor gate | 2026-11-12 | READ |
+| NVIDIA | US | Nemotron 3.5 Lightning model card | 2026-08-11 | READ (card only) |
+| NVIDIA | US | Nemotron 3.5 technical report and Switchyard launch post | Not confirmed | UNVERIFIED |
+| DeepSeek | China | DeepSeek-V4.1-Flash-1214 weights | about 2026-12-14 | READ |
+| DeepSeek | China | KV cache compression paper (arXiv 2609.19969) | 2026-09-17 | READ (abstract page) |
+| Moonshot AI | China | Kimi K3.1 Pro model card | about 2026-12-16 | READ (card); launch dates UNVERIFIED |
+| Alibaba Qwen | China | Qwen4-35B-A3B repositories | about 2026-12-07 | Repository existence READ; details UNVERIFIED |
+| Zhipu / Z.ai | China | GLM-5.4 and GLM-5.5 status | Nov to Dec 2026 | UNVERIFIED |
+| ByteDance Seed | China | verl v0.9.0, v0.9.1, v0.10.0 release notes | 14 Aug, 20 Sep, 03 Dec | READ |
+| TerminusDB / DFRNT | Ireland | TerminusDB v12.0.9 and v12.1.0-rc3 to rc9 release notes | 28 Oct to 15 Dec | READ (release notes) |
+| Authors not on page | Not stated | Nine Judges, Two Effective Votes (arXiv 2605.29800) | 2026-05-28 | READ |
+| Yonsei and KAIST | South Korea | Multi-LLM Adaptive Conformal Inference (arXiv 2602.01285) | 2026-02-01 | READ |
+| LG AI Research | South Korea | K-EXAONE 2.0 technical report (arXiv 2608.04505) | about 2026-08-05 | READ (first part of page) |
+| LG AI Research | South Korea | K-EXAONE 2.5 API availability | about 2026-11-09 | UNVERIFIED |
+| ML.ENERGY | US | Where Do the Joules Go? (arXiv 2601.22076) | 2026-01 | READ |
+| Intercom (Dublin R&D) | Ireland / US | Fin escalation router | 2025 to 2026 | UNVERIFIED |
+
+Nothing new was found from the ADAPT Centre, Insight Centre, Upstage, NAVER,
+Kakao, SK Telecom, Samsung, Tsinghua, Shanghai AI Lab, MiniMax or StepFun in
+the window. The searches were not exhaustive, so absence is not confirmed.
+New Irish and Korean output in the window was thin: the one Irish item is
+TerminusDB, and the Korean items are earlier work the November study missed.
+
+### Candidate adaptations (continued)
+
+"Test in this PR" means a sketch in `refresh.py` and an offline test in
+`tests/test_global_frontier_refresh.py`.
+
+| # | Idea | Prior art | Promotion test | State |
+|---|------|-----------|----------------|-------|
+| 11 | Hold an effect until its proposal and an allow verdict for the same proposal digest are in the log | Janus outbox and proposal pinning | No release without a prior allow for the same digest; an approval for one payload never releases another; at most one release; a kill at any log index resumes to the same final digest | Test in this PR |
+| 12 | Recompute a recorded admit verdict offline from its recorded inputs, under the rule version it was admitted with | Janus offline re-derivation | Honest records re-derive; any changed score, weight or verdict is reported as a mismatch; `(0.95, 0.95, 0.95, 0.40)` stays not admitted; another rule version is never re-judged | Test in this PR |
+| 13 | Report the effective number of independent votes beside any council agreement count | Nine Judges (pairwise phi, Kish effective sample size) | Identical judges give 1; mutually uncorrelated judges give k; one hand-computed case; a constant judge is UNAVAILABLE, never a number | Test in this PR |
+| 14 | Escalate to a stronger model only after repeated, fresh, same-category judge votes | Switchyard escalation router | Pinned vote sequence gives a pinned tier sequence; a judge error never changes tier; stale evidence resets; no latch without a session | Test in this PR |
+| 15 | One signature per log segment over a Merkle root, with inclusion proofs served on read paths | Janus segments, RFC 6962 layout | Every leaf proof verifies; any flipped byte fails; a proof for index i fails at index j | ROADMAP |
+| 16 | Signed-score routing with an explicit ambiguous band and a recorded decision source | Switchyard stage router | Threshold 0 decides every non-zero score; threshold 1 makes every ordinary score ambiguous; an override always wins | ROADMAP |
+| 17 | Group-conditional conformal retention of multi-model claim scores | MACI | Seeded exchangeable data: per-group coverage within a pinned tolerance; an empty calibration group retains nothing | ROADMAP |
+| 18 | Rebase or merge never resolves divergence implicitly | TerminusDB v12.1 rc4 and rc6 | No explicit resolution yields a conflict with nothing applied; delete-versus-edit is a conflict | ROADMAP |
+| 19 | Energy per token over a steady-state window | Where Do the Joules Go? | Trapezoid integration matches a hand value; no steady state is UNAVAILABLE, never 0.0 J | ROADMAP |
+
+Limits of the four sketches:
+
+- The outbox log is an in-memory tuple. It is not the Khipu receipt format,
+  carries no DSSE envelope and no signature, and nothing is fsynced, so
+  "durable" is assumed and not shown.
+- `rederive` restates the public admit rule (weighted geometric mean, admit
+  at 0.80 with every score above zero). It is not wired to any `/verify`
+  record and proves nothing about existing receipts.
+- `effective_votes` needs a labelled reference set to build error vectors.
+  None exists for any SZL council, so no value has been computed for one. The
+  equal-correlation formula is the paraphrased one; the eigenvalue cross-check
+  the paper describes is not implemented.
+- `step` follows the documented escalation rule as paraphrased. The vote only
+  selects which model answers; it is never an admit. Switchyard's advisor gate
+  defaults to failing open, which suits routing and must not be copied into a
+  governance path.
+
+Not verified: the Nemotron 3.5 technical report, the Switchyard launch post,
+the bodies of the arXiv papers behind the paper pages, Kimi K3.1 Pro launch
+dates and licence text, Qwen4-35B-A3B details, GLM-5.4/5.5 status, K-EXAONE
+2.5, TerminusDB merge-provenance field names, and the finite-sample quantile
+MACI uses.
+
 ## Run
 
 ```bash
-python -m pytest tests/test_global_frontier_transfer.py -q
+python -m pytest tests/test_global_frontier_transfer.py tests/test_global_frontier_refresh.py -q
 ```
 
 ## Sources
@@ -189,3 +276,15 @@ python -m pytest tests/test_global_frontier_transfer.py -q
 - <https://github.com/UpstageAI/dataverse>
 - <https://github.com/UpstageAI/evalverse>
 - <https://huggingface.co/datasets/upstage/dp-bench>
+- <https://huggingface.co/papers/2609.38266> (Janus)
+- <https://github.com/NVIDIA-NeMo/Switchyard>
+- <https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4>
+- <https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214>
+- <https://huggingface.co/papers/2609.19969>
+- <https://huggingface.co/moonshotai/Kimi-K3.1-Pro>
+- <https://github.com/volcengine/verl/releases>
+- <https://github.com/terminusdb/terminusdb/releases>
+- <https://huggingface.co/papers/2605.29800> (Nine Judges)
+- <https://huggingface.co/papers/2602.01285> (MACI)
+- <https://huggingface.co/papers/2608.04505> (K-EXAONE 2.0)
+- <https://huggingface.co/papers/2601.22076> (inference energy)
