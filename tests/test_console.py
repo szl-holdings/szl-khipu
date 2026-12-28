@@ -401,6 +401,17 @@ class Start(unittest.TestCase):
             self.assertEqual(said.getvalue().count("\n"), 1)
             self.assertIn(why, said.getvalue())
 
+    def test_a_folder_is_free_again_once_its_console_has_ended(self):
+        parser = argparse.ArgumentParser()
+        server.add_arguments(parser)
+        folder = Path(tempfile.mkdtemp())
+        with ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as taken:
+            for port, code in ((taken.server_address[1], 1), (0, 0)):  # it could not start; it ran until someone pressed Ctrl+C
+                ended = unittest.mock.patch.object(server.Server, "serve_forever", side_effect=KeyboardInterrupt)
+                with self.subTest(code), ended, contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(server.serve(parser.parse_args(["--data", str(folder), "--port", str(port)])), code)
+                    ledger.claim(folder).close()
+
 
 class BlindTest(unittest.TestCase):
     def test_the_task_gives_away_no_name_and_no_hidden_number(self):

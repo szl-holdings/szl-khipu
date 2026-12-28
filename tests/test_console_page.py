@@ -8,6 +8,7 @@ runners have Chrome, and there a missing one is a failure. Elsewhere set CHROME_
 
 import contextlib
 import decimal
+import io
 import json
 import os
 import re
@@ -478,7 +479,7 @@ class Page(unittest.TestCase):
         tab.open(self.base + "#KH9999")
         self.assertEqual((tab.text("#cord"), tab.text("#khipu-title")), ("No khipu called 'KH9999' in the corpus.", "KH0405 (UR166)"))
         self.freeze(bench.TESTS["top_sum"]["title"])
-        with unittest.mock.patch.object(bench, "run", side_effect=RuntimeError("broken")), contextlib.redirect_stderr(open(os.devnull, "w")):
+        with unittest.mock.patch.object(bench, "run", side_effect=RuntimeError("broken")), contextlib.redirect_stderr(io.StringIO()):
             tab.click("#frozen button")
             self.assertEqual(tab.until("#rule-note", "error"), "Internal error.")
         with unittest.mock.patch.object(self.app, "show", side_effect=ledger.LedgerHold("the disk is full")):

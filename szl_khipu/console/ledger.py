@@ -131,13 +131,12 @@ def _stamp(stat) -> tuple[int, ...]:
 
 
 def claim(folder: Path):
-    """Keep the folder for this process. The system lets go when the process ends, however it ends."""
-    if fcntl is None:
-        return None
+    """Keep the folder until the handle is closed. The system closes it when the process ends, however it ends."""
     folder.mkdir(parents=True, exist_ok=True)
     handle = open(folder / "ledger.lock", "a")  # noqa: SIM115 - held open on purpose
     try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if fcntl:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
         raise LedgerHold(f"another console is already using {folder}") from None

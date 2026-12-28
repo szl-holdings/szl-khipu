@@ -9,6 +9,7 @@ ledger as a frozen test with no result, and the page counts it.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ipaddress
 import json
 import re
@@ -636,20 +637,17 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 
 
 def serve(args: argparse.Namespace) -> int:
-    try:
-        seats = () if args.no_models else load_seats(args.seats) if args.seats else DEFAULT_SEATS
-        held = claim(Path(args.data))  # noqa: F841 - two servers writing one record would break it
-        app = Console(Path(args.data), seats, daily_calls=args.daily_calls)
-        server = Server((args.host, args.port), app, names=args.name, tailnet=Tailnet(args.allow_login) if args.allow_login else None)
-    except (LedgerHold, OSError, TypeError, ValueError) as exc:  # a broken record, a bad setting, a busy port, missing data
-        print(f"the console did not start: {exc}", file=sys.stderr)
-        return 1
-    print(json.dumps({"console": f"http://{args.host}:{server.server_address[1]}/", "entries": app.ledger.verify()["entries"],
-                      "seats": [s.model for s in seats]}), flush=True)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    with contextlib.ExitStack() as running:  # closes what was opened, whichever way this ends
+        try:
+            seats = () if args.no_models else load_seats(args.seats) if args.seats else DEFAULT_SEATS
+            running.enter_context(claim(Path(args.data)))  # two servers writing one record would break it
+            app = Console(Path(args.data), seats, daily_calls=args.daily_calls)
+            server = running.enter_context(Server((args.host, args.port), app, names=args.name, tailnet=Tailnet(args.allow_login) if args.allow_login else None))
+        except (LedgerHold, OSError, TypeError, ValueError) as exc:  # a broken record, a bad setting, a busy port, missing data
+            print(f"the console did not start: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({"console": f"http://{args.host}:{server.server_address[1]}/", "entries": app.ledger.verify()["entries"],
+                          "seats": [s.model for s in seats]}), flush=True)
+        with contextlib.suppress(KeyboardInterrupt):
+            server.serve_forever()
     return 0
