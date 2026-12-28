@@ -271,3 +271,41 @@ and the formula is a product. Every other case is refused (`FORMULA_CASE_NOT_IMP
 
 The fat-node and free-module engines also meet. `y^a − x^b ≡ y^a` modulo `𝔪^b`, so through
 colength `b` the `R^N` counts over `F_q[[T^a, T^b]]` equal those of the fat line `y^a = 0`.
+
+## Addendum (v5, 2026-12-28): where R^N leaves the fat line
+
+Let `F = F_q[[x,y]]`, `m = (x, y)`, coprime `2 <= a < b`, and `R = F/(y^a - x^b)`, with
+`x = T^a` and `y = T^b`. A colength-`n` submodule of `R^N` is an `F`-submodule `L` of `F^N`
+with `(y^a - x^b) F^N ⊆ L` and `dim F^N/L = n`. For the fat line, the condition is
+`y^a F^N ⊆ L`. Write `M = F^N / L`. It has length `n`, so `m^n M = 0`.
+
+**Colength `n <= b`.** `x^b F^N ⊆ m^b F^N ⊆ m^n F^N ⊆ L`, so the two conditions agree.
+
+**Colength `b + 1`.** If `m^b M = 0`, then `x^b M = 0` and the two conditions again agree.
+Otherwise `M ⊋ mM ⊋ ... ⊋ m^b M ⊋ 0` has `b + 1` strict steps in a module of length `b + 1`.
+So each step has length 1, `M` is cyclic, and `M = F/I` with `I = Ann M` curvilinear of
+colength `b + 1`. Such an `I` is one of two kinds.
+
+1. `I = (y - g(x), x^(b+1))` with `g ∈ (x)` of degree `<= b`, when `x` is a parameter. Then
+   `F/I = F_q[x]/(x^(b+1))` with `y = g`. `y^a ∈ I` exactly when `a ord(g) >= b + 1`, that is
+   `ord(g) >= k = ceil((b+1)/a)`. That leaves `q^(b+1-k)` choices of `g`. `y^a - x^b` is never in
+   `I`: the lowest term of `g^a` has degree `a ord(g)`, which is not `b` because `a` does not
+   divide `b`. So `g^a - x^b` has a nonzero term in degree `<= b`.
+2. `I = (x - h(y), y^(b+1))` with `h ∈ (y^2)`, when `x ∈ m^2 + I`. Then `y^a ∉ I` because
+   `a <= b`. Also `y^a - h^b ≡ y^a` modulo `y^(b+1)`, so `y^a - x^b ∉ I`.
+
+So the fat line counts the `L` whose quotient is `F/I` for an `I` of the first kind with
+`ord(g) >= k`, and `R^N` counts none of them. Nothing is counted by `R^N` alone.
+
+**Count per `I`.** The `L` with `F^N/L = F/I` are the kernels of the onto maps
+`F^N -> F/I`. A map is fixed by the images of the `N` basis vectors, and since `F/I` is local
+it is onto exactly when one image is a unit. That gives `q^(N(b+1)) - q^(Nb)` onto maps. Two
+onto maps have the same kernel exactly when they differ by an automorphism of `F/I`, which is
+multiplication by one of its `q^(b+1) - q^b` units. So each `I` is the quotient of
+`q^((N-1)b) [N]_q` submodules, and
+
+`Z_(b+1)(fat line) - Z_(b+1)(R^N) = q^(b+1-k) * q^((N-1)b) * [N]_q`.
+
+For `(3,4)` and `N = 2` this is `q^3 * q^4 (q + 1) = q^7 + q^8`. With V12's fat-line formula,
+it gives the (3,4) rank-2 `N_5` for every q, granted Theorem 11.1 in that case. Thms 1.3 and
+1.5 then fix the rest. `first_deviation_from_fat_line` computes the gap.

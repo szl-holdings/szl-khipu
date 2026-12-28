@@ -30,6 +30,7 @@ Huang–Jiang–Oblomkov, *Quot scheme of points on torus knot singularities*,
 | V10 | For a ≥ 3, where we know of no closed formula, the R<sup>N</sup> counts satisfy Huang–Jiang Thm 1.2 (rationality) and Thm 1.5 (reflection principle) | The same enumeration; every relation the counts reach is tested, none assumed |
 | V11 | The R<sup>N</sup> counts satisfy HJO Thm 1.3, an exact identity at t = q<sup>−N</sup> | Exact rational arithmetic against N<sub>a,b;N</sub>(1/q, 1), the V5 polynomial. With Thm 1.5, it fixes the middle coefficient from the counts below it |
 | V12 | Submodules of F<sub>q</sub>[[x,y]]<sup>r</sup> containing x<sup>u</sup>y<sup>v</sup>F, the free module over the fat node: Huang–Jiang–Oblomkov [arXiv:2610.34676](https://arxiv.org/abs/2610.34676) Theorem A(a) (r = 1) and Theorem 11.1 (r ≥ 2, proof deferred to part II) | **Brute-force enumeration** of the same kind, against the formulas expanded by separate code |
+| V13 | Where R<sup>N</sup> first differs from the fat line y<sup>a</sup> = 0: equal through colength b, short by q<sup>b+1−⌈(b+1)/a⌉+(N−1)b</sup>[N]<sub>q</sub> at colength b + 1 | **Proved here by hand** ([METHOD.md](METHOD.md#addendum-v5-2026-12-28-where-rn-leaves-the-fat-line) v5), then checked against every sealed series it applies to |
 
 ### Three implementation facts that make this exact and fast
 
@@ -256,36 +257,36 @@ N<sub>9</sub> = 3072, N<sub>10</sub> = 3072, N<sub>11</sub> = 0, N<sub>12</sub> 
 `IMPLIED_BY_THM_1_2_AND_1_5` and were not enumerated. Thm 1.3 holds for the result:
 N(1/4) = 14381/4096 = N<sub>3,4;2</sub>(1/2, 1).
 
-**Observation, not a result.** At (3,4) rank 2, the measured N<sub>2</sub>–N<sub>5</sub> are
-12, 48, 112, 192 over F<sub>2</sub> and 36, 324, 1053, 2916 over F<sub>3</sub>. Both rows equal
-q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Nothing here claims that N<sub>k</sub> is a polynomial in q
-(`polynomial_in_q_claimed: false`), but the question now comes down to one coefficient.
-Through colength 4 these counts equal those of the fat line y³ = 0 (V12, below). There,
+**A conditional result, found from a fit.** At (3,4) rank 2, the measured N<sub>2</sub>–N<sub>5</sub>
+are 12, 48, 112, 192 over F<sub>2</sub> and 36, 324, 1053, 2916 over F<sub>3</sub>. Both rows equal
+q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. The fit then passed an out-of-sample test over F<sub>4</sub>,
+MEASURED once on 2026-12-28, outside the sealed file and outside CI. It predicted a colength-5
+count of 82405, and the enumeration gave 1, 5, 101, 1765, 13797, 82405 for colengths 0–5
+(995,954,605 steps, 2157.9 s).
+
+V13 (below) explains the fit. Through colength 4 these counts equal the fat line's, and at
+colength 5 the fat line has exactly q⁷+q⁸ more, for every q. For the fat line y³ = 0,
 Theorem 11.1 of arXiv:2610.34676 gives
-(t; q)<sub>2</sub> Z = 1/((1 − q²t²)(1 − q³t²)(1 − q⁴t³)(1 − q⁵t³)). So, granted that theorem in this
-case, N<sub>0</sub>–N<sub>4</sub> = 1, 0, q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶ for every q. Thm 1.3 fixes N<sub>6</sub> from
-N<sub>0</sub>–N<sub>5</sub>, and Thm 1.5 fixes N<sub>7</sub>–N<sub>12</sub>. The series is therefore polynomial in q
-exactly when N<sub>5</sub> is. The fat line's own N<sub>5</sub> is q⁶+2q⁷+q⁸. The measured one is smaller by
-q⁷+q⁸ over F<sub>2</sub> and F<sub>3</sub> (`tests/test_hjo_fat_node.py`). If N<sub>5</sub> = q⁶+q⁷ for every q,
-then N<sub>6</sub> = q⁶+q⁷+2q⁸+q⁹.
+(t; q)<sub>2</sub> Z = 1/((1 − q²t²)(1 − q³t²)(1 − q⁴t³)(1 − q⁵t³)), so its N<sub>0</sub>–N<sub>5</sub> are
+1, 0, q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+2q⁷+q⁸. Subtracting the gap gives N<sub>5</sub> = q⁶+q⁷ for R<sup>2</sup>.
+Thm 1.3 then fixes N<sub>6</sub> = q⁶+q⁷+2q⁸+q⁹, and Thm 1.5 fixes N<sub>7</sub>–N<sub>12</sub>. So, **granted
+Theorem 11.1 for u = 0, v = 3, r = 2 through colength 5**, and using Thms 1.2, 1.3 and 1.5 at
+L = q as everywhere in this folder, the (3,4) rank-2 series is polynomial in q for every q:
 
-The fit was then tested out of sample over F<sub>4</sub>, MEASURED once on 2026-12-28, outside the
-sealed file and outside CI. Fitted to F<sub>2</sub> and F<sub>3</sub>, it predicted a colength-5 count of
-82405. The enumeration gave 1, 5, 101, 1765, 13797, 82405 for colengths 0–5, which took
-995,954,605 steps and 2157.9 s. So N<sub>2</sub>–N<sub>5</sub> = 80, 1280, 5376, 20480 also equal
-q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷ at q = 4, and the gap to the fat line is again q⁷+q⁸. Thm 1.3
-then gives N<sub>6</sub> = 413696, the fitted value, and a colength-6 count of 770533. Neither was
-enumerated. Three fields are still a fit, not a result. To reproduce the counts:
-`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 4, 5, budget=2*10**9))"`.
+N(t) = 1 + (q²+q³)t² + (q⁴+q⁵)t³ + (q⁴+q⁵+q⁶)t⁴ + (q⁶+q⁷)t⁵ + (q⁶+q⁷+2q⁸+q⁹)t⁶ + (q⁸+q⁹)t⁷
++ (q⁸+q⁹+q¹⁰)t⁸ + (q¹⁰+q¹¹)(t⁹+t¹⁰) + q¹²t¹².
 
-That value of N<sub>6</sub> was MEASURED once, outside the sealed file and outside CI. Over F<sub>3</sub>,
-the colength-6 count is 79483, as Thm 1.3 predicts from colengths ≤ 5. It took 316,801,304
-steps and 934.7 s on 2026-12-28, and gives N<sub>6</sub> = 35721. The sealed F<sub>2</sub> row gives 1216.
-At q = 1 these coefficients sum to 25 = Cat(3,4)², but that is not separate evidence:
-Thm 1.3 forces the sum to be N<sub>3,4;2</sub>(1, 1) = 25. For the two-strand family the same
+This is conditional, not a theorem: the proof of Theorem 11.1 is deferred to part II of that
+paper, and the certificate keeps `polynomial_in_q_claimed: false`. It agrees with every value
+enumerated. Over F<sub>3</sub> the colength-6 count, MEASURED once outside the sealed file and CI
+(316,801,304 steps, 934.7 s on 2026-12-28), is 79483. That gives N<sub>6</sub> = 35721 = 3⁶+3⁷+2·3⁸+3⁹,
+as Thm 1.3 requires. At q = 1 the coefficients sum to 25 = Cat(3,4)², which Thm 1.3 forces
+(N<sub>3,4;2</sub>(1, 1) = 25), so it is not separate evidence. For the two-strand family the same
 sum, (k+1)<sup>N</sup> = Cat(2,2k+1)<sup>N</sup>, follows from Thm 1.6, and it parallels
-F<sub>N</sub>(1) = Cat<sup>N</sup> in V4. To reproduce the count:
-`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 3, 6, budget=10**9))"`.
+F<sub>N</sub>(1) = Cat<sup>N</sup> in V4. To reproduce the two one-off counts:
+`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 3, 6, budget=10**9))"`
+and
+`python -c "from szl_khipu import hjo_loom as h; print(h.quot_free_counts(3, 4, 2, 4, 5, budget=2*10**9))"`.
 
 Rank 1 rows are Hilbert schemes of points, which are classical. They are included as checks of
 the engine. For example, at (3,4) all seven fields give N(t) = 1 + q t² + q² t³ + q² t⁴ + q³ t⁶
@@ -318,11 +319,33 @@ enumeration on F / (𝔪<sup>n</sup>F + x<sup>u</sup>y<sup>v</sup>F), with x and
 **Where the two censuses meet.** F<sub>q</sub>[[T<sup>a</sup>, T<sup>b</sup>]] = F<sub>q</sub>[[x, y]]/(y<sup>a</sup> − x<sup>b</sup>), and
 y<sup>a</sup> − x<sup>b</sup> ≡ y<sup>a</sup> modulo 𝔪<sup>b</sup>. So through colength b, the V10 counts are those of the
 fat line y<sup>a</sup> = 0. The sealed rank-2 counts for (3,4) and (3,5) equal the fat-line case of
-Theorem 11.1 through colength b, and differ at colength b + 1 (`tests/test_hjo_fat_node.py`).
+Theorem 11.1 through colength b. At colength b + 1 they differ by exactly the V13 gap
+(`tests/test_hjo_fat_node.py`).
 
 ```bash
 python research/hjo_loom/build_fat_node.py --jobs 4 --check research/hjo_loom/fat_node_v1.json
 ```
+
+## Where R<sup>N</sup> leaves the fat line — V13 (2026-12-28)
+
+For coprime 2 ≤ a < b, every rank N and every q, with R = F<sub>q</sub>[[T<sup>a</sup>, T<sup>b</sup>]]:
+Z<sub>m</sub>(R<sup>N</sup>) = Z<sub>m</sub>(fat line y<sup>a</sup> = 0) for m ≤ b, and
+
+Z<sub>b+1</sub>(fat line) − Z<sub>b+1</sub>(R<sup>N</sup>) = q<sup>b+1−⌈(b+1)/a⌉+(N−1)b</sup> [N]<sub>q</sub>, with
+[N]<sub>q</sub> = 1 + q + ⋯ + q<sup>N−1</sup>.
+
+At colength b + 1, a quotient can tell y<sup>a</sup> = x<sup>b</sup> from y<sup>a</sup> = 0 only if it is cyclic,
+F<sub>q</sub>[[x,y]]/I with I curvilinear. No such I contains y<sup>a</sup> − x<sup>b</sup>, because a does not divide b.
+The I that contain y<sup>a</sup> are (y − g(x), x<sup>b+1</sup>) with ord g ≥ ⌈(b+1)/a⌉, and each is the
+quotient of q<sup>(N−1)b</sup>[N]<sub>q</sub> submodules. The proof is in
+[METHOD.md](METHOD.md#addendum-v5-2026-12-28-where-rn-leaves-the-fat-line). For (3,4) and N = 2
+the gap is q⁷+q⁸; for (3,5) it is q⁹+q¹⁰.
+
+**Proved here by hand, not machine-checked.** The argument is elementary. We have not searched
+the literature for it, so it may well be known. `first_deviation_from_fat_line` computes it, and
+`tests/test_hjo_fat_node.py` checks it in two ways. First, on all 42 sealed V9 and V10 series
+that reach colength b + 1, against the fat-line formula; the (5,6) row is past the fat-node
+exponent cap. Second, in six cases with both sides enumerated, where no unproven theorem enters.
 
 ## Limits
 
@@ -350,5 +373,7 @@ python research/hjo_loom/build_fat_node.py --jobs 4 --check research/hjo_loom/fa
   or drops out (u = 0 or v = 0). With r ≥ 2, u ≥ 1 and v ≥ 2, it needs H̃<sub>(r<sup>v</sup>)</sub>
   with v rows. That is not implemented, and the code refuses it. Theorem 11.1 is stated in arXiv:2610.34676 with
   its proof deferred, so V12 tests a statement whose published proof we have not seen.
+- V13 is a proof by hand, checked numerically but not machine-checked. The polynomial N(t) for
+  (3,4) rank 2 above is conditional on Theorem 11.1 in one case, and is not claimed as a theorem.
 - The torus knots of this mathematics are algebraic objects. Nothing here links them to the
   physical knots of khipus; the OKR work in `../okr_corpus/` is a separate study.

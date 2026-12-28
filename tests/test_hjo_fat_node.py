@@ -8,8 +8,8 @@ and Theorem 11.1 (r >= 2, stated there, proof deferred to part II)."""
 import importlib.util
 import json
 import unittest
+import unittest.mock
 from pathlib import Path
-from unittest import mock
 
 from szl_khipu import hjo_loom as h
 from tests.test_hjo_free_quot import FREE_CERT, _naive_stable_count
@@ -122,6 +122,43 @@ class FatLineMeetsTorusKnot(unittest.TestCase):
                 self.assertEqual(fat - measured, q**7 + q**8)
 
 
+class FirstDeviation(unittest.TestCase):
+    """METHOD.md v5: at colength b + 1 only curvilinear quotients tell y^a = x^b from y^a = 0."""
+
+    def test_by_hand(self):
+        self.assertEqual(h.first_deviation_from_fat_line(3, 4, 2, 2), 2**7 + 2**8)
+        self.assertEqual(h.first_deviation_from_fat_line(3, 5, 2, 2), 2**9 + 2**10)
+        self.assertEqual(h.first_deviation_from_fat_line(2, 3, 1, 3), 3**2)
+        self.assertEqual(h.first_deviation_from_fat_line(2, 5, 3, 2), 2**3 * 2**10 * 7)
+
+    def test_every_sealed_series_that_reaches_it(self):
+        cert = json.loads(FREE_CERT.read_text())
+        seen = 0
+        for r in cert["V9"] + cert["V10"]:
+            (a, b), n, q, counts = r["pair"], r["rank"], r["field"], r["counts"]
+            if a > h.MAX_FAT_NODE_EXPONENT:
+                continue
+            fat = h.hjo_fat_node_formula_counts(0, a, n, q, b + 1)
+            with self.subTest(row=(a, b, n, q)):
+                self.assertEqual(counts[: b + 1], fat[: b + 1])
+                self.assertEqual(fat[b + 1] - counts[b + 1], h.first_deviation_from_fat_line(a, b, n, q))
+            seen += 1
+        self.assertEqual(seen, 42)
+
+    def test_both_sides_enumerated(self):
+        for a, b, n, q in ((2, 3, 1, 2), (2, 3, 2, 2), (2, 3, 1, 3), (2, 5, 1, 2), (3, 4, 1, 2), (3, 4, 2, 2)):
+            fat = h.fat_node_counts(0, a, n, q, b + 1, budget=10**7)
+            free = h.quot_free_counts(a, b, n, q, b + 1, budget=10**7)
+            with self.subTest(case=(a, b, n, q)):
+                self.assertEqual(fat[: b + 1], free[: b + 1])
+                self.assertEqual(fat[b + 1] - free[b + 1], h.first_deviation_from_fat_line(a, b, n, q))
+
+    def test_fails_closed(self):
+        for args in ((3, 3, 1, 2), (2, 4, 1, 2), (1, 3, 1, 2), (3, 4, 0, 2), (3, 4, 1, 6), (3, 4, 1, 2.0)):
+            with self.subTest(args=args), self.assertRaises(h.HjoHold):
+                h.first_deviation_from_fat_line(*args)
+
+
 class SealedFatNode(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -159,12 +196,12 @@ class SealedFatNode(unittest.TestCase):
 
     def test_builder_guards_fail_closed(self):
         b = self.builder
-        with mock.patch.object(b, "PLAN", [(1, 1, 2, 2, 6)]), mock.patch.object(b, "WORK_CAP", 1000):
+        with unittest.mock.patch.object(b, "PLAN", [(1, 1, 2, 2, 6)]), unittest.mock.patch.object(b, "WORK_CAP", 1000):
             with self.assertRaises(b.h.HjoHold) as ctx:
                 b.build()
             self.assertEqual(str(ctx.exception), "BRUTE_FORCE_BUDGET_EXCEEDED")
-        with mock.patch.object(b, "PLAN", [(1, 1, 1, 2, 3)]), \
-                mock.patch.object(b.h, "hjo_fat_node_formula_counts", lambda *args: [1, 1, 3, 6]):
+        with unittest.mock.patch.object(b, "PLAN", [(1, 1, 1, 2, 3)]), \
+                unittest.mock.patch.object(b.h, "hjo_fat_node_formula_counts", lambda *args: [1, 1, 3, 6]):
             with self.assertRaises(b.h.HjoHold) as ctx:
                 b.build()
             self.assertEqual(str(ctx.exception), "V12_MISMATCH")

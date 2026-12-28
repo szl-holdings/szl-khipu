@@ -71,6 +71,7 @@ __all__ = [
     "quot_free_cutoff", "quot_free_counts", "quot_free_census", "huang_jiang_two_strand_polynomial",
     "huang_jiang_two_strand_counts", "normalized_quot_coefficients", "reflection_report",
     "hjo_theorem_1_3_value", "theorem_1_3_report", "fat_node_counts", "hjo_fat_node_formula_counts",
+    "first_deviation_from_fat_line",
     "verify", "seal", "GOLDEN",
 ]
 
@@ -1183,6 +1184,23 @@ def hjo_fat_node_formula_counts(u: int, v: int, rank: int, q: int, n_max: int) -
             if x and e + shift <= n:
                 num[e + shift] += gauss * q ** (rank * u * m) * x
     return _series_mul(_series_mul(_fat_pi(rank, u, q, n), _fat_pi(rank, 1, q, n), n), num, n)
+
+
+def first_deviation_from_fat_line(a: int, b: int, rank: int, q: int) -> int:
+    """Z_(b+1) of the fat line y^a = 0 minus Z_(b+1) of R^rank, R = F_q[[T^a, T^b]].
+
+    Through colength b the two counts agree, since y^a - x^b = y^a modulo m^b. At
+    colength b + 1 a quotient M tells them apart only if m^b M != 0, so M = F[[x,y]]/I
+    with I curvilinear. y^a - x^b lies in no such I, as a does not divide b. y^a lies in
+    I exactly when I = (y - g(x), x^(b+1)) with ord g >= ceil((b+1)/a): q^(b+1-ceil)
+    ideals, each the quotient of q^((rank-1) b) [rank]_q submodules. Proof: METHOD.md v5.
+    """
+    gap_poset(a, b)
+    if type(q) is not int or q not in CENSUS_FIELDS or type(rank) is not int \
+            or not 1 <= rank <= MAX_FREE_RANK:
+        raise HjoHold("FIELD_OR_RANK_INVALID")
+    k = -(-(b + 1) // a)
+    return q ** (b + 1 - k + (rank - 1) * b) * sum(q ** j for j in range(rank))
 
 
 # --------------------------------------------------------------------------

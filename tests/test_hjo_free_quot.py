@@ -11,10 +11,10 @@ import importlib.util
 import itertools
 import json
 import unittest
+import unittest.mock
 from fractions import Fraction
 from math import prod
 from pathlib import Path
-from unittest import mock
 
 from szl_khipu import hjo_loom as h
 
@@ -353,12 +353,12 @@ class SealedCensus(unittest.TestCase):
 
     def test_builder_guards_fail_closed(self):
         b = self.builder
-        with mock.patch.object(b, "PLAN", [(3, 4, 2, 2, 8)]), mock.patch.object(b, "WORK_CAP", 1000):
+        with unittest.mock.patch.object(b, "PLAN", [(3, 4, 2, 2, 8)]), unittest.mock.patch.object(b, "WORK_CAP", 1000):
             with self.assertRaises(b.h.HjoHold) as ctx:
                 b.build()
             self.assertEqual(str(ctx.exception), "PLAN_ROW_HIT_WORK_CAP")
-        with mock.patch.object(b, "PLAN", [(2, 3, 1, 2, 4)]), \
-                mock.patch.object(b.h, "huang_jiang_two_strand_counts", lambda *args: [1, 1, 3, 3, 4]):
+        with unittest.mock.patch.object(b, "PLAN", [(2, 3, 1, 2, 4)]), \
+                unittest.mock.patch.object(b.h, "huang_jiang_two_strand_counts", lambda *args: [1, 1, 3, 3, 4]):
             with self.assertRaises(b.h.HjoHold) as ctx:
                 b.build()
             self.assertEqual(str(ctx.exception), "V9_MISMATCH")
