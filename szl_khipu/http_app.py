@@ -389,23 +389,26 @@ def api_infer(body: dict[str, Any]) -> dict[str, Any]:
         raise RequestRejected(400, f"unknown kind {kind!r}; expected one of {', '.join(INFER_KINDS)}")
     if kind == "tiny_khipu":
         w, source = _tiny_weights()
-        query = str(body.get("query") or "resolve F18 handle")
-        handles = body.get("handles") or [
-            {"id": "h.locked", "note": "F18 node"},
-            {"id": "h.other", "note": "YUYAY spare"},
-            {"id": "h.noise", "note": "unrelated theorem"},
-        ]
-        out = tiny_khipu.forward(w, {"query": query, "handles": handles, "decision": 0, "cite": []})
-        CHAIN.emit("infer", "tiny_khipu", {"decision": int(out["decision"])})
+        try:
+            out = tiny_khipu.grounded_forward(w, body)
+        except tiny_khipu.InvalidLookup as exc:
+            raise RequestRejected(400, str(exc)) from None
+        CHAIN.emit("infer", "tiny_khipu", {
+            "decision": out["decision"],
+            "raw_decision": out["raw_decision"],
+            "grounding_policy": out["grounding_policy"],
+        })
         return _stamp(
             {
                 "kind": kind,
                 "decision": "NAVIGATE" if int(out["decision"]) == 1 else "ABSTAIN",
+                "raw_decision": "NAVIGATE" if out["raw_decision"] == 1 else "ABSTAIN",
+                "grounding_policy": out["grounding_policy"],
                 "p": [float(x) for x in out["p"]],
                 "cited": list(out["cited"]),
                 "hallucinated": int(out["hallucinated"]),
                 "weights": source,
-                "what_not": "Not Qwen. Not 1.5B. Hard ID filter.",
+                "what_not": "Not Qwen. Not 1.5B. Formula ID matching only. Scores are raw.",
             }
         )
     if kind == "receipt_agent":

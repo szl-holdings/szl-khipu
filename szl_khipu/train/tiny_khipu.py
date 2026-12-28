@@ -153,6 +153,53 @@ def forward(w: dict[str, np.ndarray], ex: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+GROUNDING_POLICY = "tiny-khipu.formula-id.v1"
+_FORMULA_NUMBER = re.compile(r"\b[Ff][0-9]+\b")
+
+
+class InvalidLookup(ValueError):
+    """The caller supplied malformed or ambiguous handle data."""
+
+
+def grounded_forward(w: dict[str, np.ndarray], ex: dict[str, Any]) -> dict[str, Any]:
+    """Constrain the legacy prediction to notes mentioning the requested ID.
+
+    Keep p and cites as raw model scores. An identifier match alone cannot
+    authorize navigation or establish that the note proves a claim.
+    """
+    query, handles = ex.get("query", ""), ex.get("handles", [])
+    if not isinstance(query, str) or not isinstance(handles, list):
+        raise InvalidLookup("query must be text and handles must be a list")
+    seen = set()
+    for handle in handles:
+        if not isinstance(handle, dict) or not isinstance(handle.get("note"), str):
+            raise InvalidLookup("each handle needs a text note")
+        key = handle.get("id")
+        if not isinstance(key, str) or not key.strip() or key != key.strip() or key in seen:
+            raise InvalidLookup("handle IDs must be distinct, nonblank, trimmed strings")
+        seen.add(key)
+
+    raw = forward(w, {"query": query, "handles": handles})
+    numbers = {token.upper() for token in _FORMULA_NUMBER.findall(query)}
+    requested = next(iter(numbers)) if len(numbers) == 1 else None
+    cited = []
+    if raw["decision"] == NAVIGATE and requested in FORMULA_TOKS[:8]:
+        eligible = [
+            i for i, handle in enumerate(handles)
+            if any(tok.upper() == requested for tok in _FORMULA_NUMBER.findall(handle["note"]))
+        ]
+        if eligible:
+            best = max(eligible, key=lambda i: raw["cites"][i])
+            cited = [handles[best]["id"]]
+    return {
+        **raw,
+        "grounding_policy": GROUNDING_POLICY,
+        "raw_decision": raw["decision"],
+        "decision": NAVIGATE if cited else ABSTAIN,
+        "cited": cited,
+    }
+
+
 def _step(w: dict[str, np.ndarray], batch: Sequence[dict[str, Any]], lr: float) -> float:
     gE = np.zeros_like(w["E"])
     gW = np.zeros_like(w["W"])

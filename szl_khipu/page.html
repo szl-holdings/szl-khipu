@@ -122,7 +122,8 @@ main{max-width:980px;margin:0 auto;padding:0 var(--space-5) var(--space-8);displ
     <p class="lede">Kernel is truth. TinyKhipu / ReceiptAgent / moons infer here. 1.5B QLoRA stays RESEARCH. CUDA UNAVAILABLE.</p>
     <div class="actions">
       <button type="button" class="btn btn-secondary" id="run-bench">bench kernels</button>
-      <button type="button" class="btn btn-secondary" id="run-infer">infer TinyKhipu</button>
+      <button type="button" class="btn btn-secondary" id="run-infer">Look up F18</button>
+      <label><input type="checkbox" id="offer-f18" checked> Include the F18 reference alongside F1</label>
     </div>
     <pre class="code" data-lang="json" id="out-infer">idle</pre>
   </section>
@@ -169,7 +170,11 @@ document.getElementById("hijack-prefix").onclick = async ()=> show("out-prefix",
 document.getElementById("run-route").onclick = async ()=> show("out-route", await post("/api/route",{}));
 document.getElementById("swap-route").onclick = async ()=> show("out-route", await post("/api/route",{tamper:1}));
 document.getElementById("run-bench").onclick = async ()=> show("out-infer", await post("/api/bench",{seed:11}));
-document.getElementById("run-infer").onclick = async ()=> show("out-infer", await post("/api/infer",{kind:"tiny_khipu",query:"resolve F18 handle"}));
+document.getElementById("run-infer").onclick = async () => {
+  const handles = [{id:"h.f1", note:"F1 node"}];
+  if (document.getElementById("offer-f18").checked) handles.push({id:"h.f18", note:"F18 spare"});
+  show("out-infer", await post("/api/infer",{kind:"tiny_khipu",query:"resolve F18 handle",handles}));
+};
 </script>
 </body>
 </html>

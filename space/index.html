@@ -104,7 +104,8 @@
     </section>
     <section class="card" style="margin-top:12px">
       <h2>Inference Bay</h2>
-      <p class="muted">Kernel is truth. TinyKhipu infers here. 1.5B QLoRA stays RESEARCH.</p>
+      <p class="muted">TinyKhipu looks up F18. Remove the F18 reference to test whether it abstains when only F1 is available. The 1.5B model remains research-only.</p>
+      <label><input type="checkbox" id="offer-f18" checked> Include the F18 reference</label>
       <p class="mono" id="infer" role="status" aria-live="polite">—</p>
       <div class="row">
         <button class="btn btn-ghost" type="button" id="run-bench">Bench kernels</button>
@@ -230,7 +231,11 @@
       el.textContent = "bench " + j.passed + "/" + j.total + (j.passed === j.total ? " HOLD" : " BREAK") + " · CUDA UNAVAILABLE";
       el.className = "mono" + (j.passed === j.total ? "" : " down");
     });
-    $id("run-infer").onclick = () => run("infer", "infer", () => post("/api/infer", {kind:"tiny_khipu", query:"resolve F18 handle"}), (j, el) => {
+    $id("run-infer").onclick = () => run("infer", "infer", () => {
+      const handles = [{id:"h.f1", note:"F1 node"}];
+      if ($id("offer-f18").checked) handles.push({id:"h.f18", note:"F18 spare"});
+      return post("/api/infer", {kind:"tiny_khipu", query:"resolve F18 handle", handles});
+    }, (j, el) => {
       if (typeof j.decision !== "string") return false;
       const w = j.weights;
       if (!w || typeof w.source !== "string" || !["reference", "demo", "qualified"].includes(w.mode)) return false;
@@ -241,7 +246,8 @@
       if (w.mode === "qualified" && (!isArchive || !hash || w.artifact_identity_verified !== true || typeof w.manifest_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(w.manifest_sha256))) return false;
       const label = w.mode === "qualified" ? "ARTIFACT BYTES VERIFIED (not eval-qualified)" : isDemo ? "DEMO / BUILT ON REQUEST" : "REFERENCE / UNQUALIFIED";
       el.setAttribute("role", "status");
-      el.textContent = j.decision + " · hallucinated " + (j.hallucinated ?? "?") + " · " + label + " · " + w.source + (hash ? " · sha256:" + hash : "") + " · " + (j.what_not||"");
+      const citation = Array.isArray(j.cited) && j.cited.length ? j.cited.join(", ") : "none";
+      el.textContent = j.decision + " · citation " + citation + " · raw model " + (j.raw_decision || "unknown") + " · " + label + " · " + w.source + (hash ? " · sha256:" + hash : "") + " · " + (j.what_not||"");
     });
     render(); ping(); health(); readiness(); green(); anatomy({});
   </script>
