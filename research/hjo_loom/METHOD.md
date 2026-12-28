@@ -202,3 +202,46 @@ theorem, and V8 does not show that the counts are polynomials in `q`; the theore
 brute force and the formula are two routes in one codebase, written with the same AI coding
 assistant, so their agreement is not independent replication; neither is the cylindric
 cross-check above.
+
+## Addendum (v3, 2026-12-28): submodules of the free module R^N
+
+[`free_quot_v1.json`](free_quot_v1.json) counts R-submodules `M ⊆ R^N` with
+`dim_{F_q} R^N / M = m`, for the same `R`. Huang–Jiang
+([arXiv:2312.12528](https://arxiv.org/abs/2312.12528)) solve this case in closed form only for
+`y^2 = x^(2k+1)`.
+
+**Containment.** There are two proved bounds, and `K` is the smaller (`quot_free_cutoff`).
+(i) `R^N / M` has length `m`, so `𝔪^m R^N ⊆ M`. Now `𝔪^m` contains `T^(ia+jb)` whenever
+`i + j ≥ m`, and it is closed, so it contains `T^j O` for every `j` at or above the conductor
+of `{ia + jb : i + j ≥ m}`. That conductor is at most `am + c`, because the set contains
+`am + ⟨a, b⟩`. (ii) `OM ⊇ M` has colength at most `Nδ + m` in `O^N`, so it contains
+`T^(Nδ+m) O^N`, and `M ⊇ T^c (OM)`.
+
+So `M` corresponds to a codimension-`m` subspace of `W = R^N / T^K O^N` that is stable under
+`T^a` and `T^b`. `W` has basis `T^s e_i`, with `s` in the semigroup `⟨a, b⟩` and `s < K`.
+`T^a` and `T^b` send `T^s e_i` to `T^(s+a) e_i` and `T^(s+b) e_i`, or to zero at or above `K`.
+
+**Enumeration.** Order the basis by `(s, i)`. Both operators send every basis vector strictly
+higher, and that is all the V5 argument uses. The recursion is the same code
+(`_stable_subspace_count`); only the operators differ. Since they send basis vectors to basis
+vectors, the reduced form of each image is read off the stored basis instead of being
+recomputed. This changes no step: `hjo_certificate_v1.json` and `hjo_certificate_v2.json`,
+whose rows record per-series step counts, replay byte-identical (`REPLAY_MATCH`, 2026-12-28:
+v1 in 116.1 s, v2 `--jobs 3` in 113.7 s).
+
+**What it is compared with.** (a) Huang–Jiang
+[arXiv:2305.06411](https://arxiv.org/abs/2305.06411) Thm 1.6, the cusp at N ≤ 3, transcribed
+in `tests/test_hjo_free_quot.py`. (b) arXiv:2312.12528 Thm 1.6 for b = 3, 5, 7, 9, expanded by
+separate code (`huang_jiang_two_strand_polynomial`); at b = 3 the two transcriptions agree with
+each other. (c) A naive enumerator in the test file that lists every subspace, expands it to
+its full set of vectors and tests stability by membership. (d) Raising `K` by 1 or 3 leaves
+every count unchanged; a `K` that was too small would miss submodules. (e) For a ≥ 3, the
+rationality and reflection relations of Thm 1.2 and Thm 1.5, as far as the counts reach.
+
+```bash
+python -m unittest tests.test_hjo_free_quot -v
+python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json
+```
+
+As before, no model produced any of these numbers, and agreement on finitely many terms is
+evidence, not proof.

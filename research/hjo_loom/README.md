@@ -26,6 +26,8 @@ Huang–Jiang–Oblomkov, *Quot scheme of points on torus knot singularities*,
 | V6 | Groupoid volume of commuting nilpotent pairs with A<sup>a</sup> = B<sup>b</sup> (HJO Thm 1.4) | Orbit–stabilizer enumeration; partial sums only — **consistency, not verification** |
 | V7 | V5 over GF(4), GF(5), GF(7), GF(8), GF(9) as well as F<sub>2</sub>, F<sub>3</sub> | The V5 enumeration at five more values of q (v2 certificate); it does not test the GF(p<sup>k</sup>) tables (see V7 below) |
 | V8 | Each colength count is a polynomial in q (HJO Thm 1.2) | Exact interpolation of the formula at integer L; the brute-force counts, interpolated separately, give its coefficients once its degree is known |
+| V9 | #Quot<sub>m</sub><sup>R</sup>(R<sup>N</sup>) for R = F<sub>q</sub>[[T<sup>2</sup>,T<sup>b</sup>]], b odd, = Huang–Jiang [arXiv:2312.12528](https://arxiv.org/abs/2312.12528) Thm 1.6 at L = q | **Brute-force enumeration of submodules of the free module R<sup>N</sup>**, against the AG<sub>N</sub> sum expanded by separate code |
+| V10 | For a ≥ 3, where no closed formula is published, the R<sup>N</sup> counts satisfy Huang–Jiang Thm 1.2 (rationality) and Thm 1.5 (reflection principle) | The same enumeration; every relation the counts reach is tested, none assumed |
 
 ### Three implementation facts that make this exact and fast
 
@@ -221,6 +223,46 @@ A row with 0 extra checks, such as (4,5) with N = 1 at colength 4, has exactly d
 brute-force points: given the formula's degree the polynomial is determined, but no spare
 point tests it, and its 6 points are one short of the bound 6 + 1.
 
+## Free modules R<sup>N</sup> — V9 and V10 ([`free_quot_v1.json`](free_quot_v1.json), 2026-12-28)
+
+V1–V8 count R-submodules of F<sub>q</sub>[[T]]<sup>N</sup>, the free module over the
+normalization. Submodules of the free module R<sup>N</sup> itself are the harder case.
+Huang–Jiang, *Motivic Coh and Quot zeta functions of singular curves*,
+[arXiv:2312.12528v3](https://arxiv.org/abs/2312.12528), prove two things. First, for every
+Gorenstein germ, N(t) = (t; q)<sub>N</sub> Z(t) is a polynomial (Thm 1.2). Second, it satisfies
+N(t) = q<sup>N²δ</sup> t<sup>2Nδ</sup> N(1/(q<sup>N</sup> t)) on F<sub>q</sub>-points (Thm 1.5).
+They give a closed formula only for y² = x<sup>2k+1</sup> (Thm 1.6, proved as Thm 10.1). The
+counts here come from the V5 enumeration, run on R<sup>N</sup>; the reduction is in
+[METHOD.md](METHOD.md#addendum-v3-2026-12-28-submodules-of-the-free-module-rn).
+
+| Part | Series | Result |
+| --- | --- | --- |
+| V9: (2,3) for N ≤ 3, (2,5) for N ≤ 2, (2,7) and (2,9) for N = 1; q up to 9 | 24 | Every one of the counts equals Thm 1.6 at L = q. Where the counts reach degree 2Nδ, the whole normalized polynomial equals the theorem's |
+| V10: (3,4), (3,5), (4,5), (3,7), (4,7), (5,6) | 19 | 17 pass every reflection relation they reach: 62 nontrivial pairs in all, plus vanishing above degree 2Nδ where reached. 2 are too short to test and are data only |
+
+**Rank 2 at (3,4), over F<sub>2</sub>.** This is the first case past the two-strand family. The
+counts for colength 0–8 are 1, 3, 19, 99, 371, 1107, 3795, 9939, 24019. The normalized
+coefficients N<sub>0</sub>–N<sub>8</sub> are 1, 0, 12, 48, 112, 192, 1216, 768, 1792. The reflection
+principle predicts N<sub>7</sub> = 2²·N<sub>5</sub> = 768 and N<sub>8</sub> = 2⁴·N<sub>4</sub> = 1792, and the
+enumeration gives exactly these. Thm 1.5 then fixes the rest:
+N<sub>9</sub> = 3072, N<sub>10</sub> = 3072, N<sub>11</sub> = 0, N<sub>12</sub> = 4096. These four are labelled
+`IMPLIED_BY_THM_1_2_AND_1_5` and were not enumerated.
+
+**Observation, not a result.** At (3,4) rank 2, the measured N<sub>2</sub>–N<sub>5</sub> are
+12, 48, 112, 192 over F<sub>2</sub> and 36, 324, 1053, 2916 over F<sub>3</sub>. Both rows equal
+q²+q³, q⁴+q⁵, q⁴+q⁵+q⁶, q⁶+q⁷. Two values per coefficient cannot fix a polynomial, and
+nothing here claims that N<sub>k</sub> is one (`polynomial_in_q_claimed: false`).
+
+Rank 1 rows are Hilbert schemes of points, which are classical. They are included as checks of
+the engine. For example, at (3,4) all seven fields give N(t) = 1 + q t² + q² t³ + q² t⁴ + q³ t⁶
+at that q.
+
+Rerun every number (measured 2026-12-28: `--jobs 2`, 258.5 s):
+
+```bash
+python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json
+```
+
 ## Limits
 
 - Finite ranges only. Agreement on finitely many coefficients is evidence, not proof; the
@@ -238,5 +280,10 @@ point tests it, and its 6 points are one short of the bound 6 + 1.
 - 2026-11-18 correction (Y. Huang, personal communication): the monotone-pruning precondition
   above was previously described as possibly-open; it is proved — Theorem 1.2 of
   [arXiv:2604.13238](https://arxiv.org/abs/2604.13238), stronger form, no containment hypothesis.
+- V9 and V10 are finite: N ≤ 3, colength ≤ 12, q ≤ 9, and a cap of 80,000,000 steps per
+  series. Rank 2 at a ≥ 3 reaches colength 8 over F<sub>2</sub> and 5 over F<sub>3</sub>. V10 tests
+  consequences of theorems; it compares with no closed formula, because none is published for
+  a ≥ 3. Thm 1.2 and Thm 1.6 are stated motivically over an algebraically closed field. As in
+  V5, the comparison is made at L = q.
 - The torus knots of this mathematics are algebraic objects. Nothing here links them to the
   physical knots of khipus; the OKR work in `../okr_corpus/` is a separate study.

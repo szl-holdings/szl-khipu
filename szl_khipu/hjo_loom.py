@@ -68,6 +68,8 @@ __all__ = [
     "balanced_profile", "cylindric_series", "quot_formula_counts",
     "quot_formula_polynomials", "quot_bruteforce_counts", "quot_bruteforce_census",
     "GaloisField", "galois_field", "nilpotent_pair_terms", "groupoid_prediction",
+    "quot_free_cutoff", "quot_free_counts", "quot_free_census", "huang_jiang_two_strand_polynomial",
+    "huang_jiang_two_strand_counts", "normalized_quot_coefficients", "reflection_report",
     "verify", "seal", "GOLDEN",
 ]
 
@@ -771,32 +773,34 @@ def _echelon_count(a: int, b: int, rank: int, field: GaloisField, m: int, conduc
                    work: list[int], budget: int) -> int:
     """#subspaces of (GF(q)[T]/T^K)^N, K = m + conductor, of codimension m that are
     stable under T^a and T^b. work[0] is shared by every colength of one series."""
-    K = m + conductor
-    dim = rank * K
-    shifts = (a * rank, b * rank)
-    sub, mul = field.sub, field.mul
-    neg = sub[0]
-    basis: dict[int, list[int]] = {}
+    dim = rank * (m + conductor)
+    maps = tuple(tuple(p + s if p + s < dim else -1 for p in range(dim)) for s in (a * rank, b * rank))
+    return _stable_subspace_count(dim, maps, field, m, work, budget)
+
+
+def _stable_subspace_count(dim: int, maps: tuple[tuple[int, ...], ...], field: GaloisField,
+                           m: int, work: list[int], budget: int) -> int:
+    """#codimension-m subspaces of GF(q)^dim stable under the operators that send
+    basis vector p to basis vector maps[k][p] (-1 meaning zero).
+
+    Every map must send p strictly above p: then a new pivot's images lie in the
+    part already decided, so stability is a linear condition on its free entries.
+    """
+    neg = field.sub[0]
+    # basis[p] holds the entries of w_p - e_p, all at non-pivot positions above p,
+    # so the reduced form of a unit vector e_t is e_t (t not a pivot) or -tail(w_t).
+    basis: dict[int, dict[int, int]] = {}
     nonlead: list[int] = []
+    is_nonlead = [False] * dim
     total = [0]
 
-    def reduce(vec: list[int]) -> list[int]:
-        v = list(vec)
-        for lead in sorted(basis):
-            c = v[lead]
-            if c:
-                w = basis[lead]
-                scale = mul[c]
-                for i in range(lead, dim):
-                    if w[i]:
-                        v[i] = sub[v[i]][scale[w[i]]]
-        return v
-
-    def shifted(vec: list[int], s: int) -> list[int]:
-        out = [0] * dim
-        for i in range(dim - s):
-            out[i + s] = vec[i]
-        return out
+    def reduced_unit(t: int) -> dict[int, int]:
+        if t < 0:
+            return {}
+        tail = basis.get(t)
+        if tail is None:
+            return {t: 1}
+        return {j: neg[x] for j, x in tail.items()}
 
     def rec(p: int, codim: int):
         work[0] += 1
@@ -810,31 +814,210 @@ def _echelon_count(a: int, b: int, rank: int, field: GaloisField, m: int, conduc
             return
         # option A: p is not a pivot position
         nonlead.append(p)
+        is_nonlead[p] = True
         rec(p - 1, codim + 1)
         nonlead.pop()
-        # option B: p is the pivot of w_p = e_p + sum_{j in nonlead, j > p} x_j e_j
-        free = [j for j in nonlead if j > p]
-        e_p = [0] * dim
-        e_p[p] = 1
+        is_nonlead[p] = False
+        # option B: p is the pivot of w_p = e_p + sum_{j in nonlead} x_j e_j (all j > p).
+        # An image of w_p leading at a non-pivot makes the system below
+        # inconsistent, so skipping it changes no count and no step.
+        if any(phi[p] >= 0 and is_nonlead[phi[p]] for phi in maps):
+            return
+        free = list(nonlead)
         rows: list[list[int]] = []
         rhs: list[int] = []
-        for s in shifts:
-            r0 = reduce(shifted(e_p, s))
-            cols = [reduce(shifted([1 if i == j else 0 for i in range(dim)], s)) for j in free]
-            for i in range(dim):
-                if r0[i] or any(col[i] for col in cols):
-                    rows.append([col[i] for col in cols])
-                    rhs.append(neg[r0[i]])
+        for phi in maps:
+            r0 = reduced_unit(phi[p])
+            cols = [reduced_unit(phi[j]) for j in free]
+            support = set(r0)
+            for col in cols:
+                support.update(col)
+            for i in sorted(support):
+                row = [col.get(i, 0) for col in cols]
+                v = r0.get(i, 0)
+                if v or any(row):
+                    rows.append(row)
+                    rhs.append(neg[v])
         for x in _solve_affine(rows, rhs, len(free), field):
-            w = list(e_p)
-            for j, xv in zip(free, x):
-                w[j] = xv
-            basis[p] = w
+            basis[p] = {j: xv for j, xv in zip(free, x) if xv}
             rec(p - 1, codim)
             del basis[p]
 
+    if any(not (t > p or t == -1) or t >= dim for phi in maps for p, t in enumerate(phi)) \
+            or any(len(phi) != dim for phi in maps):
+        raise HjoHold("OPERATOR_NOT_RAISING")
     rec(dim - 1, 0)
     return total[0]
+
+
+# --------------------------------------------------------------------------
+# Free modules: #Quot_m^R(R^n), the case Huang-Jiang arXiv:2312.12528 solve
+# in closed form only for y^2 = x^(2k+1) (Thm 1.6), and prove rational with a
+# reflection principle for every Gorenstein germ (Thm 1.2, Thm 1.5).
+# --------------------------------------------------------------------------
+
+MAX_FREE_RANK = 3
+MAX_FREE_COLENGTH = 12
+
+
+def _in_semigroup(s: int, a: int, b: int) -> bool:
+    return any((s - i * a) % b == 0 for i in range(s // a + 1))
+
+
+def quot_free_cutoff(a: int, b: int, rank: int, m: int) -> int:
+    """A K with T^K O^n inside every R-submodule of R^n of colength m.
+
+    Two proved bounds, the smaller taken. (i) 𝔪^m kills a module of length m, so
+    M contains 𝔪^m R^n, which contains T^j O^n for every j at or above the
+    conductor of the m-fold sums {ia + jb : i + j >= m}; that conductor is at
+    most am + c. (ii) The O-span OM has colength at most n*delta + m in O^n, so
+    it contains T^(n delta + m) O^n, and M contains T^c (OM).
+    """
+    delta = gap_poset(a, b).delta
+    if type(rank) is not int or not 1 <= rank <= MAX_FREE_RANK:
+        raise HjoHold("FIELD_OR_RANK_INVALID")
+    if type(m) is not int or not 0 <= m <= MAX_FREE_COLENGTH:
+        raise HjoHold("COLENGTH_RANGE_INVALID")
+    c = 2 * delta
+    top = a * m + c
+    sums = {i * a + j * b for i in range(top // a + 1) for j in range(top // b + 1) if i + j >= m}
+    power = max((x for x in range(top) if x not in sums), default=-1) + 1
+    return min(power, c + rank * delta + m)
+
+
+def _free_count(a: int, b: int, rank: int, field: GaloisField, m: int, K: int,
+                work: list[int], budget: int) -> int:
+    """#codimension-m subspaces of R^n / T^K O^n stable under T^a and T^b. The basis
+    T^s e_i, s in <a, b>, s < K, is ordered by (s, i); both operators raise it."""
+    semigroup = [s for s in range(K) if _in_semigroup(s, a, b)]
+    index = {(s, i): p for p, (s, i) in enumerate((s, i) for s in semigroup for i in range(rank))}
+    maps = tuple(tuple(index.get((s + g, i), -1) for s in semigroup for i in range(rank)) for g in (a, b))
+    return _stable_subspace_count(len(index), maps, field, m, work, budget)
+
+
+def _free_args(a: int, b: int, rank: int, q: int, m_max: int, budget: int) -> GaloisField:
+    gap_poset(a, b)
+    if type(q) is not int or q not in CENSUS_FIELDS or type(rank) is not int \
+            or not 1 <= rank <= MAX_FREE_RANK:
+        raise HjoHold("FIELD_OR_RANK_INVALID")
+    if type(m_max) is not int or not 0 <= m_max <= MAX_FREE_COLENGTH:
+        raise HjoHold("COLENGTH_RANGE_INVALID")
+    if type(budget) is not int or budget < 1:
+        raise HjoHold("BUDGET_INVALID")
+    return _galois_field(q)
+
+
+def quot_free_counts(a: int, b: int, rank: int, q: int, m_max: int, *, budget: int = 2_000_000) -> list[int]:
+    """#R-submodules of R^n of colength m over GF(q), m = 0..m_max, R = F_q[[T^a,T^b]].
+
+    Exact enumeration, no formula from any paper. Refuses (BRUTE_FORCE_BUDGET_EXCEEDED)
+    rather than return a partial count once the series passes `budget` steps.
+    """
+    field = _free_args(a, b, rank, q, m_max, budget)
+    work = [0]
+    return [_free_count(a, b, rank, field, m, quot_free_cutoff(a, b, rank, m), work, budget)
+            for m in range(m_max + 1)]
+
+
+def quot_free_census(a: int, b: int, rank: int, q: int, colength_ceiling: int, *, budget: int) -> dict:
+    """quot_free_counts for colengths 0, 1, ... up to colength_ceiling, stopping at
+    the first colength that would take the series past `budget` steps. That
+    colength's partial count is discarded, never returned; `cumulative_work`
+    gives the steps spent after each colength returned."""
+    field = _free_args(a, b, rank, q, colength_ceiling, budget)
+    work = [0]
+    counts: list[int] = []
+    cumulative: list[int] = []
+    stop = "COLENGTH_CEILING"
+    for m in range(colength_ceiling + 1):
+        try:
+            counts.append(_free_count(a, b, rank, field, m, quot_free_cutoff(a, b, rank, m), work, budget))
+        except HjoHold as exc:
+            if str(exc) != "BRUTE_FORCE_BUDGET_EXCEEDED":
+                raise
+            stop = "WORK_CAP"
+            break
+        cumulative.append(work[0])
+    return {"counts": counts, "cumulative_work": cumulative,
+            "work_steps": cumulative[-1] if cumulative else 0, "stop": stop}
+
+
+def huang_jiang_two_strand_polynomial(b: int, rank: int, q: int) -> list[int]:
+    """N(t) = (t; q)_n Z(t) for R = F_q[[T^2, T^b]], b = 2k+1, from Huang-Jiang
+    arXiv:2312.12528v3 Thm 1.6 (proved there as Thm 10.1), at L = q:
+
+        N(t) = AG_n(1/q, q^n t; 2k+3),
+        AG_d(x, t; 2k+3) = (x;x)_d sum x^(sum n_i^2) t^(2 sum n_i)
+                           / ((x;x)_(d-n_1) (x;x)_(n_1-n_2) ... (x;x)_(n_k)),
+
+    over d >= n_1 >= ... >= n_k >= 0. Shares no code with the enumeration.
+    """
+    if type(b) is not int or b < 3 or b % 2 == 0:
+        raise HjoHold("PAIR_INVALID")
+    if type(rank) is not int or not 1 <= rank <= MAX_FREE_RANK:
+        raise HjoHold("FIELD_OR_RANK_INVALID")
+    if type(q) is not int or q not in CENSUS_FIELDS:
+        raise HjoHold("FIELD_ORDER_UNSUPPORTED")
+    k = (b - 1) // 2
+    x = Fraction(1, q)
+    poch = [Fraction(1)]
+    for i in range(1, rank + 1):
+        poch.append(poch[-1] * (1 - x ** i))
+    coeff = [Fraction(0)] * (2 * rank * k + 1)
+
+    def walk(level: int, prev: int, squares: int, total: int, denom: Fraction):
+        if level == k:
+            coeff[2 * total] += poch[rank] * x ** squares * Fraction(q) ** (2 * rank * total) / (denom * poch[prev])
+            return
+        for n in range(prev + 1):
+            walk(level + 1, n, squares + n * n, total + n, denom * poch[prev - n])
+
+    walk(0, rank, 0, 0, Fraction(1))
+    if any(c.denominator != 1 for c in coeff):
+        raise HjoHold("FORMULA_NOT_INTEGRAL")
+    return [int(c) for c in coeff]
+
+
+def huang_jiang_two_strand_counts(b: int, rank: int, q: int, m_max: int) -> list[int]:
+    """The colength 0..m_max counts N(t) / (t; q)_n of huang_jiang_two_strand_polynomial."""
+    if type(m_max) is not int or not 0 <= m_max <= 4 * MAX_FREE_COLENGTH:
+        raise HjoHold("COLENGTH_RANGE_INVALID")
+    out = (huang_jiang_two_strand_polynomial(b, rank, q) + [0] * (m_max + 1))[: m_max + 1]
+    for j in range(rank):
+        for i in range(1, m_max + 1):
+            out[i] += q ** j * out[i - 1]
+    return out
+
+
+def normalized_quot_coefficients(counts: list[int], rank: int, q: int) -> list[int]:
+    """The first len(counts) coefficients of (t; q)_n * sum_m counts[m] t^m."""
+    out = list(counts)
+    for j in range(rank):
+        out = [out[i] - (q ** j * out[i - 1] if i else 0) for i in range(len(out))]
+    return out
+
+
+def reflection_report(a: int, b: int, rank: int, q: int, counts: list[int]) -> dict:
+    """Test counts against Huang-Jiang arXiv:2312.12528 Thm 1.2 and Thm 1.5.
+
+    N = (t; q)_n Z is a polynomial with N(t) = q^(n^2 delta) t^(2 n delta) N(1/(q^n t)),
+    so N_k = 0 above 2 n delta and N_(2 n delta - k) = q^(n (n delta - k)) N_k. Only
+    the relations whose coefficients the counts reach are tested; none is assumed.
+    """
+    delta = gap_poset(a, b).delta
+    n = normalized_quot_coefficients(counts, rank, q)
+    top = 2 * rank * delta
+    high = len(n) - 1
+    vanishing = list(range(top + 1, high + 1))
+    pairs = [k for k in range(rank * delta) if top - k <= high]
+    failed = [k for k in vanishing if n[k]] + \
+             [k for k in pairs if n[top - k] != q ** (rank * (rank * delta - k)) * n[k]]
+    if not vanishing and not pairs:
+        status, holds = "TOO_SHORT_TO_TEST", None
+    else:
+        status, holds = ("HOLDS", True) if not failed else ("FAILS", False)
+    return {"status": status, "holds": holds, "degree_bound": top, "normalized": n,
+            "nontrivial_pairs": len(pairs), "vanishing_checked": len(vanishing), "failed_at": failed}
 
 
 # --------------------------------------------------------------------------
