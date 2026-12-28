@@ -56,6 +56,9 @@ include = ["szl_khipu*"]
 szl_khipu = [
   "py.typed",
   "page.html",
+  "console/index.html",
+  "console/console.css",
+  "console/console.js",
   "szl/SOURCE.json",
   "szl/VENDORED.json",
   "szl/*.css",

@@ -3,6 +3,8 @@
 All notable changes to `szl-khipu` are recorded here. PyPI currently serves **0.2.4**; 0.2.5 and 0.2.6 were tagged and released on GitHub but never reached PyPI, and `pyproject.toml` on main declares **0.2.7**. Publishing 0.2.7 is a separate, owner-approved step (wiring census B10). Nothing in this file is a publication claim.
 
 ## [0.2.7] - unreleased (pyproject on main)
+- feat(console): `szl-khipu console`, a web page and server for testing rules on 619 real khipus. A rule is frozen before it is counted, and models are blind-tested against scrambled copies.
+- fix(okr): the value-rule audit reads the older label format in full and refuses files it cannot cover; the structure READMEs state what those datasets cannot show.
 - fix(release): align package metadata and lock for v0.2.7 (#200, 767f835)
 - ci(hygiene): wire the canonical repo-hygiene gate (6102259)
 - docs(hygiene): add missing README sections and CITATION.cff (f04d378)

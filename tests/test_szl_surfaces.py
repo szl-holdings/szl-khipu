@@ -32,6 +32,7 @@ PAGES = {
     "szl_khipu/page.html": ("./szl/szl-design-system.css",),
     "docs/index.html": ("./szl/szl-design-system.css",),
     "atelier-space/index.html": ("./szl/szl-design-system.css", "./styles.css"),
+    "szl_khipu/console/index.html": ("./szl/szl-design-system.css", "./console.css"),
 }
 SURFACE_SOURCES = (
     *PAGES,
@@ -40,6 +41,8 @@ SURFACE_SOURCES = (
     "atelier-space/styles.css",
     "atelier-space/app.js",
     "spaces/app.py",
+    "szl_khipu/console/console.css",
+    "szl_khipu/console/console.js",
 )
 COLOR_LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(")
 WEBFONT = re.compile(r"@font-face|\.woff2?\b|fonts\.googleapis|fonts\.gstatic|fontshare|use\.typekit", re.IGNORECASE)
@@ -113,12 +116,16 @@ class SzlSurfaceContract(unittest.TestCase):
         for page in ("szl_khipu/page.html", "docs/index.html"):
             self.assertEqual(_text(page).count('class="orbit-rule__node"'), 1)
             self.assertNotIn("btn-primary", _text(page))
+        # The console's one coral moment is its main action.
+        self.assertEqual(_text("szl_khipu/console/index.html").count("btn-primary"), 1)
+        self.assertNotIn("btn-primary", _text("szl_khipu/console/console.js"))
 
     def test_package_ships_its_szl_export(self) -> None:
         project = tomllib.loads(_text("pyproject.toml"))
         patterns = project["tool"]["setuptools"]["package-data"]["szl_khipu"]
         root = ROOT / "szl_khipu"
-        for path in (root / "szl").rglob("*"):
+        served = [root / "console" / name for name in ("index.html", "console.css", "console.js")]
+        for path in [*(root / "szl").rglob("*"), *served]:
             if path.is_file():
                 relative = path.relative_to(root).as_posix()
                 with self.subTest(file=relative):

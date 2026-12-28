@@ -140,6 +140,47 @@ Gold = OPEN. Proof teal = LIVE. Never green-as-proven. Energy UNAVAILABLE. Conje
 
 Static JS silhouette (not the NumPy kernel): [docs/index.html](docs/index.html) · live at [holdings.a-11-oy.com/khipu/](https://holdings.a-11-oy.com/khipu/) (served by [szl-holdings/szl-holdings.github.io](https://github.com/szl-holdings/szl-holdings.github.io/blob/main/khipu/index.html)). The former `khipu-pages` repository is archived.
 
+## Khipu console
+
+A web page for testing ideas about real khipus without fooling yourself. It uses the 619 khipus from the
+[Open Khipu Repository](https://doi.org/10.5281/zenodo.18025748) that ship with this package.
+
+```bash
+szl-khipu console               # http://127.0.0.1:28960, with Kimi and Nemotron through this machine's Ollama
+szl-khipu console --no-models   # rules only; nothing leaves the machine
+```
+
+- **Test a rule.** Pick a rule, such as "a top cord adds up the group beside it", and freeze it. Only then does the
+  code count it and compare the count with chance. Each khipu has a 5% allowance for lucky passes, shared out in advance
+  over every rule that could be tested on it, so trying more rules does not make a lucky pass more likely.
+- **Blind-test the models.** Code hides two to five numbers. Each model fills them in twice: on the real khipu, and on a
+  copy with its numbers shuffled. It is not told which is which. A model that picks up the khipu's own patterns does
+  better on the real one. Plain code that knows only the two sum rules takes the same test, as the mark to beat.
+- **Read the record.** Every frozen rule and result goes into a hash chain, `ledger.jsonl` in the `--data` folder, so a
+  changed entry no longer fits. Each entry is also drawn as a small khipu whose last cord adds up the others.
+
+**The models never decide anything.** Code hides, counts and scores. They can suggest rules, but a person freezes them. A
+call that fails or is cut off is recorded as failed. It is not retried, and it is not scored.
+
+**What leaves the machine.** Kimi and Nemotron run in Ollama's cloud. A blind test sends the cords' order, numbers and
+colours, without the khipu's name. Asking for suggestions sends the layout and the commonest colour codes.
+
+**On a tailnet.** Give it one Tailscale address and the logins that may use it. It asks the local Tailscale daemon who each
+caller is. Without a list of logins it refuses to listen beyond this machine.
+
+```bash
+szl-khipu console --host 100.64.0.1 --name server.example.ts.net --allow-login you@example.com
+```
+
+Limits:
+
+- It tests patterns in recorders' transcriptions. It does not decipher khipus.
+- 110 of the 619 khipus have enough room for sums to be blind-tested.
+- Every number a model sees is multiplied by one secret factor, so a number remembered from the published khipu is wrong. A
+  model that worked out the factor and recognised the khipu could still undo it.
+- The record shows tampering but cannot prevent it, and it is not signed. Someone who controls the folder could rewrite all
+  of it. The page remembers the last entry it saw and warns if that entry has changed.
+
 ## Quickstart
 
 ### Lambda (advisory)
