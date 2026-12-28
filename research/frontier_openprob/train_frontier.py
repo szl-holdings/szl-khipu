@@ -94,6 +94,7 @@ def main():
             leak_drop[r.get("src_dataset", "?")] = leak_drop.get(r.get("src_dataset", "?"), 0) + 1
         else:
             rows.append(r)
+    n_after_leak = len(rows)
     src_kept = {}
     if SOURCES_RE:
         rx = re.compile(SOURCES_RE, re.I)
@@ -117,7 +118,7 @@ def main():
             if new != m["content"]: n_cite += 1; m["content"] = new
         log("citations stripped from", n_cite, "targets")
     if MAX_ROWS: rows = rows[:MAX_ROWS]
-    log("leak_filter dropped", sum(leak_drop.values()), "kept", len(rows))
+    log("leak_filter dropped", sum(leak_drop.values()), "kept", n_after_leak, "after source filter, cap and row limit", len(rows))
     if os.environ.get("FT_LOCAL_BASE"):
         base_rev, base_dir = "local", os.environ["FT_LOCAL_BASE"]
     else:
@@ -159,7 +160,7 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * max(0.05, 1 - s / max(1, total)))
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     model.train(); step, micro, losses, t0, toks = 0, 0, [], time.time(), 0
-    oom_windows, oom_micro = 0, 0
+    oom_windows, oom_micro, window_rows = 0, 0, 0
     for ep, bl in enumerate(plan):
         micro = 0
         for bi, b in enumerate(bl):
@@ -169,20 +170,21 @@ def main():
             att = torch.tensor([[1] * len(ex[i][0]) + [0] * (L - len(ex[i][0])) for i in b], device=DEV)
             try:
                 loss = sel_loss(model, ids, att, lab) / ACCUM
-                loss.backward(); micro += 1; toks += int(att.sum())
+                loss.backward(); micro += 1; toks += int(att.sum()); window_rows += len(b)
             except (torch.OutOfMemoryError, RuntimeError) as err:
                 if "out of memory" not in str(err).lower():
                     raise
                 # Drop the whole accumulation window: its partial gradients are not trustworthy after an OOM.
                 del ids, lab, att
                 opt.zero_grad(set_to_none=True); torch.cuda.empty_cache()
-                oom_windows += 1; oom_micro += len(b); micro = 0
+                # Count every row whose gradient is discarded: earlier micro-batches in this window plus the one that failed.
+                oom_windows += 1; oom_micro += window_rows + len(b); micro = 0; window_rows = 0
                 log("OOM_SKIP window", oom_windows, "micro_len", L, "rows", len(b))
                 if oom_windows > 25: raise
                 continue
             if micro % ACCUM == 0 or bi == len(bl) - 1:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                opt.step(); sched.step(); opt.zero_grad(); step += 1
+                opt.step(); sched.step(); opt.zero_grad(); step += 1; window_rows = 0
                 losses.append(round(float(loss) * ACCUM, 4))
                 if step % 10 == 0 or step == total:
                     el = time.time() - t0
@@ -197,7 +199,7 @@ def main():
     if os.path.exists(os.path.join(final, "README.md")): os.remove(os.path.join(final, "README.md"))
     receipt = {"schema": "szl.train.receipt/v1", "status": "MEASURED", "promotion": "HOLD", "energy": "NOT_MEASURED", "signature": "UNSIGNED",
                "finished_at": now(), "seconds": round(time.time() - t0, 1), "base": {"repo": BASE, "revision": base_rev},
-               "data": {"repo": MIX_REPO, "revision": MIX_REV, "train_sha256": MIX_SHA, "rows_in_file": len(rows_all), "rows_after_leak_filter": len(rows),
+               "data": {"repo": MIX_REPO, "revision": MIX_REV, "train_sha256": MIX_SHA, "rows_in_file": len(rows_all), "rows_after_leak_filter": n_after_leak, "rows_after_source_filter": len(rows),
                         "leak_filter_dropped": leak_drop, "narrow_sources_re": SOURCES_RE, "narrow_source_cap": SOURCE_CAP,
                         "narrow_rows_per_source": src_kept, "citations_stripped": n_cite, "leak_filter_regex_sha256": sha(LEAK.pattern.encode()), "examples": len(ex), "dropped_overlength": dropped},
                "hparams": {"lora_r": 32, "lora_alpha": 64, "lora_dropout": 0.05, "targets": TARGETS, "epochs": EPOCHS, "lr": LR, "token_budget_per_micro": TOK_BUDGET,

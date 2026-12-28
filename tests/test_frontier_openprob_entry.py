@@ -9,11 +9,13 @@ HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 
 class FakeApi:
-    def __init__(self, *a, **k): self.uploads = []
+    def __init__(self, *a, **k): self.uploads = []; self.folders = []; self.folder_error = None
     def create_repo(self, *a, **k): pass
     def file_exists(self, *a, **k): return False
     def upload_file(self, path_or_fileobj, path_in_repo, **k): self.uploads.append((path_in_repo, path_or_fileobj))
-    def upload_folder(self, **k): pass
+    def upload_folder(self, **k):
+        if self.folder_error: raise self.folder_error
+        self.folders.append(k.get("path_in_repo"))
 
 
 def fake_hub(snapshot_dir):
@@ -39,13 +41,14 @@ def done(api):
 
 
 class EntryStages(TestCase):
-    def run_stage(self, stage, snapshot_dir):
+    def run_stage(self, stage, snapshot_dir, train_rc=0, folder_error=None):
         hub, api = fake_hub(snapshot_dir)
+        api.folder_error = folder_error
         mod = import_isolated("frontier_entry")
         calls = []
         env = {"FRONTIER_STAGE": stage, "FT_REPO": "org/adapter", "FRONTIER_RUN": "e600", "HF_TOKEN": "x"}
         with mock.patch.dict(sys.modules, {"huggingface_hub": hub}), mock.patch.dict(os.environ, env), \
-                mock.patch.object(mod.subprocess, "call", lambda cmd, **k: calls.append((cmd, k.get("env") or {})) or 0):
+                mock.patch.object(mod.subprocess, "call", lambda cmd, **k: calls.append((cmd, k.get("env") or {})) or (train_rc if str(cmd[-1]).endswith("train_frontier.py") else 0)):
             mod.main()
         return api, calls
 
@@ -75,6 +78,37 @@ class EntryStages(TestCase):
         self.assertEqual(order, ["train_frontier.py", "frontier_eval.py"])
         evals = [e for c, e in calls if str(c[1]).endswith("frontier_eval.py")]
         self.assertEqual(evals[0]["EV_ADAPTER_DIR"], "/tmp/ft/final")
+
+
+    def test_upload_retry_goes_to_final_and_then_evaluates(self):
+        api, calls = self.run_stage("train", "/nonexistent", train_rc=4)
+        self.assertEqual(api.folders, ["final"])
+        self.assertTrue(any(str(c[1]).endswith("frontier_eval.py") for c, _ in calls))
+        self.assertEqual(done(api)[0]["status"], "MEASURED")
+
+    def test_failed_upload_retry_blocks_without_measuring(self):
+        api, calls = self.run_stage("train", "/nonexistent", train_rc=4, folder_error=RuntimeError("hub down"))
+        self.assertFalse(any(str(c[1]).endswith("frontier_eval.py") for c, _ in calls))
+        self.assertEqual(done(api), [{"status": "BLOCKED", "reason": "ADAPTER_UPLOAD_FAILED"}])
+
+
+class CrashMarker(TestCase):
+    def test_crash_writes_blocked_marker(self):
+        hub, api = fake_hub("/nonexistent")
+        mod = import_isolated("frontier_entry")
+        env = {"FRONTIER_STAGE": "eval", "FT_REPO": "org/adapter", "FRONTIER_RUN": "e600", "HF_TOKEN": "x"}
+        with mock.patch.dict(sys.modules, {"huggingface_hub": hub}), mock.patch.dict(os.environ, env):
+            mod.record_crash()
+        self.assertEqual(api.uploads[0][0], "eval/frontier-v1-e600/DONE.json")
+        self.assertEqual(json.loads(api.uploads[0][1]), {"status": "BLOCKED", "reason": "ENTRY_CRASH"})
+
+    def test_crash_without_repo_writes_nothing(self):
+        hub, api = fake_hub("/nonexistent")
+        mod = import_isolated("frontier_entry")
+        with mock.patch.dict(sys.modules, {"huggingface_hub": hub}), mock.patch.dict(os.environ, {"FRONTIER_STAGE": "prep"}, clear=False):
+            os.environ.pop("FT_REPO", None)
+            mod.record_crash()
+        self.assertEqual(api.uploads, [])
 
 
 class MaxNewTokens(TestCase):

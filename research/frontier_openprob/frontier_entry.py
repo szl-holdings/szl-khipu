@@ -64,12 +64,15 @@ def main():
     print("TRAIN_RC", rc, flush=True)
     up(api, repo, "/tmp/ft/train_log.txt", "train_log" + sfx + ".txt")
     if rc == 4:
+        # train_frontier.py saved the adapter but could not upload it. Retry to the same final/ path the eval stage reads;
+        # if it still fails, record BLOCKED rather than measuring an adapter that is not on the Hub.
         try:
-            api.upload_folder(repo_id=repo, folder_path="/tmp/ft/final", path_in_repo="final" + sfx, commit_message="adapter (entry retry)")
+            api.upload_folder(repo_id=repo, folder_path="/tmp/ft/final", path_in_repo="final", commit_message="adapter (entry retry)")
             print("ADAPTER_UPLOADED_BY_ENTRY", flush=True)
+            rc = 0
         except Exception as e:
             print("ADAPTER_UPLOAD_STILL_FAILING", repr(e)[:300], flush=True)
-        rc = 0
+            up(api, repo, json.dumps({"status": "BLOCKED", "reason": "ADAPTER_UPLOAD_FAILED"}).encode(), tag + "/DONE.json"); return
     if rc != 0:
         up(api, repo, json.dumps({"status": "BLOCKED", "reason": "TRAINING_FAILED rc=%d" % rc}).encode(), tag + "/DONE.json"); return
     eval_and_upload(api, repo, tag, "/tmp/ft/final")
@@ -84,7 +87,23 @@ def eval_and_upload(api, repo, tag, adapter_dir):
     up(api, repo, json.dumps({"status": "MEASURED" if rc == 0 else "BLOCKED", "eval_rc": rc, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode(), tag + "/DONE.json")
     return rc
 
+def record_crash():
+    """Best effort: an unhandled error writes a BLOCKED DONE.json so Salad's instance re-creation does not rerun the job forever."""
+    repo = os.environ.get("FT_REPO")
+    if os.environ.get("FRONTIER_STAGE") not in ("train", "eval") or not repo:
+        return
+    run = os.environ.get("FRONTIER_RUN", "")
+    tag = "eval/frontier-v1" + (("-" + run) if run else "")
+    try:
+        from huggingface_hub import HfApi
+        up(HfApi(token=os.environ.get("HF_TOKEN")), repo, json.dumps({"status": "BLOCKED", "reason": "ENTRY_CRASH"}).encode(), tag + "/DONE.json")
+    except Exception as e:
+        print("CRASH_MARKER_UPLOAD_FAILED", repr(e)[:200], flush=True)
+
+
 if __name__ == "__main__":
     try: main()
     except Exception:
         traceback.print_exc(); print("FRONTIER_ENTRY_FAILED", flush=True)
+        record_crash()
+        sys.exit(1)

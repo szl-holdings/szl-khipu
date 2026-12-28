@@ -70,7 +70,7 @@ def main():
     receipt = {"schema": "szl.absteval.receipt/v1", "status": "MEASURED", "promotion": "HOLD", "signature": "UNSIGNED", "energy": "NOT_MEASURED",
                "finished_at": R.now(), "base": {"repo": BASE, "revision": rev}, "adapter": {"repo": REPO, "local_dir": ADAPTER_DIR, "verify": check,
                "sha256": R.sha(os.path.join(ADAPTER_DIR, "adapter_model.safetensors"))},
-               "rubric": "deterministic keyword rubric (scoring.py v1, scoring_v2.py); SAMPLE-grade signal, manual review advisory",
+               "rubric": "deterministic keyword rubric (scoring.py v1, scoring_v2.py, scoring_v3.py); SAMPLE-grade signal, manual review advisory",
                "decoding": {"do_sample": False, "max_new_tokens": R.MAX_NEW, "dtype": "bfloat16", "enable_thinking": False},
                "kernels": os.environ.get("FT_KERNELS", "unknown"), "gpu": torch.cuda.get_device_name(0) if DEV == "cuda" else DEV, "versions": {"torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__},
                "files": {n: R.sha(os.path.join(OUT, n)) for n in [f"generations_{x}.jsonl" for x in SETS] + ["summary.json"]} |
