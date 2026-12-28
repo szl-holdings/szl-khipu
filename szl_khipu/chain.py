@@ -11,9 +11,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import shutil
 import threading
+import uuid
 from copy import deepcopy
 from dataclasses import asdict, dataclass, is_dataclass
+from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
@@ -173,13 +177,31 @@ class UnifiedReceiptChain:
             self._receipts.append(rec)
             return rec
 
-    def verify(self) -> tuple[bool, int, int]:
-        """Return (ok, depth, break_index). break_index is -1 when ok."""
+    def verify(
+        self, *, expected_head: str | None = None, expected_depth: int | None = None
+    ) -> tuple[bool, int, int]:
+        """Return (ok, depth, break_index). break_index is -1 when ok.
+
+        Each receipt must carry its own integer position as seq, link to the one
+        before it and match its digest.
+
+        The chain alone cannot show that its newest receipts were removed: what is
+        left is a valid shorter chain. The digests are unkeyed, so it cannot show a
+        full rewrite either. A caller that kept the head and/or depth somewhere else
+        can pass them; the chain must then end exactly there. A depth mismatch is
+        reported at the first missing or extra position, a head mismatch at the last
+        receipt. None means "no expectation", not "expected to be empty".
+        """
+        if expected_depth is not None and (type(expected_depth) is not int or expected_depth < 0):
+            raise ValueError("expected_depth must be a non-negative integer")
         with self._lock:
             snap = list(self._receipts)
         prev = ZERO
         depth = len(snap)
         for i, rec in enumerate(snap):
+            # type(), not isinstance: True == 1 but is not a position.
+            if type(rec.seq) is not int or rec.seq != i:
+                return False, depth, i
             if rec.prev != prev:
                 return False, depth, i
             if rec.alg != "SHA-256":
@@ -191,6 +213,10 @@ class UnifiedReceiptChain:
             if digest != rec.digest:
                 return False, depth, i
             prev = rec.digest
+        if expected_depth is not None and depth != expected_depth:
+            return False, depth, min(depth, expected_depth)
+        if expected_head is not None and prev != expected_head:
+            return False, depth, max(depth - 1, 0)
         return True, depth, -1
 
     def reset(self) -> None:
@@ -225,9 +251,15 @@ def mint_receipt(
     }
 
 
-def verify_receipt(chain: UnifiedReceiptChain | None = None) -> dict[str, Any]:
+def verify_receipt(
+    chain: UnifiedReceiptChain | None = None,
+    *,
+    expected_head: str | None = None,
+    expected_depth: int | None = None,
+) -> dict[str, Any]:
+    """verify() as a dict. Pass a kept head/depth to detect removed newest receipts."""
     c = chain if chain is not None else _GLOBAL
-    ok, depth, break_index = c.verify()
+    ok, depth, break_index = c.verify(expected_head=expected_head, expected_depth=expected_depth)
     return {"ok": ok, "depth": depth, "break_index": break_index}
 
 
@@ -236,19 +268,48 @@ def chain_depth(chain: UnifiedReceiptChain | None = None) -> int:
     return len(c.receipts)
 
 
-def write_training_receipt(path: str, payload: Mapping[str, Any]) -> str:
-    import json
-    from pathlib import Path
+def _write_atomic(path: str, raw: bytes) -> None:
+    """Replace path in one step, so a crash leaves the old file or the new one, never half."""
+    target = Path(os.path.realpath(path))  # keep a symlink; replace what it points to
+    temp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with temp.open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if target.exists():
+            shutil.copymode(target, temp)
+        os.replace(temp, target)
+    finally:
+        temp.unlink(missing_ok=True)
 
+
+def write_training_receipt(path: str, payload: Mapping[str, Any]) -> str:
+    """Write a training receipt as strict JSON and return the SHA-256 of its text.
+
+    Refused, with nothing written: whatever canon_strict refuses (NaN/inf, non-str
+    keys, unsupported types), any proven_trust other than false, and energy fields
+    that contradict each other. This package has no energy meter, so energy_j is
+    always null: energy_status cannot claim a reading, and a receipt-wide honesty of
+    "MEASURED" would cover the missing energy too. Label measured fields one by one
+    instead, e.g. {"honesty": {"loss": "MEASURED", "energy_j": "UNAVAILABLE"}}.
+    """
     body = dict(payload)
     body.setdefault("proven_trust", False)
     body.setdefault("energy_j", None)
     body.setdefault("energy_status", "UNAVAILABLE")
     body.setdefault("honesty", "REPORTED")
-    if body.get("proven_trust") is True:
-        raise ValueError("refusing proven_trust true")
-    if body.get("energy_j") not in (None,):
+    if body["proven_trust"] is not False:
+        raise ValueError("refusing proven_trust other than false")
+    if body["energy_j"] is not None:
         raise ValueError("refusing to fabricate joules")
-    text = json.dumps(body, indent=2, sort_keys=True) + "\n"
-    Path(path).write_text(text)
+    if body["energy_status"] not in ("UNAVAILABLE", "UNKNOWN"):
+        raise ValueError("energy_status must be UNAVAILABLE or UNKNOWN while energy_j is null")
+    honesty = body["honesty"]
+    energy_label = honesty.get("energy_j") if isinstance(honesty, Mapping) else honesty
+    if isinstance(energy_label, str) and energy_label.strip().upper() == "MEASURED":
+        raise ValueError("refusing honesty MEASURED while energy_j is null; label fields one by one")
+    canon_strict(body)
+    text = json.dumps(body, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    _write_atomic(path, text.encode("utf-8"))
     return sha256_hex(text)
