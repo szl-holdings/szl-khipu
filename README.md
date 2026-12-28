@@ -183,6 +183,11 @@ caller is. Without a list of logins it refuses to listen beyond this machine. On
 szl-khipu console --host 100.64.0.1 --name server.example.ts.net --allow-login you@example.com
 ```
 
+To keep it running on a Linux server, run [scripts/install_console.sh](scripts/install_console.sh) there with the full id of
+the commit you want. It sets up a user service on the server's Tailscale address, open to the server's owner only. A new
+version must start before it replaces the old one, and the old one comes back if the new one does not answer. If the server
+belongs to a tag and not to a person, it stops and asks you to name a login first.
+
 Limits:
 
 - It tests patterns in recorders' transcriptions. It does not decipher khipus.

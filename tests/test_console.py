@@ -92,9 +92,16 @@ class Rules(unittest.TestCase):
 
     def test_places_are_exactly_the_cords_a_sum_rule_could_be_true_for(self):
         """Give each cord every total on the khipu in turn. The engine must find a match at the counted places and nowhere else."""
-        for name in ("KH0405", "KH0055", "KH0109", "KH0277", "KH0129"):
-            shape = okr._Structure(khipu(name))
-            numbers = okr._value_vector(shape)
+        def cases():
+            for name in ("KH0025", "KH0078", "KH0129", "KH0148", "KH0320", "KH0381", "KH0405", "KH0577"):
+                shape = okr._Structure(khipu(name))
+                numbers = okr._value_vector(shape)
+                yield name, shape, numbers
+                # Barer than any real khipu: one number in every second group, so a sum beside a top cord would have to cross an empty one.
+                lone = {g[0] for g in shape.groups[::2]}
+                yield name + ", bare", shape, [10 if i in lone else 0 if i in shape.group_of else v for i, v in enumerate(numbers)]
+
+        for name, shape, numbers in cases():
             sizes = [sum(numbers[i] for i in g) for g in shape.groups]
             totals = {sum(sizes[a:b]) for a in range(len(sizes)) for b in range(a + 1, a + 4)}
             totals |= {sum(numbers[i] for i in rest) for _, rest in shape.r1 + shape.r4}
@@ -120,6 +127,9 @@ class Rules(unittest.TestCase):
         self.assertEqual(bench.verdict(best, bench.bar(k, "colour_first"))["verdict"], "NOT_TESTABLE")
         self.assertEqual(bench.run(made([[("A", 1), ("A", 2), ("A", 3)]] * 2), "largest_first", {})["least"], round(1 / 9, 6))
         self.assertGreater(bench.run(made([[("A", 1), ("B", 2)]] * 2), "colour_repeat", {})["least"], 0.4)
+        big = bench.run(khipu("KH0057"), "colour_repeat", {})
+        self.assertLess(big["least"], bench.bar(khipu("KH0057"), "colour_repeat"), "a higher count than the one found would have passed")
+        self.assertEqual(bench.verdict(big, bench.bar(khipu("KH0057"), "colour_repeat"))["verdict"], "COULD_BE_LUCK")
         for name in ("KH0405", "KH0061", "KH0428"):
             for colour in bench.colours(khipu(name)):
                 got = bench.run(khipu(name), "colour_first", {"colour": colour})
@@ -151,6 +161,14 @@ class Rules(unittest.TestCase):
         got = bench.run(made([[("A", 12), ("B", 4), ("C", 8)]]), "end_sum", {}, trials=99)
         self.assertEqual((got["expected"], got["p"]), (1.0, 1.0))
         self.assertNotEqual(*(bench.run(khipu("KH0055"), "branch_sum", {}, seed=n)["p"] for n in (1, 2)))
+
+    def test_each_rule_on_each_khipu_has_its_own_shuffles(self):
+        rules = [("KH0217", "top_sum"), ("KH0217", "end_sum"), ("KH0217", "colour_repeat"), ("KH0405", "top_sum")]
+        with unittest.mock.patch.object(bench.random, "Random", wraps=bench.random.Random) as drawn:
+            for name, test in rules * 2:
+                bench.run(khipu(name), test, {}, trials=1)
+        seeds = [call.args[0] for call in drawn.call_args_list]
+        self.assertEqual((len(set(seeds)), seeds[4:]), (4, seeds[:4]))
 
     def test_repeated_colour_orders_against_known_chances(self):
         def two(a, b):
@@ -435,6 +453,7 @@ class BlindTest(unittest.TestCase):
             rows = blind._stretch(blind._blocks(made([[("A", 4), ("B", 5)], [("A", 7), ("B", 8)], [("A", 10), ("B", 20)]], tops)))
             return blind.sum_rule(rows, [next(r["id"] for r in rows if r["value"] == 7)])
         self.assertEqual(answer([(1, 9), (2, 15)]), [7])  # the first top cord adds up the group before it, so the second should too
+        self.assertEqual(answer([(2, 15)]), [None])  # no other sum holds here, so there is no reason to trust this one
         self.assertEqual(answer([(1, 9), (2, 15), (2, 30)]), [None])  # the third adds up the group after it: now 7, 22 and 1 are all on offer
 
     def test_neither_plain_code_nor_the_prompt_uses_a_hidden_number(self):
