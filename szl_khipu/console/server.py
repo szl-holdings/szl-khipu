@@ -617,7 +617,11 @@ def load_seats(path) -> tuple[models.Seat, ...]:
     rows = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise ValueError("the seats file must be a list of objects")
-    return tuple(models.Seat(**r) for r in rows)
+    try:
+        return tuple(models.Seat(**r) for r in rows)
+    except TypeError:  # a field is missing or unknown
+        raise ValueError("each model in the seats file needs name, model and where (in words, where it runs); "
+                         "url, api, think and max_tokens are optional") from None
 
 
 def add_arguments(p: argparse.ArgumentParser) -> None:

@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONSOLE = Path(server.__file__).resolve().parent
 LOG_MESSAGE, server.Handler.log_message = server.Handler.log_message, lambda *args: None  # keep test output readable
 CORPUS = okr.load_corpus()
+DEEP = '{"rules": ' + "[" * 99_999 + "]" * 99_999 + "}"  # sound JSON, but nested too deep to read
 KIMI, NEMOTRON = server.DEFAULT_SEATS
 
 
@@ -283,7 +284,7 @@ class Record(unittest.TestCase):
     def test_a_broken_record_stops_the_server_from_starting(self):
         whole = self.path.read_bytes()
         # In the last one a reader meets a false body first, and a JSON parser keeps the true one after it.
-        for damage in (whole[:-5], whole[:-1], whole.replace(b'"n":2', b'"n":3'), whole + b"not json\n", whole + b"\n",
+        for damage in (whole[:-5], whole[:-1], whole.replace(b'"n":2', b'"n":3'), whole + b"not json\n", whole + b"\n", whole + DEEP.encode() + b"\n",
                        whole.replace(b'{"body":', b'{"body":{"n":7},"body":', 1)):
             self.path.write_bytes(damage)
             with self.assertRaises(ledger.LedgerHold):
@@ -335,6 +336,13 @@ class Record(unittest.TestCase):
             self.assertEqual(self.path.read_bytes(), whole)
         ledger.os.utime(self.path, (1, 1))
         self.book.append("freeze", {"what": "rule", "khipu": "KH0405", "n": 4})  # another date on the same contents is no change
+        ours, date = self.path.read_bytes(), self.path.stat().st_mtime_ns
+        time.sleep(0.02)  # the file system's clock ticks every few milliseconds
+        self.path.write_bytes(ours.replace(b'"n":4', b'"n":9'))
+        ledger.os.utime(self.path, ns=(date, date))  # the old size and the old date, but not the old contents
+        with self.assertRaisesRegex(ledger.LedgerHold, "not the one this server wrote"):
+            self.book.append("freeze", {"what": "rule", "khipu": "KH0405", "n": 5})
+        self.path.write_bytes(ours)
         other = ledger.Ledger(self.path)  # a second server on the same folder
         other.append("freeze", {"what": "rule", "khipu": "KH0405", "n": 5})
         with self.assertRaisesRegex(ledger.LedgerHold, "not the one this server wrote"):
@@ -374,11 +382,19 @@ class Start(unittest.TestCase):
         twice.write_text('[{"name": "person", "model": "m", "where": "this server"}]')
         nowhere = Path(tempfile.mkdtemp()) / "seats.json"
         nowhere.write_text('[{"name": "Local", "model": "m"}]')
+        busy = Path(tempfile.mkdtemp())
+        held = ledger.claim(busy)
+        self.addCleanup(held.close)
+        typo = Path(tempfile.mkdtemp()) / "seats.json"
+        typo.write_text('[{"name": "Local", "model": "m", "where": "this server", "thinking": true}]')
         for bad, why in ((["--allow-login", " "], "login name"), (["--host", "100.64.0.1"], "without a list"), (["--host", "nonsense"], "nonsense"),
                          (["--host", "0.0.0.0", "--allow-login", "me@example.com"], "every network"), (["--seats", "/no/such/file"], "No such file"),
-                         (["--seats", str(twice)], "seat names"), (["--seats", str(nowhere)], "where"), (["--port", str(taken.server_address[1])], "in use")):
+                         (["--seats", str(twice)], "seat names"), (["--seats", str(nowhere)], "needs name, model and where"),
+                         (["--seats", str(typo)], "think and max_tokens are optional"),
+                         (["--data", str(busy)], "already using"), (["--port", str(taken.server_address[1])], "in use")):
             said = io.StringIO()
-            with self.subTest(bad), contextlib.redirect_stderr(said):
+            never = unittest.mock.patch.object(server.Server, "serve_forever", lambda web: None)  # should it start after all, end at once
+            with self.subTest(bad), never, contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(server.serve(parser.parse_args(["--data", tempfile.mkdtemp(), "--port", "0", *bad])), 1)
             self.assertEqual(said.getvalue().count("\n"), 1)
             self.assertIn(why, said.getvalue())
@@ -509,8 +525,8 @@ class BlindTest(unittest.TestCase):
 
     def test_replies_are_read_strictly(self):
         self.assertEqual(blind.parse('Sure:\n```json\n{"H1": 12, "H2": null, "H3": "40"}\n```', 4), [12, None, 40, None])
-        for bad in ("", "no json", "[1]", '{"H1": 1.5}', '{"H1": true}', '{"H1": -3}', '{"H1": "about 5"}', '{"H1": 1', '{"H1": [2]}'):
-            with self.subTest(bad), self.assertRaises(blind.BlindHold):
+        for bad in ("", "no json", "[1]", DEEP, '{"H1": 1.5}', '{"H1": true}', '{"H1": -3}', '{"H1": "about 5"}', '{"H1": 1', '{"H1": [2]}'):
+            with self.subTest(bad[:40]), self.assertRaises(blind.BlindHold):
                 blind.parse(bad, 1)
 
     def test_scores_and_statistics(self):
@@ -639,6 +655,7 @@ class ModelClient(unittest.TestCase):
             "usage limit": (429, {"error": "limit"}, "usage limit"),
             "server error": (500, b"<html>", "HTTP 500"),
             "not json": (200, b"<html>", "valid JSON"),
+            "nested too deep": (200, DEEP.encode(), "valid JSON"),
             "error field": (200, {"error": "cannot open /home/x"}, "reported an error$"),
             "refused setting": (400, {"error": "max_tokens (9) exceeds 5", "signin_url": "http://x"}, "HTTP 400$"),
             "openai style": (404, {"error": {"message": "no such model"}}, "HTTP 404$"),
@@ -674,7 +691,8 @@ class ModelClient(unittest.TestCase):
                 models.Seat("x", "y", "z", url)
 
     def test_bad_settings_are_refused(self):
-        for bad in ({"think": "max"}, {"think": 1.5}, {"max_tokens": 0}, {"max_tokens": True}, {"api": "openai", "think": "low"}, {"api": "x"}, {"where": ""}):
+        for bad in ({"think": "max"}, {"think": 1.5}, {"max_tokens": 0}, {"max_tokens": True}, {"api": "openai", "think": "low"}, {"api": "x"}, {"where": ""},
+                    {"name": 5}, {"model": None}, {"where": ["here"]}, {"url": 5}, {"url": "http://127.0.0.1:99999"}, {"url": "http://127.0.0.1:x"}):
             with self.subTest(bad), self.assertRaises(ValueError):
                 models.Seat(**{"name": "x", "model": "y", "where": "z", **bad})
 
@@ -798,6 +816,8 @@ class Web(unittest.TestCase):
         self.call("/api/show", {"khipu": "KH0405"})
         self.call("/api/look", {"id": self.freeze("end_sum")[1]["id"]})
         self.assertAlmostEqual(luck(), 2 * bench.ALPHA, places=4)
+        self.blind("KH0217")  # its result shows some of the khipu's numbers
+        self.assertAlmostEqual(luck(), 3 * bench.ALPHA, places=4)
 
     def test_the_record_knows_when_numbers_were_shown(self):
         """The server gives out no number before that is on the record, so a rule cannot claim to be older than it is."""
@@ -996,7 +1016,7 @@ class Web(unittest.TestCase):
     def test_suggestions_that_fail_are_recorded_and_counted(self):
         for reply, why in ((models.ModelError("no answer within 600 seconds", "said by the server"), "no answer within 600 seconds"),
                            ("I would test the top cords.", "the reply holds no JSON object"), ('{"rules": 5}', "the reply holds no list of rules"),
-                           ("{" * 9000 + "}" * 9000, "the reply holds no JSON object")):
+                           (DEEP, "the reply holds no JSON object")):
             before = self.app.calls_today()
             body = self.ideas(reply)
             self.assertEqual((body["why"], body["rules"]), (why, []))

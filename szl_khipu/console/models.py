@@ -41,11 +41,12 @@ class Seat:
     max_tokens: int = 32_000  # thinking counts too; a reply that hits the limit is a failure
 
     def __post_init__(self) -> None:
+        if not all(isinstance(text, str) and text for text in (self.name, self.model, self.where, self.url)):
+            raise ValueError("a seat needs a name, a model and where it runs, all as text")
         parts = urlparse(self.url)
-        if self.api not in ("ollama", "openai") or parts.scheme != "http" or parts.hostname not in ALLOWED_HOSTS or parts.path not in ("", "/"):
+        if (self.api not in ("ollama", "openai") or parts.scheme != "http" or parts.hostname not in ALLOWED_HOSTS
+                or parts.path not in ("", "/") or parts.port == 0):  # reading the port refuses one that cannot be
             raise ValueError(f"seat {self.name}: use api ollama or openai on a loopback http address")
-        if not self.name or not self.model or not self.where:
-            raise ValueError("a seat needs a name, a model and where it runs")
         if self.think not in (None, True, False, "low", "medium", "high") or (self.think is not None and self.api != "ollama"):
             raise ValueError(f"seat {self.name}: think is true, false, low, medium or high, and only for api ollama")
         if not isinstance(self.max_tokens, int) or isinstance(self.max_tokens, bool) or self.max_tokens < 1:
