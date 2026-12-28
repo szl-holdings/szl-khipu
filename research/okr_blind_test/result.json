@@ -1,0 +1,214 @@
+{
+ "schema": "szl.okr_blind_test.result/v1",
+ "design_sha256": "f367c08f5c287d0e3b44d73f683dfc637870e76034c7c642fa63559ecd0bccc8",
+ "amendment_sha256": "6ad7d70d86211b882a61c5de8d207cf74d8734fbe1bad98baede290e39efacd4",
+ "hidden_numbers": 33,
+ "hidden_numbers_a_visible_sum_gives": {
+  "real": 13,
+  "twin": 0
+ },
+ "models": {
+  "Kimi": {
+   "refused_calls": 0,
+   "khipus": 8,
+   "not_counted": {},
+   "per_khipu": {
+    "KH0405": [
+     1,
+     0
+    ],
+    "KH0055": [
+     3,
+     0
+    ],
+    "KH0079": [
+     4,
+     0
+    ],
+    "KH0109": [
+     2,
+     0
+    ],
+    "KH0217": [
+     2,
+     0
+    ],
+    "KH0358": [
+     2,
+     0
+    ],
+    "KH0408": [
+     0,
+     0
+    ],
+    "KH0359": [
+     0,
+     0
+    ]
+   },
+   "right_from_a_visible_sum": 13,
+   "real": {
+    "right": 14,
+    "wrong": 15,
+    "blank": 4
+   },
+   "twin": {
+    "right": 0,
+    "wrong": 27,
+    "blank": 6
+   },
+   "chance_of_lead": 0.015625
+  },
+  "Nemotron": {
+   "refused_calls": 16,
+   "khipus": 7,
+   "not_counted": {
+    "KH0358": [
+     "real: cut off before an answer"
+    ]
+   },
+   "per_khipu": {
+    "KH0405": [
+     1,
+     0
+    ],
+    "KH0055": [
+     3,
+     0
+    ],
+    "KH0079": [
+     3,
+     0
+    ],
+    "KH0109": [
+     2,
+     0
+    ],
+    "KH0217": [
+     2,
+     0
+    ],
+    "KH0408": [
+     0,
+     0
+    ],
+    "KH0359": [
+     0,
+     0
+    ]
+   },
+   "right_from_a_visible_sum": 11,
+   "real": {
+    "right": 11,
+    "wrong": 15,
+    "blank": 2
+   },
+   "twin": {
+    "right": 0,
+    "wrong": 24,
+    "blank": 4
+   },
+   "chance_of_lead": 0.03125
+  }
+ },
+ "plain_code": {
+  "khipus": 8,
+  "not_counted": {},
+  "per_khipu": {
+   "KH0405": [
+    1,
+    0
+   ],
+   "KH0055": [
+    1,
+    0
+   ],
+   "KH0079": [
+    3,
+    0
+   ],
+   "KH0109": [
+    1,
+    0
+   ],
+   "KH0217": [
+    2,
+    0
+   ],
+   "KH0358": [
+    0,
+    0
+   ],
+   "KH0408": [
+    0,
+    0
+   ],
+   "KH0359": [
+    0,
+    0
+   ]
+  },
+  "right_from_a_visible_sum": 8,
+  "real": {
+   "right": 8,
+   "wrong": 4,
+   "blank": 21
+  },
+  "twin": {
+   "right": 0,
+   "wrong": 3,
+   "blank": 30
+  },
+  "chance_of_lead": 0.03125
+ },
+ "plain_code_improved_afterwards": {
+  "khipus": 8,
+  "not_counted": {},
+  "per_khipu": {
+   "KH0405": [
+    1,
+    0
+   ],
+   "KH0055": [
+    3,
+    0
+   ],
+   "KH0079": [
+    3,
+    0
+   ],
+   "KH0109": [
+    2,
+    0
+   ],
+   "KH0217": [
+    2,
+    0
+   ],
+   "KH0358": [
+    2,
+    0
+   ],
+   "KH0408": [
+    0,
+    0
+   ],
+   "KH0359": [
+    0,
+    0
+   ]
+  },
+  "right_from_a_visible_sum": 13,
+  "real": {
+   "right": 13,
+   "wrong": 7,
+   "blank": 13
+  },
+  "twin": {
+   "right": 0,
+   "wrong": 4,
+   "blank": 29
+  },
+  "chance_of_lead": 0.015625
+ }
+}

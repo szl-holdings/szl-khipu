@@ -2,9 +2,13 @@
 # (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
 """Khipu console: rules, ledger, blind test, model client, server and page wiring. No network, no model."""
 
+import ast
 import itertools
 import json
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -166,6 +170,28 @@ class Record(unittest.TestCase):
             self.assertEqual({r["type"] for r in okr.find_relations(receipt) if r["target"] == tops[-1]["id"]}, {"R2"})
             receipt["cords"][0]["knots"] = ledger._knots(okr.cord_value(receipt["cords"][0])["value"] + 1)
             self.assertFalse(ledger.check_knots(receipt))
+
+
+class InstalledPackage(unittest.TestCase):
+    def test_a_built_package_carries_the_khipu_data(self):
+        # An installed package has no research folder, so setup.py copies the data next to okr_khipu.
+        tree = ast.parse((ROOT / "setup.py").read_text(encoding="utf-8"))
+        data = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "DATA")
+        self.assertEqual(set(data), {okr.CORPUS_FILENAME, okr.RELATIONS_FILENAME, "LICENSE-OKR.txt"})
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp) / "szl_khipu"
+            shutil.copytree(ROOT / "szl_khipu", package, ignore=shutil.ignore_patterns("__pycache__"))
+            run = [sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {tmp!r}); from szl_khipu.cli import main; sys.exit(main())",
+                   "console", "--no-models", "--port", "0", "--data", str(Path(tmp) / "data")]
+            bare = subprocess.run(run, capture_output=True, text=True, timeout=60, check=False)
+            self.assertEqual((bare.returncode, bare.stderr.count("\n")), (1, 1), bare.stderr)  # one plain line, no traceback
+            for name in data:
+                shutil.copy(ROOT / "research/okr_corpus" / name, package)
+            with subprocess.Popen(run, stdout=subprocess.PIPE, text=True) as live:
+                address = json.loads(live.stdout.readline())["console"]
+                with urllib.request.urlopen(address + "readyz", timeout=20) as reply:
+                    self.assertEqual(json.load(reply)["corpus"]["khipus"], len(CORPUS["khipus"]))
+                live.terminate()
 
 
 class BlindTest(unittest.TestCase):

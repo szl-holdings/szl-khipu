@@ -154,10 +154,15 @@ szl-khipu console --no-models   # rules only; nothing leaves the machine
   code count it and compare the count with chance. Each khipu has a 5% allowance for lucky passes, shared out in advance
   over every rule that could be tested on it, so trying more rules does not make a lucky pass more likely.
 - **Blind-test the models.** Code hides two to five numbers. Each model fills them in twice: on the real khipu, and on a
-  copy with its numbers shuffled. It is not told which is which. A model that picks up the khipu's own patterns does
-  better on the real one. Plain code that knows only the two sum rules takes the same test, as the mark to beat.
+  copy with its numbers shuffled. It is not told which is which. A model that can use the khipu's own sums does better
+  on the real one. Plain code that knows the same two sum rules takes the same test, as the mark to beat.
 - **Read the record.** Every frozen rule and result goes into a hash chain, `ledger.jsonl` in the `--data` folder, so a
   changed entry no longer fits. Each entry is also drawn as a small khipu whose last cord adds up the others.
+
+**First result.** On 8 khipus on 2026-12-28, Kimi found 14 of 33 hidden numbers on the real khipus and none on the
+scrambled copies. Nemotron found 11 of 28 and none, on 7 khipus. Plain code finds 13 of the same 33, and guesses wrong far
+less often. The raw replies, the limits and a script that scores them again are in
+[research/okr_blind_test](research/okr_blind_test/README.md).
 
 **The models never decide anything.** Code hides, counts and scores. They can suggest rules, but a person freezes them. A
 call that fails or is cut off is recorded as failed. It is not retried, and it is not scored.
@@ -175,6 +180,8 @@ szl-khipu console --host 100.64.0.1 --name server.example.ts.net --allow-login y
 Limits:
 
 - It tests patterns in recorders' transcriptions. It does not decipher khipus.
+- The blind test tells the models the two kinds of sum that are already known. It tests whether they can use them, not
+  whether they can find something new.
 - 110 of the 619 khipus have enough room for sums to be blind-tested.
 - Every number a model sees is multiplied by one secret factor, so a number remembered from the published khipu is wrong. A
   model that worked out the factor and recognised the khipu could still undo it.

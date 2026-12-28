@@ -3,15 +3,16 @@
 """Blind test: hide a few numbers and ask who can work them out from the rest of the khipu.
 
 Every contestant gets the same task twice, in separate calls: once on the real khipu, once on a
-scrambled twin with the same cords, colours and sizes of number but the numbers shuffled. Only
-someone who picks up the khipu's own patterns does better on the real one.
+scrambled twin with the same cords, colours and sizes of number but the numbers shuffled. The task
+names the two known kinds of sum, so it asks who can use them, not who can find something new.
 
 Remembering a published khipu should not help either. Names and museum details are left out, cords are
 renumbered, colours become letters, and every number is multiplied by one secret factor, which keeps
 every sum but no published value. That makes recall hard, not impossible: a model that worked out the
 factor and recognised the khipu could still undo it.
 
-The baseline is plain code that knows only the two sum rules. A model has to beat it to add anything.
+The baseline is plain code that knows only two sum rules, and learns from the visible cords which of them
+this khipu follows. A model has to beat it to add anything.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from itertools import combinations, groupby
 
 from szl_khipu import okr_khipu as okr
 
-TASK = "szl.khipu_blind/v3"  # change this whenever the prompt or the hiding rule changes: results are pooled per task
+TASK = "szl.khipu_blind/v3"  # change this with the prompt, the hiding rule or the baseline: results are pooled per task
 FACTORS = (3, 7, 9, 11, 13, 17, 19)
 MAX_CORDS = 110
 MAX_HIDDEN = 5
@@ -67,7 +68,7 @@ def _stretch(blocks) -> list[dict]:
 
 
 def equations(rows) -> list[tuple[str, int, tuple[int, ...]]]:
-    """Places where a sum could be: a cord and its side cords, a top cord and each group next to it."""
+    """Places where a sum could be: a cord and its side cords, a top cord and the group just before or after it."""
     out, sides = [], {}
     for r in rows:
         if r["parent"] is not None:
@@ -80,7 +81,7 @@ def equations(rows) -> list[tuple[str, int, tuple[int, ...]]]:
             continue
         before = next((g for k, g in reversed(groups[:i]) if not isinstance(k, tuple)), None)
         after = next((g for k, g in groups[i + 1:] if not isinstance(k, tuple)), None)
-        out += [("top", ids[0], tuple(g)) for g in (before, after) if g and len(g) >= 2]
+        out += [(side, ids[0], tuple(g)) for side, g in (("before", before), ("after", after)) if g and len(g) >= 2]
     return out
 
 
@@ -211,26 +212,23 @@ def score(guesses, answers) -> dict:
 
 
 def sum_rule(rows, hidden) -> list[int | None]:
-    """Baseline in plain code: use a sum only if the same kind of sum holds elsewhere in this table."""
+    """Baseline in plain code: use a kind of sum only if it holds elsewhere in this table, the commonest kind first."""
     value = {r["id"]: (None if r["id"] in hidden else r["value"]) for r in rows}
     eqs = equations(rows)
-    holds = {kind: sum(value[t] is not None and value[t] > 0 and all(value[i] is not None for i in s)
-                       and sum(value[i] for i in s) == value[t] and sum(value[i] > 0 for i in s) >= 2
-                       for k, t, s in eqs if k == kind) for kind in ("top", "branch")}
+    holds = Counter(kind for kind, t, s in eqs if value[t] and None not in (parts := [value[i] for i in s])
+                    and sum(parts) == value[t] and sum(v > 0 for v in parts) >= 2)
     out: list[int | None] = []
     for cord in hidden:
-        offers = set()
+        offers: dict[int, int] = {}  # number offered -> how often its kind of sum holds here
         for kind, target, parts in eqs:
-            if not holds[kind] or cord not in (target, *parts):
-                continue
             rest = [value[i] for i in parts if i != cord]
-            if None in rest:
+            if not holds[kind] or cord not in (target, *parts) or None in rest or (cord != target and value[target] is None):
                 continue
-            if cord == target:
-                offers.add(sum(rest))
-            elif value[target] is not None and value[target] - sum(rest) > 0:
-                offers.add(value[target] - sum(rest))
-        out.append(offers.pop() if len(offers) == 1 else None)
+            number = sum(rest) if cord == target else value[target] - sum(rest)
+            if number > 0:
+                offers[number] = max(holds[kind], offers.get(number, 0))
+        best = [n for n, times in offers.items() if times == max(offers.values())]
+        out.append(best[0] if len(best) == 1 else None)
     return out
 
 

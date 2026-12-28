@@ -355,14 +355,15 @@ function paintScore(data) {
     $("score").replaceChildren(el("p", { textContent: "No blind test has been run yet." }));
     return;
   }
-  $("score-lead").textContent = "Totals from every blind test on this console. The last column is the chance of a lead this large if each khipu's real and scrambled copies were swapped at random. It is a running tally, so treat it as a guide.";
+  $("score-lead").textContent = "Totals from every blind test on this console. Wrong guesses count both copies; a number left blank is not a wrong guess. The last column is the chance of a lead this large if each khipu's real and scrambled copies were swapped at random. It is a running tally, so treat it as a guide.";
   $("score").replaceChildren(el("table", { className: "table" },
-    el("thead", {}, el("tr", {}, ...["Contestant", "Khipus", "Right on real", "Right on scrambled", "Chance of this lead"].map((h) => el("th", { scope: "col", textContent: h })))),
+    el("thead", {}, el("tr", {}, ...["Contestant", "Khipus", "Right on real", "Right on scrambled", "Wrong guesses", "Chance of this lead"].map((h) => el("th", { scope: "col", textContent: h })))),
     el("tbody", {}, ...data.seats.map((s) => el("tr", {},
       el("th", { scope: "row", textContent: [s.seat, thinking(s)].filter(Boolean).join(", ") }),
       el("td", { textContent: `${s.khipus}${s.runs > s.khipus ? ` in ${s.runs} tests` : ""}${s.failed ? ` (${s.failed} failed)` : ""}` }),
       el("td", { textContent: share(s.real_exact, s.real_total) }),
       el("td", { textContent: share(s.twin_exact, s.twin_total) }),
+      el("td", { textContent: share(s.real_wrong + s.twin_wrong, s.real_total + s.twin_total) }),
       el("td", { textContent: s.p === null ? "–" : small(s.p) }))))));
 }
 
