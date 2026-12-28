@@ -23,7 +23,7 @@ import unittest.mock
 from pathlib import Path
 
 from szl_khipu import okr_khipu as okr
-from szl_khipu.console import bench, blind, models, server
+from szl_khipu.console import bench, blind, ledger, models, server
 
 CORPUS = okr.load_corpus()
 SEATS = server.DEFAULT_SEATS
@@ -240,6 +240,7 @@ class Page(unittest.TestCase):
             self.assertIn(f"\n{word}\n", shown)
             self.assertEqual(tab.js("document.querySelector('#frozen .verdict').dataset.mark"), mark)
             tab.until("#rule-note", f"^Result: {word.lower()}")
+            self.assertEqual(tab.js("document.activeElement.id"), f"rule-{len(self.app.ledger.entries()) - 2}", "and stays with the rule")
             count = f"True for {want['observed']} of {want['places']} {rule['unit'][want['places'] != 1]}"
             needs = f"to hold up it must be {two_digits(verdict['bar'])} or less"
             if not want["places"]:
@@ -319,7 +320,7 @@ class Page(unittest.TestCase):
 
     def test_cords_hang_the_right_way_and_the_arrow_keys_follow_them(self):
         tab = self.tab
-        for name in ("KH0405", "KH0349"):  # with top cords, and with side cords on top cords
+        for name in ("KH0405", "KH0491"):  # with top cords, and with side cords that reach above them
             tab.open(f"{self.base}#{name}")
             self.show(name)
             place = tab.js("""(() => { const main = document.querySelector("#stage .main-cord").getBoundingClientRect(), svg = document.querySelector("#stage svg").getBoundingClientRect();
@@ -331,7 +332,7 @@ class Page(unittest.TestCase):
                 up |= {c["label"] for c in cords if c["parent"] in up}
             for i, middle, _, above, below in place:
                 self.assertEqual(middle < 0, cords[i]["label"] in up, cords[i]["label"])
-                self.assertGreaterEqual(min(above, below), -8, f"{cords[i]['label']} runs off the drawing")
+                self.assertGreaterEqual(min(above, below), 0, f"{cords[i]['label']} runs off the drawing")
         order = [i for i, *_ in sorted(place, key=lambda row: row[2])]
         tab.click(f"#stage [data-i='{order[4]}'] .hit")
         tab.js("document.getElementById('stage').focus()")
@@ -378,6 +379,18 @@ class Page(unittest.TestCase):
         self.assertNotIn("tomorrow", (Path(self.app.ledger.path)).read_text(encoding="utf-8"))
         tab.open(self.base + "#KH0405")
         self.assertNotIn("tomorrow", tab.until("#blind-result tbody", "usage limit"), "a server's own words are for whoever ran the test")
+
+    def test_a_long_khipu_is_tested_on_one_stretch_and_the_page_says_so(self):
+        tab, every = self.tab, len(khipu("KH0079")["cords"])
+        self.blind(tab, "KH0405")
+        self.assertNotIn("The models saw", tab.text("#blind-result p"), "they got all of it")
+        saw = self.blind(tab, "KH0079")["cords"]
+        self.assertLess(saw, every)
+        self.assertIn(f"The models saw {saw} of its {every} cords.", tab.text("#blind-result p"))
+        self.assertIn("It said: Come back tomorrow.", tab.text("#blind-result tbody"))
+        tab.pick("KH0405")  # a call failed there too, but what the server said on KH0079 is not about it
+        tab.until("#khipu-title", "KH0405")
+        self.assertNotIn("tomorrow", tab.until("#blind-result tbody", "usage limit"))
 
     def test_a_run_is_followed_from_any_page_and_the_buttons_wait(self):
         gate, tab = threading.Event(), self.tab
@@ -437,6 +450,21 @@ class Page(unittest.TestCase):
             tab.until("#ideas", re.escape(want))
             tab.until("#rule-note", "^The models have answered")
 
+    def test_an_idea_for_one_khipu_is_never_frozen_on_another(self):
+        tab, detail, slow = self.tab, self.app.detail, threading.Event()
+        self.addCleanup(slow.set)
+        self.replies = {"Kimi": '{"rules": [{"test": "end_sum", "why": "x"}]}', "Nemotron": "{}"}
+        tab.open(self.base + "#KH0405")
+        tab.click("#suggest")
+        tab.until("#rule-note", "^The models have answered")
+        with unittest.mock.patch.object(self.app, "detail", lambda key: (slow.wait(10) if key == "KH0079" else None, detail(key))[1]):
+            tab.pick("KH0079")
+            tab.click("#ideas button")  # still on screen while the next khipu is on its way
+            slow.set()
+            tab.until("#khipu-title", "KH0079")
+        time.sleep(0.3)
+        self.assertEqual([e["kind"] for e in self.app.ledger.entries()], ["ask", "suggest"])
+
     # ------------------------------------------------------------ when something is wrong
 
     def test_a_refused_request_is_an_error_and_changes_nothing(self):
@@ -453,9 +481,30 @@ class Page(unittest.TestCase):
         with unittest.mock.patch.object(bench, "run", side_effect=RuntimeError("broken")), contextlib.redirect_stderr(open(os.devnull, "w")):
             tab.click("#frozen button")
             self.assertEqual(tab.until("#rule-note", "error"), "Internal error.")
+        with unittest.mock.patch.object(self.app, "show", side_effect=ledger.LedgerHold("the disk is full")):
+            tab.click("label.switch")
+            self.assertEqual(tab.until("#cord", "disk"), "Nothing was written to the record: the disk is full.")
+        self.assertFalse(tab.js("document.getElementById('peek').checked"), "no numbers came, so the box must not say so")
         self.assertNotRegex(tab.text("#frozen li"), "Holds|Could|Not found")
         tab.click("#frozen button")
         tab.until("#frozen li", "Holds up")
+
+    def test_a_button_pressed_on_a_khipu_that_does_not_open_does_nothing_and_says_so(self):
+        tab, detail, slow = self.tab, self.app.detail, threading.Event()
+        self.addCleanup(slow.set)
+        tab.open(self.base + "#KH0405")
+        tab.click("#tests label", bench.TESTS["top_sum"]["title"])
+        with unittest.mock.patch.object(self.app, "detail", lambda key: (slow.wait(10) if key == "KH9999" else None, detail(key))[1]):
+            for button, note, want in (("#freeze", "#rule-note", "nothing was frozen"), ("#blind", "#blind-note", "no model was asked"), ("#suggest", "#rule-note", "no model was asked")):
+                slow.clear()
+                tab.pick("KH9999")
+                tab.click(button)
+                slow.set()
+                self.assertEqual(tab.until(note, want), f"That khipu could not be opened, so {want}.")
+        self.assertEqual(self.app.ledger.entries(), [])
+        tab.click("#freeze")  # the page has said what went wrong, so this press is meant for the khipu on screen
+        tab.until("#rule-note", "^Frozen as entry 0")
+        self.assertEqual(self.app.ledger.entries()[0]["body"]["khipu"], "KH0405")
 
     def test_a_damaged_record_is_named_on_opening_and_on_checking(self):
         tab, path = self.tab, Path(self.app.ledger.path)

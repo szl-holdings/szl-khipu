@@ -161,6 +161,8 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(got["p"], 2 / 3, delta=0.04)
         got = bench.run(made([[("A", 12), ("B", 4), ("C", 8)]]), "end_sum", {}, trials=99)
         self.assertEqual((got["expected"], got["p"]), (1.0, 1.0))
+        got = bench.run(khipu("KH0405"), "top_sum", {}, trials=99)
+        self.assertEqual((got["p"], got["least"]), (0.01, 0.01), "no shuffle came close, and that is one chance in 100, never none")
         self.assertNotEqual(*(bench.run(khipu("KH0055"), "branch_sum", {}, seed=n)["p"] for n in (1, 2)))
 
     def test_each_rule_on_each_khipu_has_its_own_shuffles(self):
@@ -1231,6 +1233,12 @@ class Page(unittest.TestCase):
         ids = set(re.findall(r'\bid="([a-z-]+)"', self.html))
         used = set(re.findall(r'\$\("([a-z-]+)"\)', self.js))
         self.assertEqual(used - ids, set())
+
+    def test_whatever_the_page_says_is_announced_to_a_screen_reader(self):
+        said = set(re.findall(r'\bsay\(\$\("([a-z-]+)"\)', self.js))
+        self.assertEqual(said, {"health", "cord", "rule-note", "blind-note", "verify-note"})
+        for line in said:
+            self.assertRegex(self.html, f'<p id="{line}" [^>]*(role="status"|aria-live="polite")')
 
     def test_verdicts_and_text_are_never_built_as_markup(self):
         self.assertEqual(set(re.findall(r"\b([A-Z_]+): \[", self.js)),

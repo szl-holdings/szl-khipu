@@ -205,15 +205,11 @@ async function peek() {
   }
 }
 
-// The last khipu asked for wins, whatever order the answers come in. Anything pressed meanwhile waits for it.
-let opening = Promise.resolve(true), turn = 0;
+// The last khipu asked for wins, whatever order the answers come in. A button pressed while one is opening waits for it, and does
+// nothing if it cannot be opened. Once the page has said so, the khipu still on screen can be used again.
+let opening = Promise.resolve(true), failed = null, turn = 0;
 function open(id) { return (opening = load(id, ++turn)); }
-
-async function ready() {
-  const ok = await opening;
-  if (!ok) opening = Promise.resolve(true);  // the press is dropped once; the khipu still on screen can be used again
-  return ok;
-}
+const ready = () => opening === failed || opening;
 
 async function load(id, mine) {
   try {
@@ -242,6 +238,7 @@ async function load(id, mine) {
     return true;
   } catch (error) {
     if (mine !== turn) return opening;
+    failed = opening;
     if (state.khipu) $("pick").value = state.khipu.id;
     say($("cord"), error.message, true);
     return false;
@@ -308,7 +305,8 @@ function returnTo(seq) {
 }
 
 async function freeze(test, params, by = "person", khipu = null) {
-  if (!(await ready()) || (khipu && khipu !== state.khipu.id)) return;
+  if (!(await ready())) return say($("rule-note"), "That khipu could not be opened, so nothing was frozen.", true);
+  if (khipu && khipu !== state.khipu.id) return;
   try {
     const r = await api("/api/freeze", { khipu: state.khipu.id, test, params, by });
     await Promise.all([open(state.khipu.id), refresh()]);
@@ -368,8 +366,9 @@ async function follow(job) {
 }
 
 async function ask(kind) {
-  if (state.run || !(await ready())) return;
+  if (state.run) return;
   const note = $(kind === "blind" ? "blind-note" : "rule-note");
+  if (!(await ready())) return say(note, "That khipu could not be opened, so no model was asked.", true);
   $("blind").disabled = $("suggest").disabled = true;
   try {
     const body = { khipu: state.khipu.id };
