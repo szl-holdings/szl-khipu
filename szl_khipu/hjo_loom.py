@@ -29,9 +29,18 @@ reaches the published statement by a route different from the paper's proof:
       formula. The brute-force counts, interpolated on their own, give the same
       polynomial wherever they number at least its degree + 1; that degree is
       read from the formula's polynomial, not from the enumeration.
+  V9  #Quot_m(R^N), R = F_q[[T^2, T^b]], by enumeration == Huang-Jiang Thm 1.6.
+  V10 For a >= 3, the R^N counts against Huang-Jiang Thms 1.2 and 1.5.
+  V11 The R^N counts against HJO Thm 1.3.
+  V12 The fat node x^u y^v = 0, by enumeration, against arXiv:2610.34676.
+  V13 first_deviation_from_fat_line: where R^N first leaves the fat line y^a = 0.
+  V14 fat_line_series: the fat line in every rank. free_module_polynomial: the
+      N(t) of R^N it fixes, with the published theorems, when N delta <= b + 2.
 
-These are finite checks of PUBLISHED theorems. They prove nothing new, do not
-replay the Lean certificate, and say nothing about historical Andean knowledge.
+V1-V12 are finite checks of PUBLISHED theorems. V13 and V14 compute statements
+proved by hand in research/hjo_loom/METHOD.md (v5, v6); those proofs are not
+machine-checked or refereed. Nothing here replays the Lean certificate, and
+nothing says anything about historical Andean knowledge.
 """
 from __future__ import annotations
 
@@ -71,7 +80,8 @@ __all__ = [
     "quot_free_cutoff", "quot_free_counts", "quot_free_census", "huang_jiang_two_strand_polynomial",
     "huang_jiang_two_strand_counts", "normalized_quot_coefficients", "reflection_report",
     "hjo_theorem_1_3_value", "theorem_1_3_report", "fat_node_counts", "hjo_fat_node_formula_counts",
-    "first_deviation_from_fat_line",
+    "first_deviation_from_fat_line", "fat_line_series", "free_module_low_coefficients",
+    "free_module_polynomial",
     "verify", "seal", "GOLDEN",
 ]
 
@@ -1199,8 +1209,114 @@ def first_deviation_from_fat_line(a: int, b: int, rank: int, q: int) -> int:
     if type(q) is not int or q not in CENSUS_FIELDS or type(rank) is not int \
             or not 1 <= rank <= MAX_FREE_RANK:
         raise HjoHold("FIELD_OR_RANK_INVALID")
+    return sum(c * q ** e for e, c in enumerate(_first_deviation_poly(a, b, rank)))
+
+
+def _first_deviation_poly(a: int, b: int, rank: int) -> list[int]:
     k = -(-(b + 1) // a)
-    return q ** (b + 1 - k + (rank - 1) * b) * sum(q ** j for j in range(rank))
+    return [0] * (b + 1 - k + (rank - 1) * b) + [1] * rank
+
+
+# --------------------------------------------------------------------------
+# V14: the fat line y^v = 0 in every rank, and what it fixes for R^N
+# --------------------------------------------------------------------------
+
+def _qpoly_axpy(acc: list[int], f: list[int], scale: int = 1, shift: int = 0) -> list[int]:
+    """acc + scale * q^shift * f, in place."""
+    if len(acc) < len(f) + shift:
+        acc.extend([0] * (len(f) + shift - len(acc)))
+    for e, c in enumerate(f):
+        if c:
+            acc[e + shift] += scale * c
+    return acc
+
+
+def _qseries_mul(f: list[list[int]], g: list[list[int]], n: int) -> list[list[int]]:
+    """Product of two series in t, truncated at t^n, with polynomials in q as coefficients."""
+    out = [[0] for _ in range(n + 1)]
+    for i, fi in enumerate(f[: n + 1]):
+        if any(fi):
+            for j, gj in enumerate(g[: n + 1 - i]):
+                if any(gj):
+                    _qpoly_axpy(out[i + j], _mul(fi, gj))
+    return [_trim(c) for c in out]
+
+
+def fat_line_series(v: int, rank: int, n_max: int) -> list[list[int]]:
+    """Z_0..Z_n_max for the fat line y^v = 0 in rank r, as polynomials in q (index = power).
+
+    Z_n = #{L in F_q[[x,y]]^r : y^v F in L, dim F/L = n}, and sum Z_n t^n =
+    prod_{i<v} prod_{k<r} 1 / (1 - q^(ri+k) t^(i+1)), the u = 0 case of Theorem 11.1 of
+    arXiv:2610.34676, proved by hand in METHOD.md v6. The y-adic graded pieces of L are
+    lattices L_0 in L_1 in ... in L_(v-1) in F_q[[x]]^r. Each is free, so every chain is the
+    chain of exactly q^(r (c_1 + ... + c_(v-1))) submodules, c_i the colength of L_i, and
+    summing over chains gives the product.
+    """
+    if type(v) is not int or not 1 <= v <= MAX_DEGREE or type(rank) is not int \
+            or not 1 <= rank <= MAX_RANK:
+        raise HjoHold("EXPONENT_OR_RANK_INVALID")
+    if type(n_max) is not int or not 0 <= n_max <= 4 * MAX_FREE_COLENGTH:
+        raise HjoHold("COLENGTH_RANGE_INVALID")
+    series = [[1]] + [[0] for _ in range(n_max)]
+    for i in range(min(v, n_max)):
+        for k in range(rank):
+            geo = [[0] for _ in range(n_max + 1)]
+            for m in range(n_max // (i + 1) + 1):
+                geo[m * (i + 1)] = [0] * ((rank * i + k) * m) + [1]
+            series = _qseries_mul(series, geo, n_max)
+    return series
+
+
+def _free_series_args(a: int, b: int, rank: int) -> None:
+    gap_poset(a, b)
+    if type(rank) is not int or not 1 <= rank <= MAX_RANK:
+        raise HjoHold("RANK_OUT_OF_RANGE")
+
+
+def free_module_low_coefficients(a: int, b: int, rank: int) -> list[list[int]]:
+    """N_0..N_(b+1) of N(t) = (t; q)_n Z(t) for R^n, R = F_q[[T^a, T^b]], as polynomials in q.
+
+    Through colength b, Z is the fat line's (V13), and that series is fat_line_series
+    (V14). At colength b + 1 it is smaller by first_deviation_from_fat_line (V13). Both
+    steps are proved by hand, for every prime power q, in METHOD.md v5 and v6.
+    """
+    _free_series_args(a, b, rank)
+    n = fat_line_series(a, rank, b + 1)
+    for j in range(rank):
+        n = [_trim(_qpoly_axpy(list(n[m]), n[m - 1], -1, j)) if m else n[m] for m in range(len(n))]
+    n[b + 1] = _trim(_qpoly_axpy(list(n[b + 1]), _first_deviation_poly(a, b, rank), -1))
+    return n
+
+
+def free_module_polynomial(a: int, b: int, rank: int) -> list[list[int]]:
+    """All of N(t) = (t; q)_n Z(t) for R^n, as polynomials in q, when n delta <= b + 2.
+
+    N_0..N_(n delta - 1) come from free_module_low_coefficients. Huang-Jiang
+    arXiv:2312.12528 Thms 1.2 and 1.5 give N_(2 n delta - k) = q^(n (n delta - k)) N_k and
+    nothing above 2 n delta. HJO arXiv:2608.16086 Thm 1.3 fixes N_(n delta), as in
+    theorem_1_3_report but symbolically in q. Wherever the low coefficients reach past
+    N_(n delta - 1) they must agree with the result, or this refuses.
+    """
+    _free_series_args(a, b, rank)
+    top = rank * gap_poset(a, b).delta
+    if top - 1 > b + 1:
+        raise HjoHold("NOT_DETERMINED_BY_LOW_TERMS")
+    low = free_module_low_coefficients(a, b, rank)
+    middle: dict[int, int] = {}
+    for i, c in enumerate(f_polynomial(a, b, rank)):
+        middle[rank * top - i] = middle.get(rank * top - i, 0) + c
+    for k in range(top):
+        for e, c in enumerate(low[k]):
+            for shift in (rank * (top - k), 0):
+                middle[e + shift] = middle.get(e + shift, 0) - c
+    if any(c and e < 0 for e, c in middle.items()):
+        raise HjoHold("MIDDLE_NOT_POLYNOMIAL")
+    mid = _trim([middle.get(e, 0) for e in range(max(middle) + 1)])
+    full = [list(low[k]) for k in range(top)] + [mid] + \
+        [_trim([0] * (rank * (top - k)) + list(low[k])) for k in range(top - 1, -1, -1)]
+    if any((full[k] if k < len(full) else [0]) != low[k] for k in range(len(low))):
+        raise HjoHold("LOW_TERMS_CONTRADICT_THEOREMS")
+    return full
 
 
 # --------------------------------------------------------------------------

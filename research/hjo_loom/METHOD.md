@@ -309,3 +309,54 @@ multiplication by one of its `q^(b+1) - q^b` units. So each `I` is the quotient 
 For `(3,4)` and `N = 2` this is `q^3 * q^4 (q + 1) = q^7 + q^8`. With V12's fat-line formula,
 it gives the (3,4) rank-2 `N_5` for every q, granted Theorem 11.1 in that case. Thms 1.3 and
 1.5 then fix the rest. `first_deviation_from_fat_line` computes the gap.
+
+## Addendum (v6, 2026-12-28): the fat line in every rank
+
+Theorem 11.1 of arXiv:2610.34676 is stated for all `u, v >= 0`, with its proof deferred to
+part II. This is a proof of the case `u = 0`, the fat line `y^v = 0`, by hand. Let
+`A = F_q[[x]]`, `F = F_q[[x,y]]` and `W = F^r / y^v F^r = ⊕_{j<v} y^j A^r`. A colength-`n`
+submodule `L ⊆ F^r` with `y^v F^r ⊆ L` is the same as a colength-`n` A-submodule of `W` with
+`yL ⊆ L`, since `y^v = 0` on `W`. It contains `m^n W`, as in v4.
+
+**The chain.** Put `W_i = y^i W = ⊕_{i<=j<v} y^j A^r`, so `W_i / W_(i+1) = A^r`. Let `L_i ⊆ A^r` be
+the image of `L ∩ W_i`. Multiplication by `y` maps `L ∩ W_i` into `L ∩ W_(i+1)` and is the
+identity on these graded pieces, so `L_0 ⊆ L_1 ⊆ ... ⊆ L_(v-1)`. Each `L_i` contains `x^n A^r`,
+so it has finite colength `c_i`, and `c_0 + ... + c_(v-1) = n`.
+
+**Each chain comes from `q^(r (c_1 + ... + c_(v-1)))` submodules.** Rebuild `L` from the chain one
+level at a time. `L ∩ W_(v-1) = y^(v-1) L_(v-1)` is forced. For `i = v-2, ..., 0`, suppose
+`L^(i+1) = L ∩ W_(i+1)` is known, and put `P = W_(i+1) / L^(i+1)` and
+`P' = W_(i+2) / L^(i+2)`. Multiplication by `y` induces a map `P -> P'`, onto because
+`y W_(i+1) = W_(i+2)`. For `a ∈ L_i`, the `w ∈ W_(i+1)` with `y^i a + w ∈ L` form one coset
+`σ(a) ∈ P`, and `σ: L_i -> P` is A-linear. Closure under `y` says exactly that
+`y σ(a) = τ(a)` for every `a ∈ L_i`, where `τ: L_(i+1) -> P'` is the same map one level down.
+Conversely, every A-linear `σ` with `y σ = τ` on `L_i` defines an A-submodule
+`{y^i a + w : a ∈ L_i, w ∈ σ(a)}`, closed under `y`, that meets `W_(i+1)` in `L^(i+1)` and has
+graded piece `L_i`. `L_i` is free of rank `r`, because `A` is a principal ideal domain, so
+such `σ` exist. They form a coset of `Hom_A(L_i, K) = K^r`, where `K` is the kernel of
+`P -> P'`. `K` has length `dim P - dim P' = c_(i+1)`, so there are `q^(r c_(i+1))` choices at
+this level. Multiplying over the levels gives `q^(r (c_1 + ... + c_(v-1)))`.
+
+**Summing over chains.** Choose the chain from the top: `L_(v-1)` in `A^r`, then `L_(v-2)` in
+`L_(v-1) = A^r`, and so on. With `d_i = c_i - c_(i+1)` and `c_v = 0`, that gives
+`∏_i α(d_i)` chains, where `α(d) = [t^d] ∏_{k<r} 1/(1 - q^k t)` counts the colength-`d`
+sublattices of `A^r`. Since `Σ_i c_i = Σ_i (i+1) d_i` and `Σ_{i>=1} c_i = Σ_i i d_i`,
+
+`Σ_n Z_n t^n = ∏_{i<v} Σ_d α(d) (q^(r i) t^(i+1))^d = ∏_{i<v} ∏_{k<r} 1/(1 - q^(r i + k) t^(i+1))`.
+
+This is `Π^(r)_v`, and it is Theorem 11.1 at `u = 0`: there `Π^(r)_0 = 1`, the plethystic
+argument is `1 - Q + Q = 1`, and `H~_μ[1] = 1`. `fat_line_series` computes it. As `v -> ∞`
+it becomes the point count of the punctual Quot schemes of the plane. That is very likely
+known (a web search points to S. Mozgovoy, arXiv:1911.07561, which we could not read from
+here), and the argument above may be known too.
+
+**What V13 and V14 fix for `R^N`.** With `v = a` and v5, they give `N_0, ..., N_(b+1)` of `R^N`
+for every q, as polynomials in q (`free_module_low_coefficients`). Huang–Jiang Thms 1.2 and
+1.5 give `N_k = 0` above `2Nδ` and `N_(2Nδ-k) = q^(N(Nδ-k)) N_k`, and HJO Thm 1.3 then fixes
+`N_(Nδ)` as one linear condition, as in (f). So whenever `Nδ <= b + 2`, all of `N(t)` is a
+polynomial in q (`free_module_polynomial`). Where the low coefficients reach past
+`N_(Nδ-1)`, they must agree with the result, or the function refuses. That happens in 50 of
+the 53 cases with `a <= 7`, `b < 30` and `N <= 4`, and in all 50 they agree. For `(3,4)` and
+`N = 2`, `Nδ = 6 = b + 2`, so the coefficients are exactly fixed:
+`N_5 = (q^6 + 2q^7 + q^8) - (q^7 + q^8) = q^6 + q^7`, and Thm 1.3 gives
+`N_6 = q^6 + q^7 + 2q^8 + q^9`. The README gives all of `N(t)`.
