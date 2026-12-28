@@ -4,7 +4,7 @@ OUT = os.environ.get("ABSTEVAL_OUT") or os.path.dirname(os.path.abspath(__file__
 BASE = "Qwen/Qwen3.5-0.8B"
 ADAPTERS = [a for a in os.environ.get("ABSTEVAL_ADAPTERS", "SZLHOLDINGS/salad-chaski-r4-r2").split(",") if a]
 SUB = "final"
-MAX_NEW = 200
+MAX_NEW = int(os.environ.get("EV_MAX_NEW", "200"))
 MIN_RAM_GB = 1.0
 LOGF = open(os.path.join(OUT, "run_log.txt"), "a", encoding="utf-8")
 

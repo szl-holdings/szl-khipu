@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
-"""Salad entry. FRONTIER_STAGE=prep|train. Idempotent via DONE markers on HF; exits when finished (restart_policy never)."""
+"""Salad entry. FRONTIER_STAGE=prep|train|eval (eval scores an adapter already on the Hub, no training). Idempotent via DONE markers on HF; exits when finished (restart_policy never)."""
 import json, os, subprocess, sys, time, traceback
 WORK = "/tmp/absteval"
 
@@ -47,6 +47,15 @@ def main():
     try:
         if api.file_exists(repo, tag + "/DONE.json"): print("ALREADY_DONE", flush=True); return
     except Exception: pass
+    if stage == "eval":
+        from huggingface_hub import snapshot_download
+        sub = os.environ.get("EV_ADAPTER_SUBDIR", "final")
+        local = snapshot_download(repo, allow_patterns=[sub + "/*"], token=tok, local_dir="/tmp/ft_hub")
+        adapter_dir = os.path.join(local, sub)
+        if not os.path.exists(os.path.join(adapter_dir, "adapter_config.json")):
+            up(api, repo, json.dumps({"status": "BLOCKED", "reason": "ADAPTER_NOT_FOUND " + sub}).encode(), tag + "/DONE.json"); return
+        os.environ["FT_KERNELS"] = kernels()
+        eval_and_upload(api, repo, tag, adapter_dir); return
     kstat = kernels()
     os.environ["FT_KERNELS"] = kstat
     rc = subprocess.call([sys.executable, os.path.join(WORK, "train_frontier.py")], cwd=WORK, timeout=6 * 3600, env=dict(os.environ, FT_OUT="/tmp/ft"))
@@ -61,12 +70,17 @@ def main():
         rc = 0
     if rc != 0:
         up(api, repo, json.dumps({"status": "BLOCKED", "reason": "TRAINING_FAILED rc=%d" % rc}).encode(), tag + "/DONE.json"); return
+    eval_and_upload(api, repo, tag, "/tmp/ft/final")
+
+
+def eval_and_upload(api, repo, tag, adapter_dir):
     rc = subprocess.call([sys.executable, os.path.join(WORK, "frontier_eval.py")], cwd=WORK, timeout=3 * 3600,
-                         env=dict(os.environ, EV_OUT="/tmp/ev", EV_ADAPTER_DIR="/tmp/ft/final"))
+                         env=dict(os.environ, EV_OUT="/tmp/ev", EV_ADAPTER_DIR=adapter_dir))
     print("EVAL_RC", rc, flush=True)
     for n in ("receipt.json", "summary.json", "generations_v1.jsonl", "generations_v2.jsonl", "generations_v3.jsonl", "run_log.txt"):
         if os.path.exists("/tmp/ev/" + n): up(api, repo, "/tmp/ev/" + n, tag + "/" + n)
     up(api, repo, json.dumps({"status": "MEASURED" if rc == 0 else "BLOCKED", "eval_rc": rc, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode(), tag + "/DONE.json")
+    return rc
 
 if __name__ == "__main__":
     try: main()
