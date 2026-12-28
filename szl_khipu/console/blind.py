@@ -269,7 +269,7 @@ def chance_of_lead(pairs) -> float | None:
 
 
 def scoreboard(entries) -> list[dict]:
-    """Running totals from the ledger's blind results, largest lead first. Calls that failed are shown, not dropped.
+    """Running totals from the ledger's blind results, the lead least like luck first. Calls that failed are shown, not dropped.
 
     Results are never pooled across models, thinking levels or versions of the task. ``code_exact`` is what plain
     code got on the real khipus of the same tests, because a model that failed on some has not taken the others."""
@@ -298,8 +298,9 @@ def scoreboard(entries) -> list[dict]:
         pairs = row.pop("pairs")
         row["khipus"], row["p"] = len(pairs), chance_of_lead(pairs.values())
 
-    # By the lead over the scrambled copy, not by hits alone: always guessing the commonest number scores hits on both.
-    def lead(row) -> float:
-        return (row["real_exact"] - row["twin_exact"]) / row["real_total"] if row["real_total"] else -1
+    # Not by hits alone: always guessing the commonest number scores hits on both copies.
+    def place(row) -> tuple:
+        lead = (row["real_exact"] - row["twin_exact"]) / row["real_total"] if row["runs"] else 0
+        return 2 if row["p"] is None else row["p"], -lead, row["real_wrong"] + row["twin_wrong"], row["seat"]
 
-    return sorted(seats.values(), key=lambda r: (-lead(r), r["real_wrong"] + r["twin_wrong"], r["seat"]))
+    return sorted(seats.values(), key=place)

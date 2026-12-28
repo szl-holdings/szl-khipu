@@ -437,6 +437,18 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(answer([(1, 9), (2, 15)]), [7])  # the first top cord adds up the group before it, so the second should too
         self.assertEqual(answer([(1, 9), (2, 15), (2, 30)]), [None])  # the third adds up the group after it: now 7, 22 and 1 are all on offer
 
+    def test_neither_plain_code_nor_the_prompt_uses_a_hidden_number(self):
+        changed = Counter()
+        for name in ("KH0055", "KH0079", "KH0217", "KH0358", "KH0405", "KH0408"):
+            for seed in range(6):
+                built = blind.build(khipu(name), seed)
+                for side in ("real", "twin"):
+                    other = [dict(r, value=r["value"] + 1 if r["id"] in built["hidden"] else r["value"]) for r in built[side]]
+                    self.assertEqual(blind.sum_rule(other, built["hidden"]), blind.sum_rule(built[side], built["hidden"]))
+                    self.assertEqual(blind.prompt(other, built["hidden"]), blind.prompt(built[side], built["hidden"]))
+                    changed[side] += 1
+        self.assertEqual(changed, {"real": 36, "twin": 36})
+
     def test_at_least_half_of_the_possible_sums_stay_visible(self):
         for name in ("KH0405", "KH0055", "KH0349"):
             for seed in range(8):
@@ -531,8 +543,14 @@ class BlindTest(unittest.TestCase):
             e["body"]["seats"][0].update(seat=seat, model=seat)
             e["body"]["seats"][0]["real"]["wrong"] = wrong
             return e
-        rows = blind.scoreboard([row("Always the commonest number", 2, 2, 0), row("Reads sums", 1, 0, 0), row("Reads sums, guesses the rest", 1, 0, 3)])
-        self.assertEqual([r["seat"] for r in rows], ["Reads sums", "Reads sums, guesses the rest", "Always the commonest number"])
+        failed = row("Failed", 0, 0, 0)
+        failed["body"]["seats"][0]["state"] = "failed"
+        rows = blind.scoreboard([failed, row("Always the commonest number", 2, 2, 0), row("Reads sums", 1, 0, 0), row("Reads sums, guesses the rest", 1, 0, 3)])
+        self.assertEqual([r["seat"] for r in rows], ["Reads sums", "Reads sums, guesses the rest", "Always the commonest number", "Failed"])
+
+    def test_a_steady_lead_comes_before_one_lucky_khipu(self):
+        rows = blind.scoreboard([self.entry(f"KH{n}", 1, 0) for n in range(6)] + [dict(e, body=dict(e["body"], seats=[dict(e["body"]["seats"][0], seat="Once")])) for e in [self.entry("KH1", 2, 0)]])
+        self.assertEqual([(r["seat"], r["p"]) for r in rows], [("Kimi", 1 / 64), ("Once", 0.5)])
 
 
 class FakeModel(BaseHTTPRequestHandler):
@@ -673,7 +691,7 @@ class Web(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
-    def blind(self, name="KH0405"):
+    def blind(self, name="KH0405", seed=None):
         """One blind test where Kimi always answers with the REAL table's numbers. Returns (built, result entry)."""
         kept, build = [], blind.build
 
@@ -682,7 +700,7 @@ class Web(unittest.TestCase):
             return json.dumps({f"H{n}": v for n, v in enumerate(blind.truth(kept[-1]["real"], kept[-1]["hidden"]), 1)})
 
         self.replies["Kimi"] = reply
-        with unittest.mock.patch.object(blind, "build", lambda k, seed: kept.append(build(k, seed)) or kept[-1]):
+        with unittest.mock.patch.object(blind, "build", lambda k, drawn: kept.append(build(k, drawn if seed is None else seed)) or kept[-1]):
             self.assertEqual(self.wait(self.call("/api/blind", {"khipu": name})[1])["state"], "done")
         return kept[-1], self.app.ledger.entries()[-1]
 
@@ -835,9 +853,10 @@ class Web(unittest.TestCase):
         self.assertEqual(self.call("/api/khipus")[0], 200)
         for who in (lambda a: "someone@example.com", lambda a: None):
             self.start(tailnet=server.Tailnet(["stephen@example.com"], whois=who))
-            self.assertEqual(self.call("/api/khipus")[0], 403)
+            for path in (*server.ASSETS, "/api/khipus", "/api/record", "/api/verify", "/readyz", "/no-such-page"):
+                self.assertEqual(self.call(path)[0], 403, path)
             self.assertEqual(self.freeze()[0], 403)
-            self.assertEqual(self.call("/healthz")[0], 200)
+            self.assertEqual(self.call("/healthz")[0], 200, "whether it is up is no secret")
 
     def test_it_refuses_to_listen_openly(self):
         for host in ("0.0.0.0", "10.0.0.5"):
@@ -874,7 +893,7 @@ class Web(unittest.TestCase):
         self.assertIn("Sum rule (code)", rows)
 
     def test_each_side_is_sent_and_scored_as_itself(self):
-        built, entry = self.blind()
+        built, entry = self.blind("KH0217", seed=1)
         self.assertEqual((self.at_ask["kind"], self.at_ask["body"]["what"]), ("freeze", "blind"), "sealed before any model is asked")
         rows = {s["seat"]: s for s in entry["body"]["seats"]}
         want = {side: blind.truth(built[side], built["hidden"]) for side in ("real", "twin")}
@@ -886,6 +905,9 @@ class Web(unittest.TestCase):
             got = {seat: {k: rows[seat][side][k] for k in ("exact", "wrong", "blank")} for seat in rows}
             self.assertEqual(got["Kimi"], blind.score(want["real"], want[side]), side)
             self.assertEqual(got["Sum rule (code)"], blind.score(blind.sum_rule(built[side], built["hidden"]), want[side]), side)
+        for seat, scores in rows.items():
+            if scores["state"] == "answered" and seat != "Nemotron":
+                self.assertNotEqual(scores["real"]["exact"], scores["twin"]["exact"], f"{seat}: this draw must tell the two sides apart")
 
     def test_the_seal_cannot_be_guessed_and_follows_from_the_record(self):
         self.freeze()
@@ -991,6 +1013,8 @@ class Web(unittest.TestCase):
         status, got = self.call("/api/blind", {"khipu": "KH0405"})
         self.assertEqual((status, len(self.app.ledger.entries())), (429, entries))
         self.assertIn("2 left", got["error"])
+        self.assertEqual(self.wait(self.call("/api/suggest", {"khipu": "KH0405"})[1])["state"], "done", "the last two calls can be used")
+        self.assertEqual((self.call("/api/suggest", {"khipu": "KH0405"})[0], self.app.calls_today()), (429, 6))
         self.start(seats=())
         self.assertEqual(self.call("/api/blind", {"khipu": "KH0405"})[0], 503)
 
@@ -1021,12 +1045,18 @@ class Web(unittest.TestCase):
         self.assertEqual(self.call("/../pyproject.toml")[0], 404)
 
     def test_a_khipu_opens_by_its_recorders_number_too(self):
-        for name in ("KH0405", "UR166", "ur166"):
-            self.assertEqual(self.call(f"/api/khipu?id={name}")[1]["id"], "KH0405", name)
+        for name, want in (("KH0405", "KH0405"), ("UR166", "KH0405"), ("ur166", "KH0405"), ("LL01", "KH0001"), ("ur176", "KH0001"), ("LL01/UR176", "KH0001")):
+            self.assertEqual(self.call(f"/api/khipu?id={name}")[1].get("id"), want, name)
         first, again = self.freeze(name="ur166"), self.freeze(name="KH0405")
         self.assertEqual((first[0], again[0], self.app.ledger.entries()[-1]["body"]["khipu"]), (201, 200, "KH0405"))
         for name in ("", "UR0", "166", "KH405", "%00", "KH0405%00"):
             self.assertEqual(self.call(f"/api/khipu?id={name}")[0], 404, name)
+
+    def test_every_name_a_recorder_gave_opens_that_khipu_and_no_other(self):
+        for k in CORPUS["khipus"]:
+            for known in (k["investigator_num"], k["other_names"]):
+                for name in (known, *known.replace("/", ",").split(",")):
+                    self.assertEqual(self.app.khipu(name)["okr_num"], k["okr_num"], name)
 
     def test_the_record_is_read_a_page_at_a_time_newest_first(self):
         names = [k["okr_num"] for k in CORPUS["khipus"][:45]]

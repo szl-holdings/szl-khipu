@@ -34,6 +34,10 @@ random.
   Quipu*, 1981). The test asks whether a model can use them.
 - **Not a reading of any khipu.** It tests arithmetic in recorders' transcriptions.
 - **A small test.** Eight khipus, one call per task. Both models were tested, so each has its own chance of luck.
+- **Two of the eight khipus were weak tests.** Many of their numbers are alike, so the scrambled copy stayed close to the
+  real khipu: on KH0408 only 9 of its 33 numbers above zero changed, on KH0109 40 of 59. The console now leaves such
+  stretches out. Without these two, Kimi leads by 12 to 0 (1 in 32), Nemotron by 9 to 0 (1 in 16) and the plain code fixed
+  before the test by 7 to 0 (1 in 16). This was noticed after the test.
 - **Recall was made hard, not impossible.** Names were left out, and every number was multiplied by a secret factor. The
   prompt told the models that the numbers had been multiplied. The console's current prompt does not.
 - **The improved code is not a blind result.** It was written after these answers were seen. It learns from the visible

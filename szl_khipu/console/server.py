@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import re
 import secrets
 import subprocess
 import sys
@@ -88,13 +89,15 @@ class Console:
         self._work = threading.Lock()  # freeze, look and job bookkeeping are serialised
         self._running: str | None = None
         self._index = _index(self.corpus)
-        self._names = {k["investigator_num"].upper(): k["okr_num"] for k in self.corpus["khipus"] if k["investigator_num"]}
+        # Scholars know a khipu by its recorder's number: KH0405 is UR166, and KH0001 is LL01, UR176 or "LL01/UR176".
+        self._names = {name.strip().upper(): k["okr_num"] for k in self.corpus["khipus"] for known in (k["investigator_num"], k["other_names"])
+                       if known for name in (known, *re.split("[/,]", known))}
 
     # ---------------------------------------------------------------- reading
 
     def khipu(self, key) -> dict:
         try:
-            return okr.get_khipu(self.corpus, self._names.get(str(key).upper(), key))  # scholars know KH0405 as UR166
+            return okr.get_khipu(self.corpus, self._names.get(str(key).strip().upper(), key))
         except (okr.OkrHold, KeyError, TypeError, ValueError):
             raise reject(404, f"no khipu called {str(key)[:20]!r} in the corpus") from None
 

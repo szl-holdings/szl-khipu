@@ -65,6 +65,15 @@ def visible_sum(v2, task, cord) -> bool:
                for _, target, parts in v2.equations(task["rows"]))
 
 
+def changed(tasks) -> dict:
+    """Per khipu: how many numbers above zero differ in the scrambled copy, and how many there are. A copy that hardly differs tests little."""
+    out = {}
+    for real, twin in zip(tasks[::2], tasks[1::2]):
+        numbers = [(a["value"], b["value"]) for a, b in zip(real["rows"], twin["rows"]) if a["value"]]
+        out[real["khipu"]] = [sum(a != b for a, b in numbers), len(numbers)]
+    return out
+
+
 def tally(v2, tasks, guesses) -> dict:
     """Totals over the khipus where both sides came back. `guesses` holds one list, or a reason, per task."""
     row = {"khipus": 0, "not_counted": {}, "per_khipu": {}, "right_from_a_visible_sum": 0,
@@ -117,6 +126,7 @@ def result() -> dict:
         "hidden_numbers": sum(len(t["hidden"]) for t in tasks[::2]),
         "hidden_numbers_a_visible_sum_gives": {
             side: sum(visible_sum(v2, t, cord) for t in tasks if t["side"] == side for cord in t["hidden"]) for side in SIDES},
+        "numbers_changed_in_the_copy": changed(tasks),
         "models": {m["name"]: {"refused_calls": m["refused"], **tally(v2, tasks, m["guesses"])} for m in models.values()},
         "plain_code": tally(v2, tasks, [v2.sum_rule(t["rows"], t["hidden"]) for t in tasks]),
         "plain_code_improved_afterwards": tally(v2, tasks, [console.sum_rule(t["rows"], t["hidden"]) for t in tasks]),

@@ -551,12 +551,12 @@ class Page(unittest.TestCase):
 
     def test_it_fits_a_phone(self):
         tab = self.tab
-        tab.do("Emulation.setDeviceMetricsOverride", width=360, height=780, deviceScaleFactor=1, mobile=True)
+        tab.do("Emulation.setDeviceMetricsOverride", width=320, height=700, deviceScaleFactor=1, mobile=True)
         self.blind(tab)
         self.freeze(bench.TESTS["top_sum"]["title"])
         self.show("KH0405")
-        self.assertEqual(tab.js("document.documentElement.scrollWidth"), 360, "nothing pushes the page sideways")
-        wide = tab.js("[...document.querySelectorAll('button, input, select, h1, h2, h3, p, .card')].filter((n) => n.checkVisibility() && n.getBoundingClientRect().right > 361 && !n.closest('.scroll, .stage, .record')).map((n) => n.id || n.textContent)")
+        self.assertEqual(tab.js("document.documentElement.scrollWidth"), 320, "nothing pushes the page sideways")
+        wide = tab.js("[...document.querySelectorAll('button, input, select, h1, h2, h3, p, .card')].filter((n) => n.checkVisibility() && n.getBoundingClientRect().right > 321 && !n.closest('.scroll, .stage, .record')).map((n) => n.id || n.textContent)")
         self.assertEqual(wide, [])
 
 

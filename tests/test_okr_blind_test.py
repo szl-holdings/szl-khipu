@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from szl_khipu.console import blind as console
+
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "research/okr_blind_test"
 
@@ -40,6 +42,18 @@ class FirstBlindTest(unittest.TestCase):
                           f"{side['twin']} | {wrong} of {side['real'] + side['twin']} | 1 in {round(1 / row['chance_of_lead'])} |", readme)
         self.assertEqual(self.result["hidden_numbers_a_visible_sum_gives"], {"real": 13, "twin": 0})
         self.assertEqual([r["right_from_a_visible_sum"] for r in rows.values()], [13, 11, 8, 13])
+
+    def test_the_readme_says_what_the_two_weak_khipus_change(self):
+        readme = " ".join((STUDY / "README.md").read_text(encoding="utf-8").split())
+        share = {name: changed / total for name, (changed, total) in self.result["numbers_changed_in_the_copy"].items()}
+        self.assertEqual(min(share, key=share.get), "KH0408")
+        for name, words in (("KH0408", "only {} of its {} numbers"), ("KH0109", "{} of {}")):
+            self.assertIn(f"on {name} " + words.format(*self.result["numbers_changed_in_the_copy"][name]), readme)
+        for who, row in (("Kimi leads", self.result["models"]["Kimi"]), ("Nemotron", self.result["models"]["Nemotron"]),
+                         ("the plain code fixed before the test", self.result["plain_code"])):
+            rest = [pair for name, pair in row["per_khipu"].items() if name not in ("KH0109", "KH0408")]
+            chance = round(1 / console.chance_of_lead(rest))
+            self.assertIn(f"{who} by {sum(a for a, _ in rest)} to {sum(b for _, b in rest)} (1 in {chance})", readme)
 
     def test_a_changed_file_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

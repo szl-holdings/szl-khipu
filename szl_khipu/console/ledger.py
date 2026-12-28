@@ -125,8 +125,9 @@ def verify_entries(entries) -> dict:
     return {"ok": True, "entries": count, "first_bad": None, "why": None, "head": prev}
 
 
-def _stamp(stat) -> tuple[int, int]:
-    return stat.st_size, stat.st_mtime_ns
+def _stamp(stat) -> tuple[int, ...]:
+    """Differs after any change to the file, even one that puts the old size and date back."""
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 def claim(folder: Path):
