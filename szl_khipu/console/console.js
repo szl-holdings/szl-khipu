@@ -268,10 +268,10 @@ function paintRules() {
   const k = state.khipu, frozen = new Set(k.rules.map((r) => r.test + JSON.stringify(r.params)));
   const chosen = new FormData($("rule-form")).get("test");
   const boxes = Object.entries(state.tests).map(([id, t]) => {
-    const done = !t.param && frozen.has(`${id}{}`);
+    const why = t.param ? !k.colours.length && "no colours recorded on hanging cords" : frozen.has(`${id}{}`) && "frozen below";
     return el("label", { className: "choice" },
-      el("input", { type: "radio", name: "test", value: id, disabled: done, checked: chosen === id && !done }),
-      el("span", { textContent: done ? `${t.title} (frozen below)` : t.title }));
+      el("input", { type: "radio", name: "test", value: id, disabled: Boolean(why), checked: chosen === id && !why }),
+      el("span", { textContent: why ? `${t.title} (${why})` : t.title }));
   });
   $("tests").replaceChildren($("tests").querySelector("legend"), ...boxes);
   explain();
@@ -338,7 +338,7 @@ async function look(rule, button) {
 
 // Follow one run to its end. The run lives on the server, so a dropped connection or a closed page does not stop it.
 async function follow(job) {
-  const note = $(job.kind === "blind" ? "blind-note" : "rule-note"), { khipu, kind } = job;
+  const { khipu, kind } = job, note = noteOf(kind);
   let lost = 0;
   state.run = job;
   try {
@@ -365,17 +365,23 @@ async function follow(job) {
   else say(note, here ? "The models have answered. Their ideas are below." : `The ideas for ${khipu} are ready.`);
 }
 
+const noteOf = (kind) => $(kind === "blind" ? "blind-note" : "rule-note");
+
+function runFailed(kind, error) {
+  blindHint();
+  say(noteOf(kind), error.message, true);  // after the hint, so the reason stays on screen
+}
+
 async function ask(kind) {
   if (state.run) return;
-  const note = $(kind === "blind" ? "blind-note" : "rule-note");
+  const note = noteOf(kind);
   if (!(await ready())) return say(note, "That khipu could not be opened, so no model was asked.", true);
   $("blind").disabled = $("suggest").disabled = true;
   try {
     const body = { khipu: state.khipu.id };
     await follow(await (kind === "blind" ? api("/api/blind", body) : api("/api/suggest", body)));
   } catch (error) {
-    blindHint();
-    say(note, error.message, true);  // after the hint, so the reason stays on screen
+    runFailed(kind, error);
   }
 }
 
@@ -476,8 +482,11 @@ function receipts(entries) {
 }
 
 async function older() {
+  const before = state.oldest;
   try {
-    $("record").append(...receipts((await api(`/api/record?before=${state.oldest}`)).entries));
+    const { entries } = await api(`/api/record?before=${before}`);
+    // A second press, or a list drawn again meanwhile, has moved the end of the list. These entries would leave a gap or appear twice.
+    if (before === state.oldest) $("record").append(...receipts(entries));
   } catch (error) {
     say($("verify-note"), error.message, true);
   }
@@ -580,8 +589,9 @@ async function start() {
   $("verify").addEventListener("click", verify);
   $("older").addEventListener("click", older);
   $("accept").addEventListener("click", accept);
-  // "Connected" has to stay true on a page left open.
-  const ping = () => { if (!document.hidden) api("/healthz").catch(() => {}); };
+  // "Connected" has to stay true on a page left open. A page that could not load starts again once the server answers.
+  let unloaded = false;
+  const ping = () => { if (!document.hidden) api("/healthz").then(() => unloaded && location.reload()).catch(() => {}); };
   setInterval(ping, 30000);
   document.addEventListener("visibilitychange", ping);
 
@@ -600,8 +610,9 @@ async function start() {
     } else if (!state.khipu) await open("KH0405");
     const { run } = await refresh();
     await check();
-    if (run) await follow(run);
+    if (run) await follow(run).catch((error) => runFailed(run.kind, error));
   } catch (error) {
+    unloaded = true;
     if (!state.down) say($("health"), error.message, true);
   }
 }

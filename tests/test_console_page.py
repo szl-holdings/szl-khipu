@@ -268,6 +268,11 @@ class Page(unittest.TestCase):
             self.assertIn(f": {colour}", self.freeze(bench.TESTS["colour_first"]["title"], colour))
             self.assertEqual(tab.js("document.getElementById('colour').value"), colour)
         self.assertEqual([r["params"] for r in self.app.detail("KH0405")["rules"]], [{"colour": c} for c in offered[:2]])
+        tab.pick("KH0593")  # nobody recorded its colours
+        tab.until("#khipu-title", "KH0593")
+        self.assertIn(f"{bench.TESTS['colour_first']['title']} (no colours recorded on hanging cords)", tab.texts("#tests label"))
+        self.assertEqual(tab.js("[...document.querySelectorAll('#tests input:disabled, #tests input:checked')].map((n) => [n.value, n.checked])"), [["colour_first", False]])
+        self.assertEqual(tab.texts("#colour-field"), [])
 
     # ------------------------------------------------------------ the drawing
 
@@ -410,6 +415,22 @@ class Page(unittest.TestCase):
         self.assertRegex(later.until("#blind-note", "finished"), r"^The test on KH0405 has finished\. Sends public cord data")
         self.assertEqual(later.texts("#blind-result tr"), [], "the result belongs to the other khipu")
         later.until("#record li", "Blind test finished on KH0405")
+
+    def test_a_run_that_fails_says_so_beside_its_button_on_every_page(self):
+        gate, tab, later = threading.Event(), self.tab, self.window()
+        self.addCleanup(gate.set)
+        self.replies["Kimi"] = lambda text: gate.wait(20) and '{"H1": null}'
+        tab.open(self.base + "#KH0405")
+        tab.click("#blind")
+        tab.until("#blind-note", "Kimi: reading table 1 of 2")
+        later.open(self.base + "#KH0405")
+        later.until("#blind-note", "Kimi: reading table 1 of 2")
+        with unittest.mock.patch.object(self.app.ledger, "append", side_effect=ledger.LedgerHold("the disk is full")), contextlib.redirect_stderr(io.StringIO()):
+            gate.set()
+            for page in (tab, later):
+                self.assertEqual(page.until("#blind-note", "disk"), "The disk is full.")
+                self.assertEqual(page.text("#health"), "Connected · 1 entry on the record")
+                self.assertFalse(page.js("document.getElementById('blind').disabled"))
 
     def test_a_khipu_that_cannot_be_blind_tested_says_so_and_offers_another(self):
         tab = self.tab
@@ -555,6 +576,13 @@ class Page(unittest.TestCase):
         tab.do("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
         tab.click("#verify")
         tab.until("#health", "^Connected")
+        tab.do("Network.setBlockedURLs", urls=["*/api/*"])  # gone while the page was loading
+        tab.do("Page.reload")
+        tab.until("#health", "^The console server is not answering")
+        tab.do("Network.setBlockedURLs", urls=[])
+        tab.js("document.dispatchEvent(new Event('visibilitychange'))")
+        tab.until("#khipu-title", "KH0405")
+        tab.until("#health", "^Connected")
 
     def test_the_record_lists_everything_newest_first(self):
         tab = self.tab
@@ -570,6 +598,32 @@ class Page(unittest.TestCase):
         tab.click("#older")
         tab.until("#record > li:last-child", "^Sealed a blind test on KH0405")
         self.assertEqual((len(tab.texts("#record > li")), tab.texts("#older")), (26, []))
+
+    def test_older_entries_come_once_and_without_a_gap(self):
+        tab, record, slow = self.tab, self.app.record, threading.Event()
+        self.addCleanup(slow.set)
+        for k in CORPUS["khipus"][:45]:
+            self.app.show({"khipu": k["okr_num"]})
+        tab.open(self.base)
+
+        def listed():
+            return [int(n) for n in re.findall(r"^Entry (\d+) ", "\n".join(tab.texts("#record > li")), re.M)]
+
+        with unittest.mock.patch.object(self.app, "record", lambda before=None: (slow.wait(10) if before else None, record(before))[1]):
+            tab.js("[1, 2].forEach(() => document.getElementById('older').click())")  # pressed twice
+            time.sleep(0.2)
+            slow.set()
+            tab.until("#record > li:nth-child(40)", "Entry 5 ")
+            time.sleep(0.3)
+            self.assertEqual(listed(), list(range(44, 4, -1)))
+            slow.clear()
+            tab.click("#older")
+            self.app.show({"khipu": CORPUS["khipus"][45]["okr_num"]})
+            tab.click("#verify")  # draws the list again, with a newer entry on top
+            tab.until("#record > li", "Entry 45 ")
+            slow.set()
+            time.sleep(0.3)
+            self.assertEqual(listed(), list(range(45, 25, -1)))
 
     # ------------------------------------------------------------ getting about
 
