@@ -62,16 +62,10 @@ _INDEX: dict[str, list[dict]] = {}
 
 
 def _index(corpus) -> list[dict]:
-    """One row per khipu for the picker. ``blind`` says there is room for sums, not that any sum holds."""
-    def room(k) -> bool:
-        try:
-            return bool(blind.build(k, 0))
-        except blind.BlindHold:
-            return False
-
+    """One row per khipu for the picker."""
     if corpus["sha256"] not in _INDEX:
         _INDEX[corpus["sha256"]] = sorted(({"id": k["okr_num"], "name": k["investigator_num"] or "", "museum": k["museum"] or "",
-                                            "cords": len(k["cords"]), "blind": room(k)} for k in corpus["khipus"]), key=lambda r: r["id"])
+                                            "cords": len(k["cords"]), "blind": blind.testable(k)} for k in corpus["khipus"]), key=lambda r: r["id"])
     return _INDEX[corpus["sha256"]]
 
 
@@ -426,8 +420,8 @@ class Tailnet:
 
     def __init__(self, allowed, *, whois=None, keep: float = 60.0):
         self.allowed = {a.strip().lower() for a in allowed}
-        if not self.allowed or "" in self.allowed:
-            raise ValueError("--allow-login needs a Tailscale login name")
+        if not self.allowed or not all("@" in a for a in self.allowed):
+            raise ValueError("--allow-login needs a person's Tailscale login name, such as you@example.com")
         self._whois = whois or self._ask_daemon
         self._keep, self._cache, self._lock = keep, {}, threading.Lock()
 
@@ -435,8 +429,10 @@ class Tailnet:
     def _ask_daemon(address: str) -> str | None:
         try:
             out = subprocess.run(["tailscale", "whois", "--json", address], capture_output=True, timeout=5, check=True).stdout
-            return json.loads(out)["UserProfile"]["LoginName"]
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+            caller = json.loads(out)
+            # A tagged machine belongs to nobody, whatever stands where a person's login would be.
+            return "" if caller["Node"].get("Tags") else caller["UserProfile"]["LoginName"]
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
             return None
 
     def allows(self, host: str, port: int) -> bool:
@@ -539,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/verify": lambda: (200, app.ledger.verify()),
             "/api/scoreboard": lambda: (200, app.scoreboard()),
         }
-        self._answer(routes.get(url.path, lambda: _missing()))
+        self._answer(routes.get(url.path, _missing))
 
     do_HEAD = do_GET
 

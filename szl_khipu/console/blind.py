@@ -170,6 +170,14 @@ def build(khipu, seed: int) -> dict:
     return {"khipu": khipu["okr_num"], "hidden": hidden, "factor": factor, "real": rows, "twin": twin, "first": rng.choice(("real", "twin"))}
 
 
+def testable(khipu) -> bool:
+    """Whether there is room for sums, whatever the seed. It does not say that any sum holds."""
+    try:
+        return bool(build(khipu, 0))
+    except BlindHold:
+        return False
+
+
 def _letter(n: int) -> str:
     return (_letter(n // 26 - 1) if n >= 26 else "") + chr(65 + n % 26)
 

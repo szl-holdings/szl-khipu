@@ -197,7 +197,7 @@ async function peek() {
   try {
     if ($("peek").checked && !state.khipu.numbers) {
       await api("/api/show", { khipu: state.khipu.id });
-      await Promise.all([open(state.khipu.id), refresh()]);
+      await Promise.all([openKhipu(state.khipu.id), refresh()]);
     } else paint();
   } catch (error) {
     $("peek").checked = false;
@@ -208,7 +208,7 @@ async function peek() {
 // The last khipu asked for wins, whatever order the answers come in. A button pressed while one is opening waits for it, and does
 // nothing if it cannot be opened. Once the page has said so, the khipu still on screen can be used again.
 let opening = Promise.resolve(true), failed = null, turn = 0;
-function open(id) { return (opening = load(id, ++turn)); }
+function openKhipu(id) { return (opening = load(id, ++turn)); }
 const ready = () => opening === failed || opening;
 
 async function load(id, mine) {
@@ -309,7 +309,7 @@ async function freeze(test, params, by = "person", khipu = null) {
   if (khipu && khipu !== state.khipu.id) return;
   try {
     const r = await api("/api/freeze", { khipu: state.khipu.id, test, params, by });
-    await Promise.all([open(state.khipu.id), refresh()]);
+    await Promise.all([openKhipu(state.khipu.id), refresh()]);
     say($("rule-note"), r.already ? "That rule was already frozen here." : `Frozen as entry ${r.seq}. Now you can look.`);
     returnTo(r.seq);
   } catch (error) {
@@ -323,7 +323,7 @@ async function look(rule, button) {
   button.textContent = "Counting…";
   try {
     const r = await api("/api/look", { id: rule.id });
-    await Promise.all([state.khipu.id === id ? open(id) : null, refresh()]);
+    await Promise.all([state.khipu.id === id ? openKhipu(id) : null, refresh()]);
     if (state.khipu.id !== id) return;
     say($("rule-note"), `Result: ${VERDICT[r.verdict.verdict][1].toLowerCase()}.`);
     returnTo(rule.seq);
@@ -358,7 +358,7 @@ async function follow(job) {
     state.run = null;
   }
   const here = state.khipu.id === khipu;
-  await Promise.all([here ? open(khipu) : null, refresh()]);
+  await Promise.all([here ? openKhipu(khipu) : null, refresh()]);
   if (job.state !== "done") throw new Error(sentence(job.why || "The run failed"));
   if (here) { state.said = job.said; paintBlind(); paintIdeas(); }
   if (kind === "blind") blindHint(here ? "Finished." : `The test on ${khipu} has finished.`);
@@ -563,10 +563,10 @@ async function start() {
   light.addEventListener("change", surface);
   surface();
 
-  $("pick").addEventListener("change", () => open($("pick").value.trim().toUpperCase()));
+  $("pick").addEventListener("change", () => openKhipu($("pick").value.trim().toUpperCase()));
   // Links such as "Skip to the khipu" use the hash too, so only a khipu's own number counts.
   const linked = () => (/^#KH\d+$/.test(location.hash) ? location.hash.slice(1) : null);
-  window.addEventListener("hashchange", () => { const id = linked(); if (id && state.khipu && id !== state.khipu.id) open(id); });
+  window.addEventListener("hashchange", () => { const id = linked(); if (id && state.khipu && id !== state.khipu.id) openKhipu(id); });
   $("peek").addEventListener("change", peek);
   $("stage").addEventListener("click", (event) => { const g = event.target.closest("[data-i]"); if (g) select(Number(g.dataset.i), false); });
   $("stage").addEventListener("keydown", (event) => {
@@ -585,7 +585,7 @@ async function start() {
   });
   $("suggest").addEventListener("click", () => ask("suggest"));
   $("blind").addEventListener("click", () => ask("blind"));
-  $("other").addEventListener("click", () => { const pool = testable(); open(pool[Math.floor(Math.random() * pool.length)].id); });
+  $("other").addEventListener("click", () => { const pool = testable(); openKhipu(pool[Math.floor(Math.random() * pool.length)].id); });
   $("verify").addEventListener("click", verify);
   $("older").addEventListener("click", older);
   $("accept").addEventListener("click", accept);
@@ -602,12 +602,12 @@ async function start() {
     state.index = index.khipus;
     $("khipus").replaceChildren(...index.khipus.map((k) => el("option", { value: k.id, label: [k.name, plural(k.cords, "cord"), k.museum].filter(Boolean).join(" · ") })));
     $("source").textContent = `Data: Open Khipu Repository, ${number(index.corpus.khipus)} khipus, ${index.corpus.doi}. ${index.corpus.license}.`;
-    if (linked() && !(await open(linked()))) {
+    if (linked() && !(await openKhipu(linked()))) {
       const why = $("cord").textContent;
       history.replaceState(null, "", location.pathname);
-      await open("KH0405");
+      await openKhipu("KH0405");
       say($("cord"), why, true);
-    } else if (!state.khipu) await open("KH0405");
+    } else if (!state.khipu) await openKhipu("KH0405");
     const { run } = await refresh();
     await check();
     if (run) await follow(run).catch((error) => runFailed(run.kind, error));

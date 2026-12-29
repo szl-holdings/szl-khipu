@@ -25,14 +25,16 @@ GOOD, NEWER, BROKEN, DEAF = ("a" * 40, "c" * 40, "b" * 40, "d" * 40)
 STAND_INS = {
     "tailscale": """
 [ "$1" = status ] && cat "$HOME/status.json"
-[ "$1" = whois ] && echo '{"UserProfile": {"LoginName": "me@example.com"}}'
+[ "$1" = whois ] && echo '{"Node": {}, "UserProfile": {"LoginName": "me@example.com"}}'
 exit 0
 """,
     "systemctl": """
 case "$*" in *restart*|*--now*) if [ -f "$HOME/pid" ]; then pid=$(cat "$HOME/pid"); kill "$pid" 2> /dev/null; while kill -0 "$pid" 2> /dev/null; do sleep 0.05; done; rm "$HOME/pid"; fi;; esac
 case "$*" in *restart*)
+  unit="$HOME/.config/systemd/user/szl-khipu-console.service"
+  eval "$(sed -n "s/^Environment=//p" "$unit")"
   . "$HOME/.config/szl-khipu-console/env"
-  eval "exec $(sed -n "s#%h#$HOME#g; s/^ExecStart=//p" "$HOME/.config/systemd/user/szl-khipu-console.service")" > "$HOME/service.log" 2>&1 & echo $! > "$HOME/pid";;
+  eval "exec $(sed -n "s#%h#$HOME#g; s/^ExecStart=//p" "$unit")" > "$HOME/service.log" 2>&1 & echo $! > "$HOME/pid";;
 esac
 exit 0
 """,
@@ -103,6 +105,11 @@ class Install(unittest.TestCase):
                 time.sleep(0.1)
         return None, None
 
+    def limit(self):
+        self.answer()
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{self.port}/api/scoreboard", timeout=5) as r:
+            return json.loads(r.read())["daily_calls"]
+
     def test_an_update_that_does_not_work_never_replaces_one_that_does(self):
         self.assertEqual(self.install(GOOD), (0, f"running {GOOD} at http://demo.example.ts.net:{self.port}/\n"))
         self.assertEqual(self.settings.read_text().splitlines(), ["KHIPU_HOST=127.0.0.1", f"KHIPU_PORT={self.port}", "KHIPU_NAME=demo.example.ts.net", "KHIPU_LOGIN=me@example.com"])
@@ -139,12 +146,21 @@ class Install(unittest.TestCase):
         self.assertIn("someone-else", self.settings.read_text(), "settings are the owner's to edit")
 
     def test_a_machine_without_an_owner_needs_a_login_first(self):
-        self.owner("tagged-devices")
-        status, said = self.install(GOOD)
-        self.assertEqual((status, "write your Tailscale login after KHIPU_LOGIN=" in said, (self.base / "current").exists()), (1, True, False))
+        for label in ("tagged-devices", "demo.example.ts.net"):  # Tailscale has used either for a tagged machine
+            self.owner(label)
+            self.settings.unlink(missing_ok=True)
+            status, said = self.install(GOOD)
+            self.assertEqual((status, "write your Tailscale login after KHIPU_LOGIN=" in said, (self.base / "current").exists()), (1, True, False), label)
         self.settings.write_text(self.settings.read_text().replace("KHIPU_LOGIN=", "KHIPU_LOGIN=me@example.com"))
         self.assertEqual(self.install(GOOD)[0], 0)
         self.assertEqual(self.answer(), (200, 0))
+
+    def test_the_daily_limit_is_the_owners_to_set(self):
+        self.assertEqual(self.install(GOOD)[0], 0)
+        self.assertEqual(self.limit(), 60)
+        self.settings.write_text(self.settings.read_text() + "KHIPU_DAILY_CALLS=400\n")
+        self.assertEqual(self.install(GOOD)[0], 0)
+        self.assertEqual(self.limit(), 400)
 
     def test_only_a_full_commit_id_is_taken(self):
         for bad in ((), ("main",), ("a" * 39,), ("A" * 40,), (f"{'a' * 39};",)):

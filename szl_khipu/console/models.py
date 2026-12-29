@@ -8,6 +8,7 @@ A failed call is reported as failed. It is never replaced or scored as a guess.
 """
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import socket
@@ -143,10 +144,8 @@ def ask(seat: Seat, text: str, *, timeout: float = 600.0) -> Reply:
     def stop() -> None:
         expired.set()
         for sock in line:
-            try:
+            with contextlib.suppress(OSError):  # it may be closed already
                 sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
 
     watchdog = threading.Timer(timeout, stop)
     watchdog.daemon = True

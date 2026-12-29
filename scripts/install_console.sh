@@ -18,6 +18,7 @@ release=$base/releases/$commit
 mkdir -p "$base/releases" "$base/data" "${conf%/*}" "${unit%/*}"
 
 # Settings are written once and are yours to edit. By default: this machine's tailnet address, and its owner's login only.
+# Add KHIPU_DAILY_CALLS=<number> to allow another number of model calls a day than 60.
 if [ ! -e "$conf" ]; then
   tailscale status --json | python3 -c '
 import json, sys
@@ -27,7 +28,7 @@ login = s["User"][str(me["UserID"])]["LoginName"]
 print("KHIPU_HOST=" + next(a for a in me["TailscaleIPs"] if ":" not in a))
 print("KHIPU_PORT=28960")
 print("KHIPU_NAME=" + me["DNSName"].rstrip("."))
-print("KHIPU_LOGIN=" + ("" if login == "tagged-devices" else login))' > "$conf.new"
+print("KHIPU_LOGIN=" + (login if "@" in login else ""))' > "$conf.new"  # a tagged machine has a label there, not a person
   mv "$conf.new" "$conf"
 fi
 . "$conf"
@@ -72,9 +73,10 @@ Restart=always
 RestartSec=5
 TasksMax=128
 MemoryMax=1G
+Environment=KHIPU_DAILY_CALLS=60
 EnvironmentFile=%h/.config/szl-khipu-console/env
 WorkingDirectory=%h/.local/share/szl-khipu-console
-ExecStart=%h/.local/share/szl-khipu-console/current/bin/szl-khipu console --host ${KHIPU_HOST} --port ${KHIPU_PORT} --name ${KHIPU_NAME} --allow-login ${KHIPU_LOGIN} --data %h/.local/share/szl-khipu-console/data
+ExecStart=%h/.local/share/szl-khipu-console/current/bin/szl-khipu console --host ${KHIPU_HOST} --port ${KHIPU_PORT} --name ${KHIPU_NAME} --allow-login ${KHIPU_LOGIN} --daily-calls ${KHIPU_DAILY_CALLS} --data %h/.local/share/szl-khipu-console/data
 
 [Install]
 WantedBy=default.target

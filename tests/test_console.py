@@ -319,10 +319,8 @@ class Record(unittest.TestCase):
             self.book.append("look", {"result": {"places": 1, "observed": 2}})
 
     def test_one_folder_takes_one_console(self):
-        first = ledger.claim(self.path.parent)
-        with self.assertRaisesRegex(ledger.LedgerHold, "already using"):
-            ledger.claim(self.path.parent)
-        first.close()
+        with ledger.claim(self.path.parent), self.assertRaisesRegex(ledger.LedgerHold, "already using"):
+            ledger.claim(self.path.parent).close()
         ledger.claim(self.path.parent).close()
 
     def test_a_failed_or_foreign_write_leaves_the_record_as_it_was(self):
@@ -385,8 +383,7 @@ class Start(unittest.TestCase):
         nowhere = Path(tempfile.mkdtemp()) / "seats.json"
         nowhere.write_text('[{"name": "Local", "model": "m"}]')
         busy = Path(tempfile.mkdtemp())
-        held = ledger.claim(busy)
-        self.addCleanup(held.close)
+        self.enterContext(ledger.claim(busy))
         typo = Path(tempfile.mkdtemp()) / "seats.json"
         typo.write_text('[{"name": "Local", "model": "m", "where": "this server", "thinking": true}]')
         for bad, why in ((["--allow-login", " "], "login name"), (["--host", "100.64.0.1"], "without a list"), (["--host", "nonsense"], "nonsense"),
@@ -623,7 +620,7 @@ class FakeModel(BaseHTTPRequestHandler):
             else:
                 self.wfile.write(data)
         except OSError:
-            pass
+            self.close_connection = True  # the client gave up, as some of these tests make it do
 
 
 class ModelClient(unittest.TestCase):
@@ -770,7 +767,7 @@ class Web(unittest.TestCase):
             if now["state"] != "running":
                 return now
             time.sleep(0.01)
-        self.fail("run never ended")
+        raise AssertionError("run never ended")
 
     def test_no_result_exists_until_a_rule_is_frozen_and_then_it_never_changes(self):
         self.assertEqual(self.call("/api/look", {"id": "0" * 64})[0], 404)
@@ -895,10 +892,19 @@ class Web(unittest.TestCase):
         self.assertEqual(self.call("/api/khipus", Host="evil.example")[0], 421)
         self.assertEqual(self.call("/api/freeze", body, Origin=self.base)[0], 201)
 
-    def test_a_blank_login_name_never_opens_the_console(self):
-        for blank in ([], [""], ["  "], ["me@example.com", ""]):
-            with self.subTest(blank), self.assertRaises(ValueError):
-                server.Tailnet(blank, whois=lambda address: None)
+    def test_a_list_needs_a_person_on_it(self):
+        for nobody in ([], [""], ["  "], ["me@example.com", ""], ["tagged-devices"], ["demo.example.ts.net"]):
+            with self.subTest(nobody), self.assertRaises(ValueError):
+                server.Tailnet(nobody, whois=lambda address: None)
+
+    def test_a_tagged_machine_is_nobody_whatever_its_label_says(self):
+        person = {"Node": {"Name": "laptop.example.ts.net."}, "UserProfile": {"LoginName": "me@example.com"}}
+        for answer, login in ((person, "me@example.com"), ({**person, "Node": {"Tags": ["tag:server"]}}, ""), ({"UserProfile": person["UserProfile"]}, None),
+                              ({}, None), ([], None), ({**person, "Node": None}, None)):
+            with self.subTest(answer), unittest.mock.patch.object(server.subprocess, "run") as run:
+                run.return_value.stdout = json.dumps(answer).encode()
+                self.assertEqual(server.Tailnet._ask_daemon("100.64.0.9:1"), login)
+                self.assertEqual(run.call_args.args[0], ["tailscale", "whois", "--json", "100.64.0.9:1"])
 
     def test_only_listed_tailscale_logins_get_in(self):
         self.start(tailnet=server.Tailnet(["Stephen@example.com"], whois=lambda address: "stephen@EXAMPLE.com"))
