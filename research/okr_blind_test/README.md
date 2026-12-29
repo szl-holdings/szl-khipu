@@ -76,4 +76,51 @@ python3 research/okr_blind_test/score.py
 
 It needs only Python and this repository, and takes about a second.
 
+# The next test: all 82 khipus
+
+Status: **PLANNED**. This plan was published before the first call. No result exists yet.
+
+82 of the 619 khipus have enough places for sums and numbers that differ enough to make a scrambled copy. Kimi and Nemotron
+get each of them once, real and scrambled, with the same prompt and settings as in the console. The rules below are fixed in
+[study.py](../../szl_khipu/console/study.py), which runs the test and scores it.
+
+**Two questions for each model**
+
+1. Does it get more hidden numbers right on the real khipus than on the scrambled copies? Measure: right answers on the real copies
+   minus right answers on the scrambled ones.
+2. Is it better or worse than plain code? Measure: right minus wrong answers over both copies, against the same number for plain
+   code on the same tables. The prompt tells the models that a wrong number counts against them and a blank does not.
+
+**How chance is worked out.** Exactly, by swapping whole khipus: real with scrambled for question 1, model with plain code for question 2
+(both directions count). The usual 5% is shared by the four answers, so each needs a chance of 1.25% or less.
+
+**What is decided in advance**
+
+- **75 khipus give the main result.** The other seven were in the first test, whose answers were known when the plain code was
+  improved. They are reported apart.
+- **KH0049 and KH0362 count as one**, because they carry many of the same numbers (`research/okr_readings`, section 6).
+- **The order** follows a digest of each khipu's number. Nobody picks what comes next.
+- **The first complete answer counts.** A khipu is asked again only when the service was at fault: a usage limit, an error or
+  no answer from the model server, or another model answering. It then waits behind the others.
+- **A model that fails has given no number.** A reply that is cut off, empty or unreadable stands as a failure. The khipu stays in, with
+  every hidden number blank for that model.
+- **The test ends when all 82 are done**, never because of a score. Nothing about right or wrong is shown before. If it ends earlier, it
+  has no main result, and the number done is reported.
+- **Every failure, repeat and interruption is listed** with the result.
+
+**Why the plan cannot be fitted to the result.** The id of the commit that holds this plan is the first entry of the test's record. Each secret
+factor, shuffle and choice of hidden numbers follows from the entry before it. So no table could exist before the plan did. The digest of
+that first entry is posted on the pull request when the test starts, so another run could not take its place unseen. The record and the
+replies will be published whole. They are still our own files: a digest shows a later change, not who wrote them.
+
+**Cost.** 328 calls. About 4.6 hours if they take as long as in the first test, where Kimi needed 6 seconds a call and Nemotron
+100 (MODELED).
+
+```
+python3 -m szl_khipu.console.study run --data <folder> --plan <commit id of this plan>
+python3 -m szl_khipu.console.study score --data <folder>
+```
+
+`run` asks real models and uses up calls. `score` needs only the folder.
+
 Khipu data: Open Khipu Repository, DOI https://doi.org/10.5281/zenodo.18025748, MIT licence.
