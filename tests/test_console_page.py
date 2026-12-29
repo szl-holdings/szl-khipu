@@ -364,6 +364,52 @@ class Page(unittest.TestCase):
             tab.until("#blind-note", "^Finished")
         return self.app.ledger.entries()[-1]["body"]
 
+    def test_the_big_test_shows_its_progress_and_no_score_before_its_end(self):
+        count = {"right": 41, "wrong": 90, "blank": 19}
+        other = {"right": 2, "wrong": 1100, "blank": 48}
+        far = {"khipus": 82, "done": 31, "finished": False, "bar": 0.0125, "main": None, "failures": [], "waiting": None,
+               "record": {"started": "2026-12-29T14:05:27Z", "last": "2026-12-29T15:40:00Z"}}
+        one = {"khipus": 75, "failed": 0, "hidden": 1150, "findable": {"real": 60, "twin": 3}, "model": {"real": count, "twin": other}, "plain_code": {"real": other, "twin": count},
+               "real_against_scrambled": {"lead": 39, "chance": 0.0000012, "answer": "more on the real khipus"},
+               "net_score_against_plain_code": {"model": -1147, "plain_code": 5, "chance": 0.4, "answer": "not shown"}}
+        tab, answer = self.tab, {}
+        self.app.study = lambda: answer["now"]
+
+        def later(now):
+            """The page asks again by itself, every 30 seconds and when someone comes back to it."""
+            answer["now"] = now
+            tab.js("document.dispatchEvent(new Event('visibilitychange'))")
+
+        later(None)
+        tab.open(self.base)
+        self.freeze("The first or last cord of a group adds up the rest")  # by then the page has asked for everything it shows
+        self.assertIsNone(tab.text("#study"))
+        answer["now"] = far
+        tab.open(self.base)
+        self.assertNotIn("waiting", tab.until("#study", "31 of 82 khipus are done"))
+        self.assertEqual(tab.js("[document.getElementById('study-bar').value, document.getElementById('study-bar').max, document.getElementById('study-result').children.length]"), [31, 82, 0])
+        later({**far, "done": 32, "waiting": "the model's usage limit was reached (HTTP 429)"})
+        self.assertIn("It is waiting: The model's usage limit was reached (HTTP 429). It tries again by itself.", tab.until("#study", "32 of 82 khipus are done"))
+        later({**far, "done": 82, "finished": True, "main": {"Kimi": one, "Nemotron": {**one, "failed": 2}}})
+        said = tab.until("#study", "Done")
+        self.assertIn("The result rests on 75 khipus with 1,150 hidden numbers. The other 7 were in the first test", said)
+        self.assertIn("gives 60 of the hidden numbers on the real khipus and 3 on the scrambled copies", said)
+        self.assertIn("An answer counts as shown when its chance is 1.25% or less.", said)
+        self.assertIsNone(tab.text("#study-bar"))
+        rows = tab.js("[...document.querySelectorAll('#study-result tbody tr')].map((r) => [...r.children].map((c) => c.textContent))")
+        self.assertEqual(rows[0], ["Kimi", "41 (4%)", "2 (0%)", "90 (8%)", "1,100 (96%)", "More on the real khipus (chance under 0.01%).", "-1,147 against 5: not shown (chance 40%)."])
+        self.assertEqual((rows[1][0], rows[2]), ("Nemotron, no answer on 2 khipus", ["Plain code", "2 (0%)", "41 (4%)", "1,100 (96%)", "90 (8%)", "–", "–"]))
+
+        def damaged():
+            raise server.reject(503, "the record of this test does not check out: entry 9 is wrong")
+        good, self.app.study = self.app.study, damaged
+        tab.open(self.base)
+        tab.until("#study-trouble", "^The record of this test does not check out: entry 9 is wrong.$")
+        self.app.study = good
+        later(far)
+        tab.until("#study", "31 of 82 khipus are done")
+        self.assertEqual(tab.js("document.getElementById('study-trouble').textContent"), "")
+
     def test_a_blind_test_ends_up_in_the_right_columns(self):
         tab = self.tab
         body = self.blind(tab)

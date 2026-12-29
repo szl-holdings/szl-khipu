@@ -29,9 +29,10 @@ STAND_INS = {
 exit 0
 """,
     "systemctl": """
+unit="$HOME/loaded.service"
+case "$*" in *daemon-reload*) cp "$HOME/.config/systemd/user/szl-khipu-console.service" "$unit";; esac
 case "$*" in *restart*|*--now*) if [ -f "$HOME/pid" ]; then pid=$(cat "$HOME/pid"); kill "$pid" 2> /dev/null; while kill -0 "$pid" 2> /dev/null; do sleep 0.05; done; rm "$HOME/pid"; fi;; esac
 case "$*" in *restart*)
-  unit="$HOME/.config/systemd/user/szl-khipu-console.service"
   eval "$(sed -n "s/^Environment=//p" "$unit")"
   . "$HOME/.config/szl-khipu-console/env"
   eval "exec $(sed -n "s#%h#$HOME#g; s/^ExecStart=//p" "$unit")" > "$HOME/service.log" 2>&1 & echo $! > "$HOME/pid";;
@@ -66,6 +67,7 @@ class Install(unittest.TestCase):
         self.addCleanup(self.stop)
         self.base = self.home / ".local/share/szl-khipu-console"
         self.settings = self.home / ".config/szl-khipu-console/env"
+        self.unit = self.home / ".config/systemd/user/szl-khipu-console.service"
         (self.home / "bin").mkdir()
         for name, text in STAND_INS.items():
             (self.home / "bin" / name).write_text("#!/bin/bash" + text)
@@ -122,8 +124,11 @@ class Install(unittest.TestCase):
         self.assertEqual((self.running(), self.answer()), (GOOD, (200, 1)))
         self.assertFalse((self.base / "releases" / BROKEN).exists())
 
+        older = self.unit.read_text().replace(" --study ", " --no-models --study ")
+        self.unit.write_text(older)
         self.assertEqual(self.install(DEAF), (1, f"the service did not answer on the tailnet\nwent back to {GOOD}, which answers\n"))
         self.assertEqual((self.running(), self.answer()), (GOOD, (200, 1)))
+        self.assertEqual((self.unit.read_text(), (self.home / "loaded.service").read_text()), (older, older), "with the start line it had")
 
         self.assertEqual(self.install(NEWER)[0], 0)
         self.assertEqual((self.running(), self.answer()), (NEWER, (200, 1)))
@@ -155,9 +160,15 @@ class Install(unittest.TestCase):
         self.assertEqual(self.install(GOOD)[0], 0)
         self.assertEqual(self.answer(), (200, 0))
 
-    def test_the_daily_limit_is_the_owners_to_set(self):
+    def test_the_daily_limit_is_the_owners_to_set_and_a_planned_test_is_shown(self):
         self.assertEqual(self.install(GOOD)[0], 0)
         self.assertEqual(self.limit(), 60)
+        (self.base / "all-khipus").mkdir()
+        (self.base / "all-khipus/ledger.jsonl").write_text("half a li")
+        with self.assertRaises(urllib.error.HTTPError) as seen:
+            urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{self.port}/api/study", timeout=5)
+        self.assertIn(b"the last line is cut short", seen.exception.read())
+        seen.exception.close()
         self.settings.write_text(self.settings.read_text() + "KHIPU_DAILY_CALLS=400\n")
         self.assertEqual(self.install(GOOD)[0], 0)
         self.assertEqual(self.limit(), 400)

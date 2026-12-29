@@ -12,6 +12,7 @@ import argparse
 import contextlib
 import ipaddress
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -72,7 +73,7 @@ def _index(corpus) -> list[dict]:
 class Console:
     """Everything the page can ask for. No HTTP in here, so tests can call it directly."""
 
-    def __init__(self, data_dir: Path, seats=DEFAULT_SEATS, *, daily_calls: int = 60, timeout: float = 600.0, ask=models.ask):
+    def __init__(self, data_dir: Path, seats=DEFAULT_SEATS, *, daily_calls: int = 60, timeout: float = 600.0, ask=models.ask, study: Path | None = None):
         self.corpus = okr.load_corpus()
         self.ledger = Ledger(Path(data_dir) / "ledger.jsonl")
         self.seats = tuple(seats)
@@ -83,6 +84,7 @@ class Console:
         self._jobs: dict[str, dict] = {}
         self._work = threading.Lock()  # freeze, look and job bookkeeping are serialised
         self._running: str | None = None
+        self._study, self._studied, self._reading = study, (None, None), threading.Lock()
         self._index = _index(self.corpus)
         # Scholars know a khipu by its recorder's number: KH0405 is UR166, and KH0001 is LL01, UR176 or "LL01/UR176".
         self._names = {name.strip().upper(): k["okr_num"] for k in self.corpus["khipus"] for known in (k["investigator_num"], k["other_names"])
@@ -389,6 +391,24 @@ class Console:
     def scoreboard(self) -> dict:
         return {"seats": blind.scoreboard(self.ledger.entries()), "baseline": blind.BASELINE["seat"], "calls_today": self.calls_today(), "daily_calls": self.daily_calls}
 
+    def study(self) -> dict | None:
+        """The planned test of every testable khipu, which runs beside this console: how far it is, and its result once all are done."""
+        from szl_khipu.console import study  # here, because it imports this module
+
+        book = self._study and self._study / "ledger.jsonl"
+        if not book or not book.is_file():
+            return None
+        with self._reading:
+            size = os.stat(book).st_size
+            if self._studied[0] != size:  # it only grows, and checking all of it takes a second or two
+                try:
+                    found, last = study.score(self._study), json.loads(book.read_bytes().splitlines()[-1])
+                except (study.Stop, LedgerHold, ValueError) as exc:
+                    raise reject(503, f"the record of this test does not check out: {exc}") from None
+                rows = last["body"]["seats"] if last["kind"] == "blind" else ()
+                self._studied = size, {**found, "waiting": next((r["why"] for r in rows if study.no_chance(r)), None)}
+            return self._studied[1]
+
     def ready(self) -> tuple[int, dict]:
         state = self.ledger.verify()
         return (200 if state["ok"] else 503), {
@@ -534,6 +554,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/entry": lambda: (200, app.entry(query.get("seq", ""))),
             "/api/verify": lambda: (200, app.ledger.verify()),
             "/api/scoreboard": lambda: (200, app.scoreboard()),
+            "/api/study": lambda: (200, {"study": app.study()}),
         }
         self._answer(routes.get(url.path, _missing))
 
@@ -630,6 +651,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--seats", help="JSON list of models, each with name, model and where it runs; default is Kimi and Nemotron through local Ollama")
     p.add_argument("--no-models", action="store_true", help="run without any model")
     p.add_argument("--daily-calls", type=int, default=60, help="most model calls per UTC day")
+    p.add_argument("--study", type=Path, help="folder of a planned test (python3 -m szl_khipu.console.study) to show on the page")
 
 
 def serve(args: argparse.Namespace) -> int:
@@ -637,7 +659,7 @@ def serve(args: argparse.Namespace) -> int:
         try:
             seats = () if args.no_models else load_seats(args.seats) if args.seats else DEFAULT_SEATS
             running.enter_context(claim(Path(args.data)))  # two servers writing one record would break it
-            app = Console(Path(args.data), seats, daily_calls=args.daily_calls)
+            app = Console(Path(args.data), seats, daily_calls=args.daily_calls, study=args.study)
             server = running.enter_context(Server((args.host, args.port), app, names=args.name, tailnet=Tailnet(args.allow_login) if args.allow_login else None))
         except (LedgerHold, OSError, TypeError, ValueError) as exc:  # a broken record, a bad setting, a busy port, missing data
             print(f"the console did not start: {exc}", file=sys.stderr)

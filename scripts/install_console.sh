@@ -59,6 +59,8 @@ if [ ! -e "$release/.complete" ]; then
   touch "$release/.complete"
 fi
 
+before=$(readlink "$base/current" || true)
+unit_before=$(cat "$unit" 2> /dev/null || true)
 cat > "$unit" <<'UNIT'
 [Unit]
 Description=SZL khipu console (tailnet only)
@@ -76,13 +78,12 @@ MemoryMax=1G
 Environment=KHIPU_DAILY_CALLS=60
 EnvironmentFile=%h/.config/szl-khipu-console/env
 WorkingDirectory=%h/.local/share/szl-khipu-console
-ExecStart=%h/.local/share/szl-khipu-console/current/bin/szl-khipu console --host ${KHIPU_HOST} --port ${KHIPU_PORT} --name ${KHIPU_NAME} --allow-login ${KHIPU_LOGIN} --daily-calls ${KHIPU_DAILY_CALLS} --data %h/.local/share/szl-khipu-console/data
+ExecStart=%h/.local/share/szl-khipu-console/current/bin/szl-khipu console --host ${KHIPU_HOST} --port ${KHIPU_PORT} --name ${KHIPU_NAME} --allow-login ${KHIPU_LOGIN} --daily-calls ${KHIPU_DAILY_CALLS} --data %h/.local/share/szl-khipu-console/data --study %h/.local/share/szl-khipu-console/all-khipus
 
 [Install]
 WantedBy=default.target
 UNIT
 
-before=$(readlink "$base/current" || true)
 ln -sfn "$release" "$base/current"
 systemctl --user daemon-reload
 systemctl --user enable --quiet szl-khipu-console.service
@@ -94,6 +95,8 @@ fi
 echo "the service did not answer on the tailnet" >&2
 if [ -n "$before" ] && [ "$before" != "$release" ]; then
   ln -sfn "$before" "$base/current"
+  [ -z "$unit_before" ] || printf '%s\n' "$unit_before" > "$unit"  # an older version need not know every option of the new start line
+  systemctl --user daemon-reload
   systemctl --user restart szl-khipu-console.service
   if answers "$KHIPU_HOST" "$KHIPU_PORT"; then echo "went back to ${before##*/}, which answers" >&2
   else echo "went back to ${before##*/}, but it does not answer either" >&2; fi

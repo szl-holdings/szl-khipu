@@ -456,6 +456,46 @@ function paintScore(data) {
       el("td", { textContent: s.p === null ? "–" : small(s.p) }))))));
 }
 
+// The planned test of every khipu that can be tested. The server gives no score before all are done.
+function paintStudy(s) {
+  $("study").hidden = !s;
+  if (!s) return;
+  $("study-bar").hidden = s.finished;
+  $("study-bar").max = s.khipus;
+  $("study-bar").value = s.done;
+  if (!s.finished) {
+    $("study-lead").textContent = `${s.done} of ${s.khipus} khipus are done. Kimi and Nemotron get each one real and scrambled. The rules were published before the first call. No score is worked out before the last one, so nobody can stop at a good moment.`;
+    $("study-note").textContent = `Started ${when(s.record.started)}. Last entry ${when(s.record.last)}.${s.waiting ? ` It is waiting: ${sentence(s.waiting)} It tries again by itself.` : ""}`;
+    $("study-result").replaceChildren();
+    return;
+  }
+  const names = Object.keys(s.main);
+  const first = s.main[names[0]];
+  $("study-lead").textContent = `Done. The result rests on ${first.khipus} khipus with ${number(first.hidden)} hidden numbers. The other ${s.khipus - first.khipus} were in the first test and do not count here. One visible sum gives ${number(first.findable.real)} of the hidden numbers on the real khipus and ${number(first.findable.twin)} on the scrambled copies.`;
+  const share = (n) => `${number(n)} (${Math.round((100 * n) / first.hidden)}%)`;
+  const row = (name, line, a, b) => el("tr", {}, el("th", { scope: "row", textContent: name }),
+    ...[share(line.real.right), share(line.twin.right), share(line.real.wrong), share(line.twin.wrong), a, b].map((text) => el("td", { textContent: text })));
+  const answer = (r) => `${r.answer} (chance ${r.chance < 0.0001 ? "under 0.01%" : `${Number((100 * r.chance).toPrecision(2))}%`})`;
+  $("study-result").replaceChildren(el("table", { className: "table" },
+    el("thead", {}, el("tr", {}, ...["Contestant", "Right on real", "Right on scrambled", "Wrong on real", "Wrong on scrambled", "More right on the real khipus?", "Right minus wrong, next to plain code"].map((h) => el("th", { scope: "col", textContent: h })))),
+    el("tbody", {}, ...names.map((name) => {
+      const { model, failed, real_against_scrambled: sums, net_score_against_plain_code: net } = s.main[name];
+      return row(name + (failed ? `, no answer on ${plural(failed, "khipu")}` : ""), model, sentence(answer(sums)), `${number(net.model)} against ${number(net.plain_code)}: ${answer(net)}.`);
+    }), row("Plain code", first.plain_code, "–", "–"))));
+  $("study-note").textContent = `An answer counts as shown when its chance is ${100 * s.bar}% or less. Finished ${when(s.record.last)}.`;
+}
+
+async function study() {
+  try {
+    paintStudy((await api("/api/study")).study);
+    say($("study-trouble"), "");
+  } catch (error) {
+    if (error.offline) return;
+    $("study").hidden = false;
+    say($("study-trouble"), error.message, true);
+  }
+}
+
 const told = (e) => {
   const b = e.body;
   if (e.kind === "freeze") return b.what === "rule" ? `Froze a rule on ${b.khipu}: ${ruleName(b.test, b.params)}` : `Sealed a blind test on ${b.khipu}`;
@@ -591,7 +631,7 @@ async function start() {
   $("accept").addEventListener("click", accept);
   // "Connected" has to stay true on a page left open. A page that could not load starts again once the server answers.
   let unloaded = false;
-  const ping = () => { if (!document.hidden) api("/healthz").then(() => unloaded && location.reload()).catch(() => {}); };
+  const ping = () => { if (!document.hidden) api("/healthz").then(() => (unloaded ? location.reload() : study())).catch(() => {}); };
   setInterval(ping, 30000);
   document.addEventListener("visibilitychange", ping);
 
@@ -610,6 +650,7 @@ async function start() {
     } else if (!state.khipu) await openKhipu("KH0405");
     const { run } = await refresh();
     await check();
+    study();
     if (run) await follow(run).catch((error) => runFailed(run.kind, error));
   } catch (error) {
     unloaded = true;

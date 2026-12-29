@@ -1253,7 +1253,7 @@ class Page(unittest.TestCase):
 
     def test_whatever_the_page_says_is_announced_to_a_screen_reader(self):
         said = set(re.findall(r'\bsay\(\$\("([a-z-]+)"\)', self.js))
-        self.assertEqual(said, {"health", "cord", "rule-note", "blind-note", "verify-note"})
+        self.assertEqual(said, {"health", "cord", "rule-note", "blind-note", "verify-note", "study-trouble"})
         for line in said:
             self.assertRegex(self.html, f'<p id="{line}" [^>]*(role="status"|aria-live="polite")')
 
