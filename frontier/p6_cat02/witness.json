@@ -18,7 +18,7 @@
     },
     {
       "path": "frontier/run_khipu_abstention.py",
-      "sha256": "04126e27f9e24e29e3bf526669e4bdb9229897503c19f9ffd94c611c405e7b3a"
+      "sha256": "ab625a76dcaedf329d95b4b62e5bbbda7c277e46759b7473c42c3a80e7d1546f"
     },
     {
       "path": "frontier/selective_risk.py",
