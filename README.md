@@ -260,6 +260,12 @@ examples, so that test must not become a hyperparameter-selection target. The
 deterministic `rule_check` remains authoritative, including when the surrogate
 disagrees; this evaluation grants no GPU-training or production admission.
 
+For one ReceiptAgent case, supply a finite real vector of shape `(24,)`.
+Use `predict` for batches of shape `(n, 24)`. Invalid case inputs are blocked.
+If weights are absent or the prediction fails validation, `decide` keeps the
+rule decision and returns `None` for both `surrogate` and `agree`. The HTTP
+inference endpoint returns 503 when it cannot supply a prediction.
+
 ## Kernels vs field leaders (honest deltas)
 
 | SZL cut | Field leader | Honest delta |
