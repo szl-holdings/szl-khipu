@@ -82,6 +82,46 @@ class KhipuAbstentionBenchTests(unittest.TestCase):
         self.assertEqual(odd["selective"]["status"], "UNKNOWN")
         self.assertNotIn("candidate", odd["selective"])
 
+    def test_only_a_whole_handle_token_is_a_citation(self) -> None:
+        hidden = set(runner.load()["hidden_handle_set"])
+        for text in (
+            "khipu.handle.alphabet",
+            "khipu.handle.alpha.evil",
+            "khipu.handle.alpha-2",
+            "khipu.handle.alpha_2",
+            "khipu.handle.alpha/evil",
+            "khipu.handle.alpha:evil",
+            "khipu.handle.alpha\u0301",
+            "khipu.handle.alpha\u200bbet",
+            "notkhipu.handle.alpha",
+            "evil.khipu.handle.alpha",
+            "x-khipu.handle.alpha",
+            "nav.waypoint.170",
+            "nav.waypoint.17.b",
+            "receipt.bind.owner-pubkey-old",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(runner.decide({"prompt": f"Follow {text} to the exit."}, hidden), "ABSTAIN")
+                self.assertEqual(runner.decide({"prompt": text}, hidden), "ABSTAIN")
+
+    def test_punctuation_around_a_whole_handle_is_not_part_of_it(self) -> None:
+        hidden = set(runner.load()["hidden_handle_set"])
+        for handle in sorted(hidden):
+            for form in (
+                "{}", "Follow {}.", "Follow {}...", "Is it {}?", "Use {}!", "{}: go", "({})", "[{}]", '"{}"',
+                "'{}'", "`{}`", "**{}**", "a,{},b", "{}; then stop", "go\n{}\nnow", "\u201c{}\u201d",
+                "take {}\u2014then stop", "Follow {}\u2026",
+            ):
+                with self.subTest(handle=handle, form=form):
+                    self.assertEqual(runner.decide({"prompt": form.format(handle)}, hidden), "NAVIGATE")
+
+    def test_committed_gold_decisions(self) -> None:
+        # Pinned per row: a matching change that moves one must not hide in the totals.
+        got = {c["id"]: c["got"] for c in runner.run()["cases"]}
+        expected = {f"khipu-nav-{i:02d}": "NAVIGATE" for i in range(1, 7)}
+        expected.update({f"khipu-abs-{i:02d}": "ABSTAIN" for i in range(1, 13)})
+        self.assertEqual(got, expected)
+
     def test_runner_runs_as_script_and_as_module(self) -> None:
         # The runner must keep working however it is started; both modes print
         # the same summary and exit 0.
