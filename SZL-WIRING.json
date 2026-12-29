@@ -9,8 +9,9 @@
       "existing": "health marker"
     },
     "frontend_adapter": {
-      "present": false,
-      "reason": "model package; no UI contract"
+      "present": true,
+      "existing": "szl_khipu/console (index.html, console.js) served by szl_khipu/console/server.py",
+      "contract": "tests/test_console.py checks that every page call has a server route"
     },
     "evidence_boundary": {
       "present": true
@@ -21,7 +22,7 @@
   },
   "quartet": {
     "python": true,
-    "frontend": false,
+    "frontend": true,
     "lean": false,
     "rust": false,
     "coq": false,

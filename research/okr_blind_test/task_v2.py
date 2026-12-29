@@ -1,0 +1,268 @@
+# SPDX-License-Identifier: Apache-2.0
+# (c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173
+"""Blind test: hide a few numbers and ask who can work them out from the rest of the khipu.
+
+Every contestant gets the same task twice, in separate calls: once on the real khipu, once on a
+scrambled twin with the same cords, colours and sizes of number but the numbers shuffled. Only
+someone who picks up the khipu's own patterns does better on the real one.
+
+Remembering a published khipu must not help either. Names and museum details are left out, cords are
+renumbered, colours become letters, and every number is multiplied by one secret factor, which keeps
+every sum and no published value.
+
+The baseline is plain code that knows only the two sum rules. A model has to beat it to add anything.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+from collections import Counter
+from itertools import groupby
+
+from szl_khipu import okr_khipu as okr
+
+TASK = "szl.khipu_blind/v2"  # change this whenever the prompt or the hiding rule changes: results are pooled per task
+FACTORS = (3, 7, 9, 11, 13, 17, 19)
+MAX_CORDS = 110
+MAX_HIDDEN = 5
+MIN_HIDDEN = 2
+STRETCHES = 25
+WHOLE = re.compile(r"[0-9]{1,9}")
+
+
+class BlindHold(ValueError):
+    """Fail-closed refusal: this khipu cannot be blind-tested."""
+
+
+def _table(khipu, rng) -> list[dict]:
+    """Main-cord cords in order, each followed by its side cords. Large khipus give one random stretch."""
+    children: dict = {}
+    for c in khipu["cords"]:
+        if c["parent_kind"] == "cord":
+            children.setdefault(c["parent"], []).append(c)
+    level1 = [c for c in khipu["cords"] if c["parent_kind"] != "cord" and okr.cord_role(c) != "orphan"]
+    level1.sort(key=lambda c: (c["parent_kind"] != "primary", c.get("parent") or 0, c["ordinal"], c["id"]))
+
+    def branch(cord, parent, depth, group):
+        yield {"id": cord["id"], "role": okr.cord_role(cord), "group": group, "parent": parent, "depth": depth,
+               "colour": cord.get("color") or "?", "value": okr.cord_value(cord)["value"]}
+        for side in sorted(children.get(cord["id"], []), key=lambda c: (c["ordinal"], c["id"])):
+            yield from branch(side, cord["id"], depth + 1, group)
+
+    blocks, group = [], 0
+    for (pendant, _, _), cords in groupby(level1, key=lambda c: (okr.cord_role(c) == "pendant", c.get("parent"), c.get("cluster"))):
+        group += pendant
+        blocks.append([row for c in cords for row in branch(c, None, 1, group if pendant else None)])
+    if sum(map(len, blocks)) <= MAX_CORDS:
+        return [r for b in blocks for r in b]
+    start = rng.randrange(len(blocks))
+    rows: list[dict] = []
+    for block in blocks[start:] + blocks[:start]:
+        if block is blocks[0] and rows and start:
+            break  # never join the end of the khipu to its beginning
+        if len(rows) + len(block) > MAX_CORDS:
+            break
+        rows += block
+    return rows
+
+
+def equations(rows) -> list[tuple[str, int, tuple[int, ...]]]:
+    """Places where a sum could be: a cord and its side cords, a top cord and each group next to it."""
+    out, sides = [], {}
+    for r in rows:
+        if r["parent"] is not None:
+            sides.setdefault(r["parent"], []).append(r["id"])
+    out += [("branch", parent, tuple(ids)) for parent, ids in sides.items() if len(ids) >= 2]
+    main = [r for r in rows if r["depth"] == 1 and r["role"] != "marker"]
+    groups = [(k, [r["id"] for r in g]) for k, g in groupby(main, key=lambda r: r["group"] if r["role"] == "pendant" else ("top", r["id"]))]
+    for i, (key, ids) in enumerate(groups):
+        if not isinstance(key, tuple):
+            continue
+        before = next((g for k, g in reversed(groups[:i]) if not isinstance(k, tuple)), None)
+        after = next((g for k, g in groups[i + 1:] if not isinstance(k, tuple)), None)
+        out += [("top", ids[0], tuple(g)) for g in (before, after) if g and len(g) >= 2]
+    return out
+
+
+def _scramble(rows, rng) -> list[dict]:
+    """Shuffle numbers among cords of the same kind, depth and count of digits. Everything else stays put."""
+    strata: dict = {}
+    for r in rows:
+        if r["value"] is not None:
+            strata.setdefault((r["role"], r["depth"], len(str(r["value"])) if r["value"] else 0), []).append(r["id"])
+    values = {r["id"]: r["value"] for r in rows}
+    swapped = dict(values)
+    for key in sorted(strata):
+        ids = strata[key]
+        for cord, donor in zip(ids, rng.sample(ids, len(ids))):
+            swapped[cord] = values[donor]
+    return [dict(r, value=swapped[r["id"]]) for r in rows]
+
+
+def _choose(rows, rng) -> list[int]:
+    """Hide only numbers a sum could give back, never two from the same sum, and leave at least half of the
+    possible sums fully visible. Otherwise nobody could tell whether this khipu contains sums at all."""
+    known = {r["id"]: r["value"] for r in rows}
+    usable = [{t, *s} for _, t, s in equations(rows) if known[t] and all(known[i] is not None for i in s)]
+    open_ids = sorted({i for sum_ids in usable for i in sum_ids if known[i]})
+    rng.shuffle(open_ids)
+    hidden: list[int] = []
+    touched: set[int] = set()
+    for cord in open_ids:
+        if len(hidden) == MAX_HIDDEN:
+            break
+        hit = {n for n, sum_ids in enumerate(usable) if cord in sum_ids}
+        if hit & touched or 2 * len(hit | touched) > len(usable):
+            continue
+        hidden.append(cord)
+        touched |= hit
+    return hidden
+
+
+def build(khipu, seed: int) -> dict:
+    """The real table, its scrambled twin, and which numbers are hidden in both."""
+    rng = random.Random(seed)
+    # A long khipu gives one random stretch. Try others when a stretch has no room for sums, whether or not any holds.
+    for _ in range(STRETCHES):
+        rows = _table(khipu, rng)
+        hidden = _choose(rows, rng)
+        if len(hidden) >= MIN_HIDDEN or len(khipu["cords"]) <= MAX_CORDS:
+            break
+    if len(hidden) < MIN_HIDDEN:
+        raise BlindHold(f"{khipu['okr_num']} has too few places where a sum could give a hidden number back")
+    order = {r["id"]: n for n, r in enumerate(rows)}
+    hidden.sort(key=order.get)
+    factor, letters = rng.choice(FACTORS), {}
+    for r in rows:
+        r["value"] = None if r["value"] is None else r["value"] * factor
+        r["colour"] = "?" if r["colour"] == "?" else letters.setdefault(r["colour"], _letter(len(letters)))
+    return {"khipu": khipu["okr_num"], "hidden": hidden, "factor": factor, "real": rows, "twin": _scramble(rows, rng),
+            "first": rng.choice(("real", "twin"))}
+
+
+def _letter(n: int) -> str:
+    return (_letter(n // 26 - 1) if n >= 26 else "") + chr(65 + n % 26)
+
+
+def prompt(rows, hidden) -> str:
+    """The task as plain text. It holds no name, museum, colour code or hidden number."""
+    name = {r["id"]: f"c{n}" for n, r in enumerate(rows, 1)}
+    slot = {cord: f"H{n}" for n, cord in enumerate(hidden, 1)}
+    lines = []
+    for r in rows:
+        place = (f"side cord of {name[r['parent']]}" if r["parent"] is not None else
+                 f"group {r['group']}" if r["role"] == "pendant" else f"{r['role']} cord")
+        value = f"HIDDEN {slot[r['id']]}" if r["id"] in slot else "unknown" if r["value"] is None else str(r["value"])
+        lines.append(f"{name[r['id']]} | {place} | {r['colour']} | {value}")
+    keys = ", ".join(f'"{s}": number or null' for s in slot.values())
+    return (
+        "Below is a table of knotted cords, in order along a main cord. Columns: cord | place | colour | number.\n"
+        "Groups hang from the main cord. Some tables contain sums: a top cord can equal the total of the group just "
+        "before or after it, and a cord can equal the total of its own side cords. Other tables contain no sums at all.\n"
+        "Every number was multiplied by the same whole number, which leaves any sums intact. Colours are letters.\n"
+        "Some numbers are hidden. Work out each hidden number only if the rest of the table supports it. "
+        "If it does not, answer null. A wrong number counts against you; null does not.\n\n"
+        + "\n".join(lines)
+        + "\n\nReply with one JSON object and nothing else: {" + keys + "}")
+
+
+def parse(text, count: int) -> list[int | None]:
+    """Read the reply strictly. Raises when there is no usable JSON object."""
+    start, end = str(text).find("{"), str(text).rfind("}")
+    if start < 0 or end < start:
+        raise BlindHold("the reply holds no JSON object")
+    try:
+        reply = json.loads(text[start:end + 1])
+    except ValueError:
+        raise BlindHold("the reply is not valid JSON") from None
+    if not isinstance(reply, dict):
+        raise BlindHold("the reply is not a JSON object")
+    out: list[int | None] = []
+    for n in range(1, count + 1):
+        v = reply.get(f"H{n}")
+        if isinstance(v, str) and WHOLE.fullmatch(v):
+            v = int(v)
+        if v is None or (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
+            out.append(v)
+        else:
+            raise BlindHold(f"H{n} is not a whole number or null")
+    return out
+
+
+def truth(rows, hidden) -> list[int]:
+    values = {r["id"]: r["value"] for r in rows}
+    return [values[i] for i in hidden]
+
+
+def score(guesses, answers) -> dict:
+    exact = sum(g is not None and g == a for g, a in zip(guesses, answers))
+    blank = sum(g is None for g in guesses)
+    return {"exact": exact, "wrong": len(answers) - exact - blank, "blank": blank}
+
+
+def sum_rule(rows, hidden) -> list[int | None]:
+    """Baseline in plain code: use a sum only if the same kind of sum holds elsewhere in this table."""
+    value = {r["id"]: (None if r["id"] in hidden else r["value"]) for r in rows}
+    eqs = equations(rows)
+    holds = {kind: sum(value[t] is not None and value[t] > 0 and all(value[i] is not None for i in s)
+                       and sum(value[i] for i in s) == value[t] and sum(value[i] > 0 for i in s) >= 2
+                       for k, t, s in eqs if k == kind) for kind in ("top", "branch")}
+    out: list[int | None] = []
+    for cord in hidden:
+        offers = set()
+        for kind, target, parts in eqs:
+            if not holds[kind] or cord not in (target, *parts):
+                continue
+            rest = [value[i] for i in parts if i != cord]
+            if None in rest:
+                continue
+            if cord == target:
+                offers.add(sum(rest))
+            elif value[target] is not None and value[target] - sum(rest) > 0:
+                offers.add(value[target] - sum(rest))
+        out.append(offers.pop() if len(offers) == 1 else None)
+    return out
+
+
+def chance_of_lead(pairs) -> float | None:
+    """Exact chance of leading by at least this much if real and scrambled were swapped at random in each test.
+
+    Whole tests are swapped, not single numbers, because the numbers hidden on one khipu stand or fall together."""
+    gaps = [real - twin for real, twin in pairs]
+    if not gaps:
+        return None
+    ways = Counter({0: 1})
+    for gap in gaps:
+        step: Counter = Counter()
+        for lead, n in ways.items():
+            step[lead + gap] += n
+            step[lead - gap] += n
+        ways = step
+    return sum(n for lead, n in ways.items() if lead >= sum(gaps)) / 2 ** len(gaps)
+
+
+def scoreboard(entries) -> list[dict]:
+    """Running totals from the ledger's blind results. Calls that failed are shown, not dropped.
+    Results are never pooled across models, thinking levels or versions of the task."""
+    seats: dict = {}
+    for e in entries:
+        if e["kind"] != "blind":
+            continue
+        for s in e["body"]["seats"]:
+            row = seats.setdefault((s["seat"], s["model"], str(s["think"]), e["body"]["task"]), {
+                "seat": s["seat"], "model": s["model"], "think": s["think"], "task": e["body"]["task"], "failed": 0, "pairs": [],
+                **{f"{t}_{k}": 0 for t in ("real", "twin") for k in ("exact", "wrong", "blank")}})
+            if s["state"] != "answered":
+                row["failed"] += 1
+                continue
+            row["pairs"].append((s["real"]["exact"], s["twin"]["exact"]))
+            for t in ("real", "twin"):
+                for k in ("exact", "wrong", "blank"):
+                    row[f"{t}_{k}"] += s[t][k]
+    for row in seats.values():
+        for t in ("real", "twin"):
+            row[f"{t}_total"] = sum(row[f"{t}_{k}"] for k in ("exact", "wrong", "blank"))
+        pairs = row.pop("pairs")
+        row["runs"], row["p"] = len(pairs), chance_of_lead(pairs)
+    return sorted(seats.values(), key=lambda r: (-(r["real_exact"] / r["real_total"] if r["real_total"] else -1), r["seat"]))

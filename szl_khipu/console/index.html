@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0
+(c) 2026 Lutar, Stephen P. - SZL Holdings - ORCID 0009-0001-0110-4173 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Khipu console</title>
+  <link rel="icon" href="./szl/logos/szl_favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./szl/szl-design-system.css">
+  <link rel="stylesheet" href="./console.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the khipu</a>
+  <header class="top">
+    <div>
+      <h1>Khipu console</h1>
+      <p class="muted">Commit to a rule before you see the answer. Code does the checking.</p>
+    </div>
+    <p id="health" class="health" role="status">Connecting…</p>
+  </header>
+
+  <main id="main">
+    <section aria-labelledby="khipu-title">
+      <div class="bar">
+        <div class="field">
+          <label for="pick">Khipu</label>
+          <input id="pick" type="search" list="khipus" autocomplete="off" spellcheck="false" placeholder="KH0405">
+          <datalist id="khipus"></datalist>
+        </div>
+        <div class="who">
+          <h2 id="khipu-title">Loading…</h2>
+          <p id="khipu-facts" class="muted"></p>
+        </div>
+        <label class="switch"><input id="peek" type="checkbox"> Show knots and numbers (goes on the record)</label>
+      </div>
+      <div id="stage" class="stage" tabindex="0" role="group" aria-label="Khipu drawing. Use the left and right arrow keys to move between cords."></div>
+      <p id="cord" class="cord" aria-live="polite">Select a cord to read it.</p>
+    </section>
+
+    <div class="pair">
+      <section class="card" aria-labelledby="rule-title">
+        <h2 id="rule-title">Test a rule</h2>
+        <form id="rule-form">
+          <fieldset id="tests"><legend class="sr">Which rule?</legend></fieldset>
+          <div class="field" id="colour-field" hidden>
+            <label for="colour">Colour</label>
+            <select id="colour"></select>
+          </div>
+          <p id="how" class="muted"></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit" id="freeze">Freeze this rule</button>
+            <button class="btn btn-secondary" type="button" id="suggest">Ask the models what to test</button>
+          </div>
+          <p id="rule-note" class="note" role="status"></p>
+        </form>
+        <ol id="ideas" class="list" hidden></ol>
+        <h3 id="frozen-title" hidden>Frozen on this khipu</h3>
+        <ol id="frozen" class="list"></ol>
+      </section>
+
+      <section class="card" aria-labelledby="blind-title">
+        <h2 id="blind-title">Blind-test the models</h2>
+        <p>Code hides a few numbers. Each model gets this khipu, or one stretch of it if it is long, and a scrambled copy of the same cords. It is not told which is which. The task names the two known kinds of sum. A model that can use them does better on the real khipu. Plain code that knows the same two sums takes the test too, as the mark to beat.</p>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="blind">Run a blind test</button>
+          <button class="btn btn-secondary" type="button" id="other" hidden>Open one that can be tested</button>
+        </div>
+        <p id="blind-note" class="note" role="status"></p>
+        <div id="blind-result"></div>
+      </section>
+    </div>
+
+    <section aria-labelledby="study-title" id="study" hidden>
+      <h2 id="study-title">The test of every khipu that can be tested</h2>
+      <p id="study-lead"></p>
+      <progress id="study-bar" aria-labelledby="study-title"></progress>
+      <p id="study-note" class="muted"></p>
+      <p id="study-trouble" class="note" role="status"></p>
+      <div id="study-result" class="scroll"></div>
+    </section>
+
+    <section aria-labelledby="score-title">
+      <h2 id="score-title">Who finds the hidden numbers?</h2>
+      <p id="score-lead" class="muted">Totals from every blind test on this console.</p>
+      <div id="score" class="scroll"></div>
+    </section>
+
+    <section aria-labelledby="record-title">
+      <div class="bar">
+        <div class="who">
+          <h2 id="record-title">The record</h2>
+          <p class="muted">Every frozen rule and every result, newest first. Each entry is chained to the one before it and tied into its own khipu, where the last cord of a group must equal the sum of the others.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="accept" hidden>Accept this as the record</button>
+          <button class="btn btn-secondary" type="button" id="verify">Check the record</button>
+        </div>
+      </div>
+      <p id="luck" class="muted"></p>
+      <p id="verify-note" class="note" role="status"></p>
+      <ol id="record" class="record"></ol>
+      <button class="btn btn-secondary" type="button" id="older" hidden>Show older entries</button>
+    </section>
+  </main>
+
+  <footer>
+    <p class="muted" id="source"></p>
+    <p class="muted">This page tests patterns in recorded cords. It does not decipher khipus. Khipus belong to the living heritage of Andean peoples, and the readings here are recorders' transcriptions, not the objects themselves.</p>
+  </footer>
+  <script src="./console.js"></script>
+</body>
+</html>

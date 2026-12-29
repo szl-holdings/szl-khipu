@@ -19,6 +19,7 @@ from typing import Any, Sequence
 import numpy as np
 
 from szl_khipu import YUYAY_FLOORS, evaluate_anatomy, evaluate_lambda, run_tile_grid, yarqa_attn
+from szl_khipu.console import server as console_server
 from szl_khipu.doctrine import proven_trust
 from szl_khipu.train import tiny_khipu
 
@@ -314,6 +315,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default="0.0.0.0")
     s.add_argument("--port", type=int, default=7860)
     s.set_defaults(func=cmd_serve)
+
+    c = sub.add_parser("console", help="Khipu console: freeze a rule before the answer, blind-test models")
+    console_server.add_arguments(c)
+    c.set_defaults(func=console_server.serve)
     return p
 
 

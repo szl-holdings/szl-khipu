@@ -17,8 +17,8 @@ python -I research/okr_structure_sft/build_structure_sft.py --out /tmp/structure
 
 ## Why it was rebuilt
 
-The previous sets (`khipu-structure-sft-v2`, `khipu-structure-eval-v1` on the Hub,
-private) had two labelling defects:
+The previous sets (`khipu-structure-sft-v2`, `khipu-structure-eval-v1`, both public on
+the Hub when checked on 2026-12-28) had two labelling defects:
 
 - Long knots counted `knot_value_type × NUM_TURNS`, which squares a units long knot
   (see `research/okr_value_rule`). `S100, S100, S10, S10, L2` was labelled 224; its
@@ -50,12 +50,31 @@ private) had two labelling defects:
 | `khipu_structure_sft_v3.jsonl` | 2,857 | 550 | 1,566 | 191 | 550 | 550 |
 | `khipu_structure_eval_v2.jsonl` | 366 | 61 | 282 | 23 | 61 | 0 |
 
-The held-out cipher rows cover the same 61 khipus as before. Cords with an unknown
-value are skipped, so some rows move on to the next cord. The pendant-sum tier is much
+The held-out cipher rows cover 59 of the 61 held-out khipus, the same 59 as before.
+KH0560 and KH0596 have no knotted pendant of known value. Cords with an unknown value
+are skipped, so some rows move on to the next cord. The pendant-sum tier is much
 smaller than before because most khipus have at least one pendant with an unknown value.
+
+## Do not read a cipher score as khipu reading (MEASURED 2026-12-28)
+
+- 223 of the 282 held-out cipher questions list exactly the same knots as a training
+  question. Counting the cords listed in training sequence rows, 259 do. Only 23 are new.
+- The 282 rows hold 117 different knot lists, and 114 rows are a single knot.
+- Two matched khipu pairs sit on both sides of the split: KH0470 with KH0192, and KH0303
+  with KH0304 (`research/okr_readings`, section 6).
+- 37 of the 282 cords are broken or cut, so their totals are the surviving knots only.
+- Sequence rows are not capped: the longest is 52,370 characters and 98 of 550 pass 4,096,
+  so a trainer with a short window cuts them.
+
+Report any score on the 23 new rows separately, or use the blind test in
+`szl_khipu/console`, which hides numbers on real khipus and on scrambled twins. A split
+that keeps matched khipus together is studied in `research/kfg_catalog_audit/grouped`.
+Fixing these points needs a new dataset version, which is not built here.
 
 ## Limits
 
+- Open Khipu Repository data is MIT-licensed, Copyright (c) 2022 Open Khipu Repository
+  Team. The full notice is `research/okr_corpus/LICENSE-OKR.txt` and must travel with any copy.
 - The previous builder is not in version control; prompts and summaries were rewritten
   from its published rows. The primary cord structure code is dropped because the
   pinned corpus does not carry it.

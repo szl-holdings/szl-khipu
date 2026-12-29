@@ -353,22 +353,22 @@ apart earn half, an unreadable cord earns nothing, a different value costs
 
 | Pair | Read | Bits | Best shuffle | Equal nonzero values | One object? | Museum and number | Mentioned before |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| UR1175 ~ UR233 | fwd | 505.7 | 33.7 | 73 | no | Berlin VA42518 / Berlin VA 63038 b | none found |
-| AS038/HP036 ~ UR122 | fwd | 345.0 | 66.6 | 28 | no | Lima MNAAHP3550 / Göteborg 1938.45.0228 | Field Guide: listed as similar |
-| UR266 ~ UR275 | fwd | 304.2 | 48.9 | 44 | no | Incahuasi project 13829 / Incahuasi project 13836-2014 | none found |
-| UR255 ~ UR267A | fwd | 279.3 | 92.4 | 46 | no | Incahuasi project 9228-13 / Incahuasi project 13092 | OKR notes: match |
+| UR1175 ~ UR233 | fwd | 505.7 | 33.7 | 73 | no | Berlin VA42518 / Berlin VA 63038 b | quipus project (C24); Disentangle Lab |
+| AS038/HP036 ~ UR122 | fwd | 345.0 | 66.6 | 28 | no | Lima MNAAHP3550 / Göteborg 1938.45.0228 | Chirinos 2010, as cited by the quipus project; Field Guide: listed as similar |
+| UR266 ~ UR275 | fwd | 304.2 | 48.9 | 44 | no | Incahuasi project 13829 / Incahuasi project 13836-2014 | Urton and Chu 2015, as cited by the quipus project (I18) |
+| UR255 ~ UR267A | fwd | 279.3 | 92.4 | 46 | no | Incahuasi project 9228-13 / Incahuasi project 13092 | OKR notes: match; Urton and Chu 2015, as cited by the quipus project (I18) |
 | UR064 ~ UR068 | fwd | 263.8 | 31.9 | 41 | no | Puruchuco #3 Tex 641 Rt 639 / Puruchuco 2 | Urton and Brezine 2005 |
-| UR1175 ~ UR232 | fwd | 255.3 | 28.7 | 50 | no | Berlin VA42518 / Berlin VA63038(B) | none found |
+| UR1175 ~ UR232 | fwd | 255.3 | 28.7 | 50 | no | Berlin VA42518 / Berlin VA63038(B) | quipus project (C24); Disentangle Lab |
 | AS125 ~ UR247 | fwd | 191.6 | 94.7 | 14 | yes | Berlin VA42670 / Berlin VA 42610 | Field Guide: duplicate |
 | UR1107 ~ UR237 | rev | 185.1 | 39.5 | 23 | yes | Berlin VA24370(B) / Berlin VA 66834 | Field Guide: duplicate |
-| UR053B ~ UR053C | fwd | 134.8 | 44.7 | 25 | no | Lima, BCR ATE 3517 / Lima, BCR ATE 3517 | none found |
-| UR256 ~ UR267B | fwd | 134.6 | 47.4 | 19 | no | Incahuasi project 9228-13 / Incahuasi project 13092 | OKR notes: match |
+| UR053B ~ UR053C | fwd | 134.8 | 44.7 | 25 | no | Lima, BCR ATE 3517 / Lima, BCR ATE 3517 | Urton 2017, ch. 8, as cited by the quipus project (C08) |
+| UR256 ~ UR267B | fwd | 134.6 | 47.4 | 19 | no | Incahuasi project 9228-13 / Incahuasi project 13092 | OKR notes: match; Urton and Chu 2015, as cited by the quipus project (I18) |
 | UR066 ~ UR067 | fwd | 123.7 | 28.0 | 16 | no | Puruchuco 4a / museum not recorded, s/n | Urton and Brezine 2005; OKR notes |
 | UR063 ~ UR073 | fwd | 108.8 | 39.7 | 25 | no | Puruchuco s/n / Puruchuco Tex 0637 Rt 0635/28 | Urton and Brezine 2005 |
-| UR009 ~ UR021 | rev | 93.2 | 33.4 | 20 | no | Leymebamba CMA 850/LC1-479 / Leymebamba INC-498 | none found |
-| UR1118 ~ UR218 | fwd | 90.7 | 37.4 | 8 | no | Berlin VA42601 / Berlin VA 42559 | none found |
-| UR1114 ~ UR1123 | fwd | 86.8 | 30.2 | 10 | no | Berlin VA16148 / Berlin VA47085 | none found |
-| UR137 ~ QU02 | fwd | 53.3 | 22.1 | 8 | no | Lowe, Miami 57.172.002 / Dallas B388/T41299.24 | none found |
+| UR009 ~ UR021 | rev | 93.2 | 33.4 | 20 | no | Leymebamba CMA 850/LC1-479 / Leymebamba INC-498 | none found; see the note on Urton 2005 |
+| UR1118 ~ UR218 | fwd | 90.7 | 37.4 | 8 | no | Berlin VA42601 / Berlin VA 42559 | quipus project (C24) |
+| UR1114 ~ UR1123 | fwd | 86.8 | 30.2 | 10 | no | Berlin VA16148 / Berlin VA47085 | none found; see the note on Urton 2005 |
+| UR137 ~ QU02 | fwd | 53.3 | 22.1 | 8 | no | Lowe, Miami 57.172.002 / Dallas B388/T41299.24 | quipus project (C24) |
 | UR055 ~ UR277 | fwd | 49.6 | 41.7 | 9 | no | Museo Oro 4117-789-1014 203/INC-88 / Incahuasi project 13834-2014 | none found |
 | AS026B ~ AS066 | fwd | 45.1 | 34.9 | 10 | no | Penn Museum SA4030 / Núñez del Prado, Cuzco 2a | none found |
 | JC009 ~ JC013 | fwd | 41.7 | 23.1 | 9 | no | Incahuasi project PAI-007-2016 / Incahuasi project PAI-008-2016 | none found |
@@ -378,6 +378,23 @@ cords differ by 3 cm or less at the median. "Mentioned before" lists what the
 OKR notes, the Khipu Field Guide (pages read on 2026-11-24) and the
 matching-khipu literature say. "None found" is not a claim that nobody has
 noticed.
+
+Credit added on 2026-12-28. Two other projects report some of these pairs:
+
+- The quipus project (dariodemh, https://github.com/dariodemh/quipus,
+  `analisis/paquete_revision/en/findings_table.csv`) reports eight of them. It
+  found UR1175 ~ UR233, UR1175 ~ UR232, UR1118 ~ UR218 and UR137 ~ QU02 in its
+  own search (C24). It credits AS038 ~ UR122 to Chirinos 2010 (C24), and the
+  three Incahuasi pairs and UR053B ~ UR053C to earlier books (I18, C08). It also
+  says that copies within one archive were already published (Urton 2005),
+  without naming the pairs. UR009 ~ UR021 and UR1114 ~ UR1123 may be among them.
+- The Disentangle Lab
+  (https://github.com/Disentangle-Lab/khipu-semantic-alignment, `EXPLORATORY.md`)
+  reports UR1175 as one Berlin khipu whose parts match UR233 and UR232. Its
+  paper, arXiv 2612.08613, could not be opened from here.
+
+The older books are cited as those projects cite them; they were not read for
+this. Which report came first was not established, so no pair is claimed as new.
 
 What the pairs show:
 
@@ -407,15 +424,15 @@ What the pairs show:
   UR1107/UR237, so recording habit does not explain it. Colours are renamed
   one to one (48 of 73 cords follow the commonest pairing, above the
   shuffle that holds numbers fixed); with two recorders that may be their
-  vocabularies rather than the dyes. I found nothing linking UR1175 to
-  UR232/UR233. The records favour two objects, one carrying the other's
+  vocabularies rather than the dyes. Two other projects link the same khipus
+  (credit note above). The records favour two objects, one carrying the other's
   numbers, but only the museum can settle it.
 - **A khipu in Lima and one in Göteborg share a run of large numbers.**
   AS038/HP036 (MNAAHP3550, "Costa Sur") and UR122 (1938.45.0228, "Nazca")
   align over 51 cords with 28 equal values (345.0 bits; best shuffle 66.6).
-  The Field Guide's similarity listing already puts the two next to each other;
-  I found no statement that they share numbers. They have separate museum
-  histories. The Göteborg museum's own record says 1938.45.0228 was deposited
+  The Field Guide's similarity listing already puts the two next to each other,
+  and the quipus project credits Chirinos 2010 with describing UR122 as a copy.
+  They have separate museum histories. The Göteborg museum's own record says 1938.45.0228 was deposited
   there by Erland Nordenskiöld (older number 24.6.117), bought from his estate
   in December 1938, found at Nasca, and documented by Gary Urton in June 2005;
   OKR's notes put the Lima khipu in the Museo Histórico collection by 1929. If
