@@ -123,7 +123,7 @@ python3 -m szl_khipu.console.study run --data <folder> --plan <commit id of this
 python3 -m szl_khipu.console.study score --data <folder>
 ```
 
-`run` asks real models and uses up calls. `score` needs only the folder.
+`run` asks real models and uses up calls. `score` asks nobody: it needs this repository, NumPy and the folder.
 
 ## Found after the start
 
@@ -144,5 +144,23 @@ above have not changed.
 
 The first point came from trying the finished page on made-up answers. The others came from an AI reviewer. The plan's own version of
 the code must still give the same two answers, and both versions are run at the end.
+
+**A second reading** by another AI reviewer added the points below. They were written between 14:57 and 14:59 UTC, with 10 of 82 khipus done and still
+no score worked out. The numbers are from 500 simulated tests (MODELED).
+
+- **A silent model can beat plain code.** Plain code guesses wrong on these tables: its right minus wrong was below zero in all 500 tests.
+  A model that leaves every number blank scores zero, and the plan's rule called it better than plain code in 75% of them. So this is added:
+  we call a model better than plain code only if its own right minus wrong is also above zero, by the same swap and the same 1.25%. The
+  answer of the plan's rule is shown as well.
+- **A yes to question 1 would not point to sums.** Copying the nearest cord of the same colour passed in 38 of the 500 tests, finding every
+  sum in 8. A yes will be read together with the count of right answers that no visible sum gives.
+- **An error page can count against a model.** If the service sends an error page or an empty body as if it were an answer, the plan's rule
+  takes it for an unreadable reply of the model. Every unreadable reply is kept, and will be shown for what it is.
+- **An answer in the wrong shape counts as blank.** A reply that holds numbers under other names than the ones asked for is read as blanks,
+  not as a failure. The number of such replies will be given.
+- **A stop loses the khipu being asked.** If the run ends when one model has answered both tables and the other has not, both get new tables
+  later, and the first answers are gone. Such a khipu is listed as cut off.
+- **Each seed also takes a random number drawn on the server.** The plan did not say so. Someone could draw many and keep the tables that suit
+  them. The digests posted while the test runs leave little time for that, but do not rule it out.
 
 Khipu data: Open Khipu Repository, DOI https://doi.org/10.5281/zenodo.18025748, MIT licence.

@@ -479,8 +479,10 @@ function paintStudy(s) {
   $("study-result").replaceChildren(el("table", { className: "table" },
     el("thead", {}, el("tr", {}, ...["Contestant", "Right on real", "Right on scrambled", "Wrong on real", "Wrong on scrambled", "More right on the real khipus?", "Right minus wrong, next to plain code"].map((h) => el("th", { scope: "col", textContent: h })))),
     el("tbody", {}, ...names.map((name) => {
-      const { model, failed, real_against_scrambled: sums, net_score_against_plain_code: net } = s.main[name];
-      return row(name + (failed ? `, no answer on ${plural(failed, "khipu")}` : ""), model, sentence(answer(sums)), `${number(net.model)} against ${number(net.plain_code)}: ${answer(net)}.`);
+      const { model, failed, real_against_scrambled: sums, net_score_against_plain_code: net, against_silence: silence } = s.main[name];
+      // Plain code loses points by guessing wrong, so a model that says nothing can beat it.
+      const empty = net.answer === "better than plain code" && silence.answer === "not shown" ? ", but no better than leaving every number blank" : "";
+      return row(name + (failed ? `, no answer on ${plural(failed, "khipu")}` : ""), model, sentence(answer(sums)), `${number(net.model)} against ${number(net.plain_code)}: ${answer(net)}${empty}.`);
     }), row("Plain code", first.plain_code, "–", "–"))));
   $("study-note").textContent = `An answer counts as shown when its chance is ${100 * s.bar}% or less. Finished ${when(s.record.last)}.`;
 }

@@ -383,7 +383,6 @@ class Start(unittest.TestCase):
         nowhere = Path(tempfile.mkdtemp()) / "seats.json"
         nowhere.write_text('[{"name": "Local", "model": "m"}]')
         busy = Path(tempfile.mkdtemp())
-        self.enterContext(ledger.claim(busy))
         typo = Path(tempfile.mkdtemp()) / "seats.json"
         typo.write_text('[{"name": "Local", "model": "m", "where": "this server", "thinking": true}]')
         for bad, why in ((["--allow-login", " "], "login name"), (["--host", "100.64.0.1"], "without a list"), (["--host", "nonsense"], "nonsense"),
@@ -393,7 +392,7 @@ class Start(unittest.TestCase):
                          (["--data", str(busy)], "already using"), (["--port", str(taken.server_address[1])], "in use")):
             said = io.StringIO()
             never = unittest.mock.patch.object(server.Server, "serve_forever", lambda web: None)  # should it start after all, end at once
-            with self.subTest(bad), never, contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
+            with ledger.claim(busy), self.subTest(bad), never, contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(server.serve(parser.parse_args(["--data", tempfile.mkdtemp(), "--port", "0", *bad])), 1)
             self.assertEqual(said.getvalue().count("\n"), 1)
             self.assertIn(why, said.getvalue())

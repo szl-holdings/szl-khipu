@@ -6,13 +6,14 @@
     python3 -m szl_khipu.console.study score --data DIR
 
 ``run`` is a console without a page. It keeps a record of its own, gives each khipu one test, shows no score, and goes on where
-it stopped when it is started again. ``score`` needs only that folder. It makes every task again from its opened seed, compares
-it with what was frozen before the models were asked, reads the stored replies again and counts again.
+it stopped when it is started again. ``score`` needs only that folder and asks nobody. It makes every task again from its opened
+seed, compares it with what was frozen before the models were asked, reads the stored replies again and counts again.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import threading
@@ -97,6 +98,8 @@ def keeping(path: Path):
         finally:
             with lock, path.open("a", encoding="utf-8") as out:
                 out.write(canon_strict(line) + "\n")
+                out.flush()
+                os.fsync(out.fileno())  # the record is on the disk before anything goes on, so the replies must be too
 
     return ask
 
@@ -142,7 +145,7 @@ def findable(rows, hidden) -> list[bool]:
 def trouble(line: dict, count: int) -> str | None:
     """Why this kept reply was a failure, or None for one that can be read."""
     if "text" not in line:
-        return line.get("error")
+        return line.get("error", "internal error")
     try:
         blind.parse(line["text"], count)
     except blind.BlindHold as exc:
@@ -171,8 +174,10 @@ def check(test: dict, due: str | None, frozen: dict | None, corpus: dict, replie
     need(before["seats"] == asked and [{k: row[k] for k in asked[0]} for row in body["seats"]] == [*asked, blind.BASELINE], "other models were asked")
     for row in body["seats"]:
         said = {side: replies.get((row["model"], before["prompts"][side]), []) for side in SIDES}
-        need(row["state"] == "answered" or row["why"] in [trouble(line, len(built["hidden"])) for side in SIDES for line in said[side]],
-             f"the failure of {row['seat']} is not among the stored replies")
+        why = {side: [trouble(line, len(built["hidden"])) for line in said[side]] for side in SIDES}
+        # An internal error is the console's own fault, and can lose a reply. It must not cover up a reply that is there and failed.
+        lost = row["why"] == "internal error" and [] in why.values() and not any(why["real"] + why["twin"])
+        need(row["state"] == "answered" or lost or row["why"] in why["real"] + why["twin"], f"the failure of {row['seat']} is not among the stored replies")
         for side in SIDES if row["state"] == "answered" else ():
             guesses, count = row[side]["guesses"], {k: row[side][k] for k in ("exact", "wrong", "blank")}
             need(len(guesses) == len(answers[side]) and count == blind.score(guesses, answers[side]), f"the count of {row['seat']} does not follow from its guesses")
@@ -213,6 +218,8 @@ def compare(tests, findable_in: dict) -> dict:
     chance, one_way = blind.chance_of_lead([(u["real"], u["twin"]) for u in units.values()]), blind.chance_of_lead(ahead)
     out["real_against_scrambled"] = {"lead": real - twin, "chance": chance}
     out["net_score_against_plain_code"] = {"model": own, "plain_code": plain, "chance": None if one_way is None else min(1.0, 2 * one_way)}
+    # Plain code loses points on these tables, so a model that stays silent can beat it. This asks whether the model beats silence.
+    out["against_silence"] = {"lead": own, "chance": blind.chance_of_lead([(u["model"], 0) for u in units.values()])}
     out["counted_as"] = len(units)
     return out
 
@@ -225,8 +232,11 @@ def score(data: Path) -> dict:
     if not entries or entries[0]["body"].get("what") != "plan":
         raise Stop("this is not the record of a planned test")
     replies: dict = {}
-    for line in (data / "replies.jsonl").read_text(encoding="utf-8").splitlines() if (data / "replies.jsonl").is_file() else ():
-        said = json.loads(line)
+    for n, line in enumerate((data / "replies.jsonl").read_text(encoding="utf-8").splitlines() if (data / "replies.jsonl").is_file() else (), 1):
+        try:
+            said = json.loads(line)
+        except ValueError:
+            raise Stop(f"line {n} of the stored replies is damaged") from None
         replies.setdefault((said["model"], said["prompt_sha256"]), []).append(said)
     frozen = {e["sha256"]: e for e in entries if e["kind"] == "freeze" and e["body"]["what"] == "blind"}
     tests = [e for e in entries if e["kind"] == "blind"]
@@ -237,7 +247,7 @@ def score(data: Path) -> dict:
     first, todo = settled(entries), left(entries, order)
     out = {"schema": "szl.khipu_study/v1", "plan": entries[0]["body"]["commit"], "khipus": len(order), "done": len(order) - len(todo), "finished": not todo, "bar": BAR,
            "record": {"head": entries[-1]["sha256"], "started": entries[0]["utc"], "last": entries[-1]["utc"], "tests": len(tests)},
-           "failures": [{"khipu": t["body"]["khipu"], "model": r["seat"], "why": r["why"], "asked_again": no_chance(r)}
+           "failures": [{"khipu": t["body"]["khipu"], "model": r["seat"], "why": r["why"], "asked_again": no_chance(r), "counts": first.get((r["seat"], t["body"]["khipu"]), [None])[0] is t}
                         for t in tests for r in t["body"]["seats"] if r["state"] != "answered"],
            "cut_off": [e["body"]["khipu"] for e in frozen.values()], "main": None, "first_test": None}
     if todo:
@@ -245,9 +255,10 @@ def score(data: Path) -> dict:
     for group, wanted in (("main", False), ("first_test", True)):
         out[group] = {s.name: compare([(k, *first[s.name, k]) for k in order if (k in FIRST_TEST) == wanted], findable_in) for s in SEATS}
     for result in out["main"].values():
-        a, b = result["real_against_scrambled"], result["net_score_against_plain_code"]
+        a, b, c = (result[k] for k in ("real_against_scrambled", "net_score_against_plain_code", "against_silence"))
         a["answer"] = "more on the real khipus" if a["chance"] <= BAR else "not shown"
         b["answer"] = "not shown" if b["chance"] > BAR else "better than plain code" if b["model"] > b["plain_code"] else "worse than plain code"
+        c["answer"] = "better than silence" if c["chance"] <= BAR else "not shown"
     return out
 
 

@@ -371,7 +371,9 @@ class Page(unittest.TestCase):
                "record": {"started": "2026-12-29T14:05:27Z", "last": "2026-12-29T15:40:00Z"}}
         one = {"khipus": 75, "failed": 0, "hidden": 1150, "findable": {"real": 60, "twin": 3}, "model": {"real": count, "twin": other}, "plain_code": {"real": other, "twin": count},
                "real_against_scrambled": {"lead": 39, "chance": 0.0000012, "answer": "more on the real khipus"},
-               "net_score_against_plain_code": {"model": -1147, "plain_code": 5, "chance": 0.4, "answer": "not shown"}}
+               "net_score_against_plain_code": {"model": -1147, "plain_code": 5, "chance": 0.4, "answer": "not shown"},
+               "against_silence": {"lead": -1147, "chance": 1, "answer": "not shown"}}
+        better = {"model": 4, "plain_code": -1147, "chance": 0.0002, "answer": "better than plain code"}
         tab, answer = self.tab, {}
         self.app.study = lambda: answer["now"]
 
@@ -399,6 +401,12 @@ class Page(unittest.TestCase):
         rows = tab.js("[...document.querySelectorAll('#study-result tbody tr')].map((r) => [...r.children].map((c) => c.textContent))")
         self.assertEqual(rows[0], ["Kimi", "41 (4%)", "2 (0%)", "90 (8%)", "1,100 (96%)", "More on the real khipus (chance under 0.01%).", "-1,147 against 5: not shown (chance 40%)."])
         self.assertEqual((rows[1][0], rows[2]), ("Nemotron, no answer on 2 khipus", ["Plain code", "2 (0%)", "41 (4%)", "1,100 (96%)", "90 (8%)", "–", "–"]))
+
+        later({**far, "done": 82, "finished": True, "main": {"Kimi": {**one, "net_score_against_plain_code": better},
+                                                              "Nemotron": {**one, "net_score_against_plain_code": better, "against_silence": {"lead": 4, "chance": 0.001, "answer": "better than silence"}}}})
+        tab.until("#study-result", "better than plain code")
+        self.assertEqual(tab.js("[...document.querySelectorAll('#study-result tbody tr')].slice(0, 2).map((r) => r.lastChild.textContent)"),
+                         ["4 against -1,147: better than plain code (chance 0.02%), but no better than leaving every number blank.", "4 against -1,147: better than plain code (chance 0.02%)."])
 
         def damaged():
             raise server.reject(503, "the record of this test does not check out: entry 9 is wrong")

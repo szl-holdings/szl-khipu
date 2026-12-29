@@ -107,7 +107,7 @@ class Study(unittest.TestCase):
         self.assertFalse([line for line in self.lines if "right" in line or "wrong" in line])
         got = study.score(self.data)
         self.assertEqual((got["plan"], got["khipus"], got["done"], got["finished"]), (PLAN, 8, 8, True))
-        self.assertEqual(got["failures"], [{"khipu": "KH0229", "model": "Kimi", "why": "the answer was cut off", "asked_again": False}])
+        self.assertEqual(got["failures"], [{"khipu": "KH0229", "model": "Kimi", "why": "the answer was cut off", "asked_again": False, "counts": True}])
         self.assertEqual((got["cut_off"], got["record"]["tests"]), ([], 8))
 
         tests = {b["khipu"]: b for b in self.results()}
@@ -138,7 +138,8 @@ class Study(unittest.TestCase):
                 self.assertEqual((result["only_model"], result["only_plain_code"]), (sum(found[k].count(False) for k in right_on), sum(found[k].count(True) for k in khipus if k not in right_on)))
                 plain = {k: sum(c[s]["exact"] - c[s]["wrong"] for s in study.SIDES) for k, c in code.items()}
                 self.assertEqual(result["counted_as"], len(khipus) - (group == "main"))
-                for key, by_khipu, sides in (("real_against_scrambled", gaps, 1), ("net_score_against_plain_code", {k: net[k] - plain[k] for k in khipus}, 2)):
+                for key, by_khipu, sides in (("real_against_scrambled", gaps, 1), ("against_silence", net, 1),
+                                             ("net_score_against_plain_code", {k: net[k] - plain[k] for k in khipus}, 2)):
                     units = Counter()
                     for k, gap in by_khipu.items():
                         units["pair" if k in ("KH0049", "KH0362") else k] += gap
@@ -148,7 +149,7 @@ class Study(unittest.TestCase):
                     else:
                         self.assertEqual(result[key]["lead"], total)
                     signs = list(product((1, -1), repeat=len(units)))
-                    as_far = sum(sum(s * g for s, g in zip(sign, units.values())) >= abs(total) for sign in signs)
+                    as_far = sum(sum(s * g for s, g in zip(sign, units.values())) >= (abs(total) if sides == 2 else total) for sign in signs)
                     self.assertAlmostEqual(result[key]["chance"], min(1, sides * as_far / len(signs)))
         self.assertEqual(got["main"]["Kimi"]["real_against_scrambled"]["answer"], "not shown", "four khipus and one that failed cannot reach 1.25%")
 
@@ -161,7 +162,20 @@ class Study(unittest.TestCase):
         self.assertEqual(main["Kimi"]["real_against_scrambled"]["answer"], "more on the real khipus")
         self.assertEqual(main["Nemotron"]["real_against_scrambled"]["answer"], "not shown")
         self.assertEqual(main["Nemotron"]["net_score_against_plain_code"]["answer"], "worse than plain code")
+        self.assertEqual(main["Nemotron"]["against_silence"]["answer"], "not shown")
         self.assertEqual(study.score(self.data)["first_test"]["Kimi"]["real_against_scrambled"].get("answer"), None, "not part of the result")
+
+    def test_a_silent_model_beats_plain_code_but_not_silence(self):
+        # Plain code guesses wrong on every khipu here, as it does on most of the 82.
+        self.addCleanup(setattr, study, "BAR", study.BAR)
+        study.BAR = 0.1
+        self.script = lambda who, khipu, side, true: [None] * len(true) if who == "Kimi" else right(true, "real")
+        with unittest.mock.patch.object(blind, "sum_rule", lambda rows, hidden: [1] * len(hidden)):
+            self.run_it()
+            main = study.score(self.data)["main"]
+        self.assertEqual([main[who]["net_score_against_plain_code"]["answer"] for who in ("Kimi", "Nemotron")], ["better than plain code"] * 2)
+        self.assertEqual(main["Kimi"]["against_silence"], {"lead": 0, "chance": 1.0, "answer": "not shown"})
+        self.assertEqual(main["Nemotron"]["against_silence"]["answer"], "better than silence")
 
     def test_one_sum_gives_what_the_scorer_calls_findable(self):
         rows = [{"id": n, "parent": None, "depth": 1, "group": g, "role": "pendant" if g else "top", "value": v}
@@ -171,7 +185,35 @@ class Study(unittest.TestCase):
     def test_a_reply_that_cannot_be_read_stands_as_a_failure(self):
         self.script = lambda who, khipu, side, true: b"I would rather not say" if (who, khipu) == ("Kimi", "KH0083") else right(true, side)
         self.run_it()
-        self.assertEqual(study.score(self.data)["failures"], [{"khipu": "KH0083", "model": "Kimi", "why": "the reply holds no JSON object", "asked_again": False}])
+        self.assertEqual(study.score(self.data)["failures"], [{"khipu": "KH0083", "model": "Kimi", "why": "the reply holds no JSON object", "asked_again": False, "counts": True}])
+
+    def test_an_error_of_the_console_itself_does_not_spoil_the_record(self):
+        first = self.order[0]
+        ask, broken, whole_open = self.ask, [first], Path.open
+
+        def dies(seat, text, *, timeout):
+            if seat.name == "Kimi" and self.known[text][0] in broken:
+                if any((who, khipu) == ("Kimi", first) for who, khipu, _ in self.asked):  # its second table
+                    broken.clear()
+                    raise RuntimeError("nobody expected this")
+            return ask(seat, text, timeout=timeout)
+
+        def full_disk(path, mode="r", *args, **kwargs):
+            if path.name == "replies.jsonl" and mode == "a" and broken:
+                broken.clear()
+                raise OSError(28, "No space left on device")
+            return whole_open(path, mode, *args, **kwargs)
+
+        quiet = unittest.mock.patch.object(study.threading, "excepthook", lambda *_: None)
+        for what, patch in (("a call that dies", unittest.mock.patch.object(models, "ask", dies)), ("a reply that cannot be kept", unittest.mock.patch.object(Path, "open", full_disk))):
+            with self.subTest(what), patch, quiet:
+                broken[:], self.asked = [first], []
+                self.data = Path(tempfile.mkdtemp(dir=self.data))
+                with self.assertRaisesRegex(study.Later, "never had its chance on .*: internal error"):
+                    self.run_it()
+                self.run_it()
+                got = study.score(self.data)
+                self.assertEqual((got["finished"], [(f["khipu"], f["why"], f["asked_again"], f["counts"]) for f in got["failures"]]), (True, [(first, "internal error", True, False)]))
 
     def test_trouble_at_the_service_costs_nobody_a_khipu(self):
         first, second = self.order[:2]
@@ -195,7 +237,7 @@ class Study(unittest.TestCase):
         self.assertEqual([b["khipu"] for b in self.results()], [first, *self.order[1:], first, first, first], "it waits behind the others")
         self.assertEqual(sum(who == "Kimi" and khipu == second for who, khipu, _ in self.asked), 2, "a khipu that is done is not asked again")
         got = study.score(self.data)
-        self.assertEqual([(f["model"], f["asked_again"]) for f in got["failures"]], [("Nemotron", True)] * 3)
+        self.assertEqual([(f["model"], f["asked_again"], f["counts"]) for f in got["failures"]], [("Nemotron", True, False)] * 3)
         self.assertNotIn("must not be kept", (self.data / "ledger.jsonl").read_text() + (self.data / "replies.jsonl").read_text())
         for group in ("main", "first_test"):
             for who in ("Kimi", "Nemotron"):
@@ -276,6 +318,7 @@ class Study(unittest.TestCase):
                           ("the opened seal", last(lambda body: body["sealed"].update(factor=5))),
                           ("other models", last(lambda body: body["seats"][0].update(model="another"))),
                           ("the failure of Nemotron", last(lambda body: body["seats"].__setitem__(1, {**study.SEATS[1].record(), "state": "failed", "why": "the model server answered HTTP 503"}))),
+                          ("the failure of Nemotron", last(lambda body: body["seats"].__setitem__(1, {**study.SEATS[1].record(), "state": "failed", "why": "internal error"}))),
                           ("another khipu was due", last(lambda body: body.update(khipu=self.order[0]))),
                           ("no test was frozen", last(lambda body: body.update(freeze="0" * 64)))):
             book.write_text(text)
@@ -287,6 +330,20 @@ class Study(unittest.TestCase):
             replies.write_text(altered)
             with self.assertRaisesRegex(study.Stop, "the stored reply of"):
                 study.score(self.data)
+        replies.write_text(said[:-9])
+        with self.assertRaisesRegex(study.Stop, f"line {said.count(chr(10))} of the stored replies is damaged"):
+            study.score(self.data)
+
+    def test_a_failure_of_the_model_cannot_be_called_an_internal_error(self):
+        # Called that, it would be asked again until the answer suits.
+        self.script = lambda who, khipu, side, true: b"I would rather not say" if (who, khipu) == ("Kimi", self.order[-1]) else right(true, side)
+        self.run_it()
+        *rest, test = self.entries()
+        test["body"]["seats"][0]["why"] = "internal error"
+        test["sha256"] = ledger.digest(test)
+        (self.data / "ledger.jsonl").write_text("".join(canon_strict(e) + "\n" for e in (*rest, test)))
+        with self.assertRaisesRegex(study.Stop, "the failure of Kimi is not among the stored replies"):
+            study.score(self.data)
 
     def test_a_seed_someone_picked_does_not_pass(self):
         self.script = lambda who, khipu, side, true: [None] * len(true)
