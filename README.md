@@ -195,8 +195,8 @@ Limits:
   whether they can find something new.
 - 82 of the 619 khipus can be blind-tested. The others have too little room for sums, or numbers so alike that a shuffled
   copy would hardly differ.
-- Every number a model sees is multiplied by one secret factor, so a number remembered from the published khipu is wrong. A
-  model that worked out the factor and recognised the khipu could still undo it.
+- Every number a model sees is multiplied by one secret factor, so a number remembered from the published khipu is wrong. The
+  factor can be worked out, because every number shares it. A model that did so and recognised the khipu could undo it.
 - The record knows only what this console showed. The same khipus are published elsewhere, so it cannot show that nobody
   had seen the numbers.
 - The record shows tampering but cannot prevent it, and it is not signed. Someone who controls the folder could rewrite all

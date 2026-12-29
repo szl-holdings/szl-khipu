@@ -132,11 +132,22 @@ def run(data: Path, plan: str, *, say=print) -> None:
 # ---------------------------------------------------------------- score
 
 
-def findable(rows, hidden) -> int:
-    """How many hidden numbers one visible sum gives: a place for a sum where the sum truly holds."""
+def findable(rows, hidden) -> list[bool]:
+    """Which hidden numbers one visible sum gives: a place for a sum where the sum truly holds."""
     value = {r["id"]: r["value"] for r in rows}
     true = [{t, *parts} for _, t, parts in blind.equations(rows) if None not in (known := [value[p] for p in parts]) and value[t] == sum(known)]
-    return sum(any(cord in cords for cords in true) for cord in hidden)
+    return [any(cord in cords for cords in true) for cord in hidden]
+
+
+def trouble(line: dict, count: int) -> str | None:
+    """Why this kept reply was a failure, or None for one that can be read."""
+    if "text" not in line:
+        return line.get("error")
+    try:
+        blind.parse(line["text"], count)
+    except blind.BlindHold as exc:
+        return str(exc)
+    return None
 
 
 def check(test: dict, due: str | None, frozen: dict | None, corpus: dict, replies: dict) -> dict:
@@ -159,13 +170,16 @@ def check(test: dict, due: str | None, frozen: dict | None, corpus: dict, replie
     asked = [s.record() for s in SEATS]
     need(before["seats"] == asked and [{k: row[k] for k in asked[0]} for row in body["seats"]] == [*asked, blind.BASELINE], "other models were asked")
     for row in body["seats"]:
+        said = {side: replies.get((row["model"], before["prompts"][side]), []) for side in SIDES}
+        need(row["state"] == "answered" or row["why"] in [trouble(line, len(built["hidden"])) for side in SIDES for line in said[side]],
+             f"the failure of {row['seat']} is not among the stored replies")
         for side in SIDES if row["state"] == "answered" else ():
             guesses, count = row[side]["guesses"], {k: row[side][k] for k in ("exact", "wrong", "blank")}
             need(len(guesses) == len(answers[side]) and count == blind.score(guesses, answers[side]), f"the count of {row['seat']} does not follow from its guesses")
             if row["model"] == blind.BASELINE["model"]:
                 need(guesses == blind.sum_rule(built[side], built["hidden"]), "plain code guesses otherwise")
             else:
-                text = replies.get((row["model"], before["prompts"][side], row[side]["reply_sha256"]))
+                text = next((line["text"] for line in said[side] if "text" in line and sha256_hex(line["text"]) == row[side]["reply_sha256"]), None)
                 need(text is not None and blind.parse(text, len(guesses)) == guesses, f"the stored reply of {row['seat']} is missing or says something else")
     return {side: findable(built[side], built["hidden"]) for side in SIDES}
 
@@ -176,16 +190,17 @@ def compare(tests, findable_in: dict) -> dict:
         return row[side] if row["state"] == "answered" else {"exact": 0, "wrong": 0, "blank": hidden, "guesses": [None] * hidden}
 
     out = {"khipus": len(tests), "failed": 0, "hidden": 0, "findable": Counter(), "model": {s: Counter() for s in SIDES}, "plain_code": {s: Counter() for s in SIDES},
-           "only_model": 0, "only_plain_code": 0}
+           "only_model": 0, "only_plain_code": 0, "right_without_a_sum": Counter()}
     units: dict[str, Counter] = {}
     for khipu, test, row in tests:
         body, unit = test["body"], units.setdefault(TOGETHER.get(khipu, khipu), Counter())
         hidden, code = body["hidden_count"], body["seats"][-1]
         out["failed"] += row["state"] != "answered"
         out["hidden"] += hidden
-        out["findable"].update(findable_in[test["sha256"]])
         for side in SIDES:
-            pair = {"model": side_of(row, side, hidden), "plain_code": code[side]}
+            pair, by_sum = {"model": side_of(row, side, hidden), "plain_code": code[side]}, findable_in[test["sha256"]][side]
+            out["findable"][side] += sum(by_sum)
+            out["right_without_a_sum"][side] += sum(g == a and not s for g, a, s in zip(pair["model"]["guesses"], body["sealed"]["answers"][side], by_sum))
             for who, line in pair.items():
                 out[who][side].update(right=line["exact"], wrong=line["wrong"], blank=line["blank"])
                 unit[who] += line["exact"] - line["wrong"]
@@ -209,11 +224,10 @@ def score(data: Path) -> dict:
     entries, order = Ledger(data / "ledger.jsonl").entries(), in_order(corpus)
     if not entries or entries[0]["body"].get("what") != "plan":
         raise Stop("this is not the record of a planned test")
-    replies = {}
+    replies: dict = {}
     for line in (data / "replies.jsonl").read_text(encoding="utf-8").splitlines() if (data / "replies.jsonl").is_file() else ():
         said = json.loads(line)
-        if "text" in said:
-            replies[said["model"], said["prompt_sha256"], sha256_hex(said["text"])] = said["text"]
+        replies.setdefault((said["model"], said["prompt_sha256"]), []).append(said)
     frozen = {e["sha256"]: e for e in entries if e["kind"] == "freeze" and e["body"]["what"] == "blind"}
     tests = [e for e in entries if e["kind"] == "blind"]
     findable_in = {}

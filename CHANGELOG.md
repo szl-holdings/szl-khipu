@@ -6,7 +6,9 @@ All notable changes to `szl-khipu` are recorded here. PyPI currently serves **0.
 - feat(console): `szl-khipu console`, a web page and server for testing rules on 619 real khipus. A rule is frozen before it is counted, a khipu's numbers are held back until someone asks for them on the record, and models are blind-tested against scrambled copies. `scripts/install_console.sh` installs or updates it as a user service on a tailnet, and goes back if the new version does not answer.
 - docs(research): the first blind test, with its frozen designs, raw replies and scorer (`research/okr_blind_test`). Two models use the known sums on 8 real khipus, but add almost nothing to plain code.
 - fix(console): a tagged Tailscale machine is nobody's login. The installer took a tagged server's own label for its owner, which locked the owner out.
-- docs(research): the plan for a blind test on all 82 khipus that can be tested, fixed in `szl_khipu/console/study.py` and published before the first call.
+- docs(research): the plan for a blind test on all 82 khipus that can be tested, fixed in `szl_khipu/console/study.py` and published before the first call. Its limits were written down while it ran, before any score.
+- feat(console): the page shows how far that test is, and its result once all khipus are done.
+- fix(console): when an update fails, the installer also brings back the older version's start line.
 - fix(build): an installed package now carries the khipu records, so the console starts without a checkout.
 - fix(okr): the value-rule audit reads the older label format in full and refuses files it cannot cover; the structure READMEs state what those datasets cannot show.
 - fix(release): align package metadata and lock for v0.2.7 (#200, 767f835)

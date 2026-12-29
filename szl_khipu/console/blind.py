@@ -8,8 +8,8 @@ names the two known kinds of sum, so it asks who can use them, not who can find 
 
 Remembering a published khipu should not help either. Names and museum details are left out, cords are
 renumbered, colours become letters, and every number is multiplied by one secret factor, which keeps
-every sum but no published value. That makes recall hard, not impossible: a model that worked out the
-factor and recognised the khipu could still undo it.
+every sum but no published value. That makes recall hard, not impossible: every number shares the factor,
+so it can be worked out, and a model that did so and recognised the khipu could still undo it.
 
 The baseline is plain code that knows only two sum rules, and learns from the visible cords which of them
 this khipu follows. A model has to beat it to add anything.

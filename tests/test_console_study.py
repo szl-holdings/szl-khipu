@@ -74,6 +74,8 @@ class Study(unittest.TestCase):
         said = self.script(seat.name, khipu, side, true)
         if isinstance(said, str):
             raise models.ModelError(said, "words of the server that must not be kept")
+        if isinstance(said, bytes):
+            return models.Reply(said.decode(), 0.01, 10, 5)
         return models.Reply(json.dumps({f"H{n}": number for n, number in enumerate(said, 1)}), 0.01, 10, 5)
 
     def run_it(self, plan=PLAN):
@@ -127,10 +129,12 @@ class Study(unittest.TestCase):
                     for word, key in (("right", "exact"), ("wrong", "wrong"), ("blank", "blank")):
                         self.assertEqual(result["plain_code"][side][word], sum(c[side][key] for c in code.values()))
                 self.assertEqual((result["khipus"], result["failed"], result["hidden"]), (len(khipus), len(khipus) - len(answered), sum(hidden.values())))
-                tables = {k: blind.build(okr.get_khipu(CORPUS, k), tests[k]["sealed"]["seed"]) for k in khipus}
-                self.assertEqual(result["findable"], {side: sum(study.findable(t[side], t["hidden"]) for t in tables.values()) for side in study.SIDES})
-                found = {k: [g == a for g, a in zip(code[k]["real"]["guesses"], tests[k]["sealed"]["answers"]["real"])] for k in khipus}
                 right_on = answered if who == "Kimi" else {k: n for k, n in hidden.items() if k == "KH0083"}
+                tables = {k: blind.build(okr.get_khipu(CORPUS, k), tests[k]["sealed"]["seed"]) for k in khipus}
+                self.assertEqual(result["findable"], {side: sum(sum(study.findable(t[side], t["hidden"])) for t in tables.values()) for side in study.SIDES})
+                unaided = {side: sum(not by_sum for k, t in tables.items() if k in right_on for by_sum in study.findable(t[side], t["hidden"])) for side in study.SIDES}
+                self.assertEqual({s: result["right_without_a_sum"][s] for s in study.SIDES}, {"real": unaided["real"], "twin": 0 if who == "Kimi" else unaided["twin"]})
+                found = {k: [g == a for g, a in zip(code[k]["real"]["guesses"], tests[k]["sealed"]["answers"]["real"])] for k in khipus}
                 self.assertEqual((result["only_model"], result["only_plain_code"]), (sum(found[k].count(False) for k in right_on), sum(found[k].count(True) for k in khipus if k not in right_on)))
                 plain = {k: sum(c[s]["exact"] - c[s]["wrong"] for s in study.SIDES) for k, c in code.items()}
                 self.assertEqual(result["counted_as"], len(khipus) - (group == "main"))
@@ -162,7 +166,12 @@ class Study(unittest.TestCase):
     def test_one_sum_gives_what_the_scorer_calls_findable(self):
         rows = [{"id": n, "parent": None, "depth": 1, "group": g, "role": "pendant" if g else "top", "value": v}
                 for n, (g, v) in enumerate(((1, 3), (1, 4), (None, 7), (2, 5), (2, 6), (None, 12)), 1)]
-        self.assertEqual([study.findable(rows, [n]) for n in range(1, 7)], [1, 1, 1, 0, 0, 0])
+        self.assertEqual(study.findable(rows, range(1, 7)), [True, True, True, False, False, False])
+
+    def test_a_reply_that_cannot_be_read_stands_as_a_failure(self):
+        self.script = lambda who, khipu, side, true: b"I would rather not say" if (who, khipu) == ("Kimi", "KH0083") else right(true, side)
+        self.run_it()
+        self.assertEqual(study.score(self.data)["failures"], [{"khipu": "KH0083", "model": "Kimi", "why": "the reply holds no JSON object", "asked_again": False}])
 
     def test_trouble_at_the_service_costs_nobody_a_khipu(self):
         first, second = self.order[:2]
@@ -194,6 +203,32 @@ class Study(unittest.TestCase):
         asked = len(self.asked)
         self.run_it()
         self.assertEqual((len(self.asked), self.lines[-1]), (asked, "Every khipu is done. The score can be worked out now."))
+
+    def test_a_console_beside_it_shows_how_far_it_is_and_the_result_only_at_the_end(self):
+        page = server.Console(self.data / "page", (), study=self.data)
+        self.assertIsNone(page.study(), "nothing to show before it has started")
+        self.assertIsNone(server.Console(self.data / "other", ()).study())
+        self.script = lambda who, khipu, side, true: "the model's usage limit was reached (HTTP 429)" if len(self.asked) > 9 else right(true, side)
+        with self.assertRaises(study.Later):
+            self.run_it()
+        with unittest.mock.patch.object(study, "score", wraps=study.score) as score:
+            seen = page.study()
+            self.assertEqual((seen["done"], seen["khipus"], seen["main"], seen["waiting"]), (2, 8, None, "the model's usage limit was reached (HTTP 429)"))
+            self.assertEqual(page.study(), seen)
+            self.assertEqual(score.call_count, 1, "the record is checked again only when it has grown")
+            self.script = lambda who, khipu, side, true: right(true, side)
+            self.run_it()
+            seen = page.study()
+        self.assertEqual((seen.pop("waiting"), seen), (None, study.score(self.data)))
+        self.assertEqual(seen["main"]["Kimi"]["model"]["real"]["right"], seen["main"]["Kimi"]["hidden"])
+        replies = self.data / "replies.jsonl"
+        kept = replies.read_text()
+        for damaged, why in ((kept.replace("H1", "H9"), "entry 2 does not hold"), (kept[:-9], "")):
+            replies.write_text(damaged)
+            with self.assertRaises(server.RequestRejected) as refused:
+                server.Console(self.data / "page", (), study=self.data).study()
+            self.assertEqual(refused.exception.status, 503)
+            self.assertIn(f"the record of this test does not check out: {why}", str(refused.exception.payload()))
 
     def test_a_run_that_was_killed_goes_on_and_the_gap_is_listed(self):
         self.script = lambda who, khipu, side, true: [None] * len(true)
@@ -240,15 +275,18 @@ class Study(unittest.TestCase):
                           ("plain code guesses otherwise", last(lambda body: body["seats"][-1]["real"].update(guesses=[1] * body["hidden_count"], exact=0, wrong=body["hidden_count"], blank=0))),
                           ("the opened seal", last(lambda body: body["sealed"].update(factor=5))),
                           ("other models", last(lambda body: body["seats"][0].update(model="another"))),
+                          ("the failure of Nemotron", last(lambda body: body["seats"].__setitem__(1, {**study.SEATS[1].record(), "state": "failed", "why": "the model server answered HTTP 503"}))),
                           ("another khipu was due", last(lambda body: body.update(khipu=self.order[0]))),
                           ("no test was frozen", last(lambda body: body.update(freeze="0" * 64)))):
             book.write_text(text)
             with self.subTest(why), self.assertRaisesRegex((study.Stop, ledger.LedgerHold), why):
                 study.score(self.data)
         book.write_text(whole)
-        replies.write_text(said.replace('H1', 'H9', 1))
-        with self.assertRaisesRegex(study.Stop, "the stored reply of"):
-            study.score(self.data)
+        for altered in (said.replace("H1", "H9", 1), said.replace('"text":"{', '"text":"Sure. {', 1)):  # another number, or only other words
+            self.assertNotEqual(altered, said)
+            replies.write_text(altered)
+            with self.assertRaisesRegex(study.Stop, "the stored reply of"):
+                study.score(self.data)
 
     def test_a_seed_someone_picked_does_not_pass(self):
         self.script = lambda who, khipu, side, true: [None] * len(true)

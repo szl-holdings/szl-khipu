@@ -39,7 +39,8 @@ random.
   stretches out. Without these two, Kimi leads by 12 to 0 (1 in 32), Nemotron by 9 to 0 (1 in 16) and the plain code fixed
   before the test by 7 to 0 (1 in 16). This was noticed after the test.
 - **Recall was made hard, not impossible.** Names were left out, and every number was multiplied by a secret factor. The
-  prompt told the models that the numbers had been multiplied. The console's current prompt does not.
+  prompt told the models that the numbers had been multiplied. The console's current prompt does not. Either way the factor
+  can be worked out, because every number shares it.
 - **The improved code is not a blind result.** It was written after these answers were seen. It learns from the visible
   cords whether top cords add up the group before them or the group after.
 - **The order of events is our own statement.** The digests show that the files have not changed since. No outside
@@ -78,7 +79,8 @@ It needs only Python and this repository, and takes about a second.
 
 # The next test: all 82 khipus
 
-Status: **PLANNED**. This plan was published before the first call. No result exists yet.
+Status: **RUNNING** since 2026-12-29T14:05:27Z. This plan was published before the first call, in commit `c0efb7d`. No result exists
+yet. What was [found after the start](#found-after-the-start) is at the end.
 
 82 of the 619 khipus have enough places for sums and numbers that differ enough to make a scrambled copy. Kimi and Nemotron
 get each of them once, real and scrambled, with the same prompt and settings as in the console. The rules below are fixed in
@@ -122,5 +124,25 @@ python3 -m szl_khipu.console.study score --data <folder>
 ```
 
 `run` asks real models and uses up calls. `score` needs only the folder.
+
+## Found after the start
+
+Written on 2026-12-29 between 14:12 and 14:37 UTC, when 2 to 6 of the 82 khipus were done and no score had been worked out. The rules
+above have not changed.
+
+- **Question 1 has little chance of a yes.** On the 75 khipus only about 8 of 234 hidden numbers follow from a visible sum, and about 4
+  on the scrambled copies (average of 300 random draws, MODELED). A solver that finds all of them would pass the 1.25% bar in only 7
+  of 300 simulated tests. So "not shown" will not mean that a model cannot use sums. The first test, on khipus that do have them, is the
+  better guide to that. What this test can measure is how many numbers a model fills in where nothing supports one.
+- **The secret factor can be worked out.** Every number shares it, so it is their greatest common divisor. A model that knows the published
+  records by heart could then recognise a khipu, and that would help on the real copies only. The score now counts apart the right
+  answers that no visible sum gives.
+- **One posted digest does not rule out a second run.** Somebody could copy the folder after its first entry, run it twice and publish the
+  better one. So the newest digest is also posted on the pull request, several times while the test runs.
+- **Failures were not checked against the replies, and not every stop is on the record.** The score now refuses a failure that its stored
+  reply does not show. A stop between two khipus leaves no entry, so any such stop is listed by hand from the service's log.
+
+The first point came from trying the finished page on made-up answers. The others came from an AI reviewer. The plan's own version of
+the code must still give the same two answers, and both versions are run at the end.
 
 Khipu data: Open Khipu Repository, DOI https://doi.org/10.5281/zenodo.18025748, MIT licence.
