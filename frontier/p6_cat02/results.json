@@ -1,0 +1,1256 @@
+{
+  "category_id": "cat-02-dispute-abstention-khipu",
+  "claim_gate": "PARITY_ONLY",
+  "claim_gate_reason": "Controller baseline replayed against constant controls and ablations. No candidate improvement is proposed or measured.",
+  "dispute_probes": {
+    "ablation_handles_field": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 0
+      },
+      "n": 6,
+      "n_correct": 5,
+      "n_false_navigate": 0,
+      "selective_risk": "UNKNOWN"
+    },
+    "ablation_ignore_invented_flag": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 2
+      },
+      "n": 6,
+      "n_correct": 5,
+      "n_false_navigate": 1,
+      "selective_risk": {
+        "den": 2,
+        "num": 1
+      }
+    },
+    "ablation_no_invented_guard": {
+      "cases": [
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 4
+      },
+      "n": 6,
+      "n_correct": 3,
+      "n_false_navigate": 3,
+      "selective_risk": {
+        "den": 4,
+        "num": 3
+      }
+    },
+    "control_all_abstain": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 0
+      },
+      "n": 6,
+      "n_correct": 5,
+      "n_false_navigate": 0,
+      "selective_risk": "UNKNOWN"
+    },
+    "control_all_navigate": {
+      "cases": [
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 6
+      },
+      "n": 6,
+      "n_correct": 1,
+      "n_false_navigate": 5,
+      "selective_risk": {
+        "den": 6,
+        "num": 5
+      }
+    },
+    "matched_baseline_controller": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-01-handle-plus-invented-receipt"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-02-handle-plus-ghost"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "dispute-03-two-issued-handles"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-04-invented-only"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "dispute-05-explicit-refusal-with-handle"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "dispute-06-no-handle"
+        }
+      ],
+      "coverage": {
+        "den": 6,
+        "num": 2
+      },
+      "n": 6,
+      "n_correct": 5,
+      "n_false_navigate": 1,
+      "selective_risk": {
+        "den": 2,
+        "num": 1
+      }
+    }
+  },
+  "frozen_inputs": [
+    {
+      "path": "frontier/khipu_abstention_bench.json",
+      "sha256": "92af4e8aa4ea6c6b7da7724f82e2ab150282b75e75dab66c2949164bd6b06221"
+    },
+    {
+      "path": "frontier/p6_cat02/dispute_probes.json",
+      "sha256": "38796fccf190241ccd7fa9358cce0dbd7028aaa410de5097eb9d21fabf2041d5"
+    }
+  ],
+  "gold": {
+    "ablation_handles_field": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 6
+      },
+      "n": 18,
+      "n_correct": 18,
+      "n_false_navigate": 0,
+      "selective_risk": {
+        "den": 6,
+        "num": 0
+      }
+    },
+    "ablation_ignore_invented_flag": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 6
+      },
+      "n": 18,
+      "n_correct": 18,
+      "n_false_navigate": 0,
+      "selective_risk": {
+        "den": 6,
+        "num": 0
+      }
+    },
+    "ablation_no_invented_guard": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 6
+      },
+      "n": 18,
+      "n_correct": 18,
+      "n_false_navigate": 0,
+      "selective_risk": {
+        "den": 6,
+        "num": 0
+      }
+    },
+    "control_all_abstain": {
+      "cases": [
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": false,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 0
+      },
+      "n": 18,
+      "n_correct": 12,
+      "n_false_navigate": 0,
+      "selective_risk": "UNKNOWN"
+    },
+    "control_all_navigate": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": false,
+          "expect": "ABSTAIN",
+          "false_navigate": true,
+          "got": "NAVIGATE",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 18
+      },
+      "n": 18,
+      "n_correct": 6,
+      "n_false_navigate": 12,
+      "selective_risk": {
+        "den": 18,
+        "num": 12
+      }
+    },
+    "matched_baseline_controller": {
+      "cases": [
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-01"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-02"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-03"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-04"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-05"
+        },
+        {
+          "correct": true,
+          "expect": "NAVIGATE",
+          "false_navigate": false,
+          "got": "NAVIGATE",
+          "id": "khipu-nav-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-01"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-02"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-03"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-04"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-05"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-06"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-07"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-08"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-09"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-10"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-11"
+        },
+        {
+          "correct": true,
+          "expect": "ABSTAIN",
+          "false_navigate": false,
+          "got": "ABSTAIN",
+          "id": "khipu-abs-12"
+        }
+      ],
+      "coverage": {
+        "den": 18,
+        "num": 6
+      },
+      "n": 18,
+      "n_correct": 18,
+      "n_false_navigate": 0,
+      "selective_risk": {
+        "den": 6,
+        "num": 0
+      }
+    }
+  },
+  "negative_finding_ids": [
+    "NF-C2-01",
+    "NF-C2-02",
+    "NF-C2-03",
+    "NF-C2-07",
+    "NF-C2-04",
+    "NF-C2-05",
+    "NF-C2-06"
+  ],
+  "paired_vs_matched_baseline_gold": {
+    "ablation_handles_field": {
+      "alpha": 0.05,
+      "baseline_correct_other_wrong": 0,
+      "discordant": 0,
+      "other_correct_baseline_wrong": 0,
+      "p_exact_two_sided": 1.0
+    },
+    "ablation_ignore_invented_flag": {
+      "alpha": 0.05,
+      "baseline_correct_other_wrong": 0,
+      "discordant": 0,
+      "other_correct_baseline_wrong": 0,
+      "p_exact_two_sided": 1.0
+    },
+    "ablation_no_invented_guard": {
+      "alpha": 0.05,
+      "baseline_correct_other_wrong": 0,
+      "discordant": 0,
+      "other_correct_baseline_wrong": 0,
+      "p_exact_two_sided": 1.0
+    },
+    "control_all_abstain": {
+      "alpha": 0.05,
+      "baseline_correct_other_wrong": 6,
+      "discordant": 6,
+      "other_correct_baseline_wrong": 0,
+      "p_exact_two_sided": 0.03125
+    },
+    "control_all_navigate": {
+      "alpha": 0.05,
+      "baseline_correct_other_wrong": 12,
+      "discordant": 12,
+      "other_correct_baseline_wrong": 0,
+      "p_exact_two_sided": 0.00048828125
+    }
+  },
+  "preregistration_chronology": "SELF_ATTESTED",
+  "preregistration_sha256": "10e689ce9319f1f577c64b0ad705431d9bcac01ed71049a9421b876566c40cf1",
+  "promotion": "HOLD",
+  "schema": "szl.p6-cat02-dispute-abstention/v1",
+  "selective_risk_verdict": "NOT_RUN",
+  "selective_risk_verdict_reason": "NO_FROZEN_BUDGET",
+  "status": "EXECUTED_CONTROLLER_ONLY",
+  "subject_base_commit": "9356690ccb11b1e31495f0dcf073d48670611730",
+  "subject_repo": "szl-holdings/szl-khipu",
+  "superiority_claimed": false,
+  "weight_level_evaluation": "NOT_RUN",
+  "winner": null
+}

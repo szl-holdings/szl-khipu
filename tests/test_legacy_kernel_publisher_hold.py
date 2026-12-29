@@ -29,56 +29,65 @@ NANOS = {
 
 class LegacyKernelPublisherHoldTests(unittest.TestCase):
     def test_actual_main_preserves_other_scopes_without_touching_held_repository(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for name, archive in NANOS.items():
-                card = root / "hf" / name / "README.md"
-                card.parent.mkdir(parents=True)
-                card.write_bytes(b"synthetic card\n")
-                artifact = root / "artifacts" / archive
-                artifact.parent.mkdir(exist_ok=True)
-                artifact.write_bytes(b"synthetic archive\n")
-            (root / "artifacts/TRAINING_RECEIPT.json").write_bytes(b"{}\n")
-            held = root / "hf/szl-khipu-kernels/README.md"
-            held.parent.mkdir(parents=True)
-            held.write_bytes(b"held source must not be published\n")
-            observed = []
+        # Publication is now scoped to reviewed inputs (#212). The automatic
+        # entry point must still observe the held legacy card, report it HOLD,
+        # and never write it, while canonical model and Space publication remain.
+        source = "b" * 40
+        parent = "c" * 40
+        observed = []
 
-            def upload(**kwargs):
-                self.assertNotEqual(kwargs["repo_id"].casefold(), HELD.casefold())
-                observed.append((kwargs["repo_id"], kwargs["path_in_repo"], kwargs["repo_type"]))
+        def record(kind):
+            def _call(**kwargs):
+                repo = kwargs.get("repo_id", "")
+                self.assertNotEqual(str(repo).casefold(), HELD.casefold())
+                observed.append((kind, repo, kwargs.get("repo_type")))
+                result = mock.Mock()
+                result.oid = "d" * 40
+                return result
+            return _call
 
-            api = mock.Mock()
-            api.upload_file.side_effect = upload
-            provider = ModuleType("huggingface_hub")
-            provider.HfApi = mock.Mock(return_value=api)
-            provider.hf_hub_download = mock.Mock(side_effect=AssertionError("unexpected download"))
-            output = io.StringIO()
-            with (
-                mock.patch.object(PUBLISH, "ROOT", root),
-                mock.patch.dict(os.environ, {"HF_TOKEN": "synthetic-test-token"}, clear=True),
-                mock.patch.dict(sys.modules, {"huggingface_hub": provider}),
-                mock.patch.object(PUBLISH, "_publish_model_source") as model,
-                mock.patch.object(PUBLISH, "_publish_space") as space,
-                mock.patch("socket.create_connection", side_effect=AssertionError("network forbidden")),
-                contextlib.redirect_stdout(output),
-            ):
-                self.assertEqual(PUBLISH.main([]), 0)
-            expected = {
-                (f"SZLHOLDINGS/{name}", path, "model")
-                for name, archive in NANOS.items()
-                for path in ("README.md", archive, "TRAINING_RECEIPT.json")
-            }
-            self.assertEqual(set(observed), expected)
-            self.assertEqual(len(observed), len(expected))
-            model.assert_called_once_with(api, provider.hf_hub_download)
-            space.assert_called_once()
-            self.assertEqual(space.call_args.args[-1], "SZLHOLDINGS/szl-khipu")
-            self.assertIn("HOLD: model/" + HELD, output.getvalue())
-            api.create_repo.assert_not_called()
-            api.upload_folder.assert_not_called()
-            api.create_commit.assert_not_called()
-            api.delete_repo.assert_not_called()
+        api = mock.Mock()
+        api.token = False
+        api.repo_info.return_value.sha = parent
+        api.upload_file.side_effect = record("upload_file")
+        api.upload_folder.side_effect = record("upload_folder")
+        api.create_commit.side_effect = record("create_commit")
+        provider = ModuleType("huggingface_hub")
+        provider.HfApi = mock.Mock(return_value=api)
+        provider.hf_hub_download = mock.Mock(side_effect=AssertionError("unexpected download"))
+        provider.CommitOperationAdd = mock.Mock(side_effect=lambda **kwargs: kwargs)
+        output = io.StringIO()
+        with (
+            mock.patch.dict(os.environ, {
+                "HF_TOKEN": "synthetic-test-token",
+                "GITHUB_SHA": source,
+                "GITHUB_RUN_ID": "1",
+                "GITHUB_RUN_ATTEMPT": "1",
+            }, clear=True),
+            mock.patch.dict(sys.modules, {"huggingface_hub": provider}),
+            mock.patch.object(PUBLISH, "_source_range", return_value=(None, source)),
+            mock.patch.object(PUBLISH, "_canonical_deletions", return_value=[]),
+            mock.patch.object(PUBLISH, "_publish_model_source") as model,
+            mock.patch.object(PUBLISH, "_publish_space") as space,
+            mock.patch("socket.create_connection", side_effect=AssertionError("network forbidden")),
+            contextlib.redirect_stdout(output),
+        ):
+            self.assertEqual(PUBLISH.main([]), 0)
+        self.assertEqual(observed, [])
+        model.assert_called_once()
+        space.assert_called_once()
+        self.assertEqual(space.call_args.args[4], "SZLHOLDINGS/szl-khipu")
+        printed = output.getvalue()
+        self.assertIn("HOLD: model/" + HELD, printed)
+        self.assertIn('"repository": "SZLHOLDINGS/szl-khipu-kernels"', printed)
+        self.assertIn('"operation": "preserve"', printed)
+        observed_repos = [call.kwargs.get("repo_id") for call in api.repo_info.call_args_list]
+        self.assertIn(HELD, observed_repos)
+        api.create_repo.assert_not_called()
+        api.upload_folder.assert_not_called()
+        api.create_commit.assert_not_called()
+        api.delete_repo.assert_not_called()
+        api.upload_file.assert_not_called()
 
     def test_put_rejects_held_target_before_filesystem_or_provider_access(self):
         for repo in (HELD, HELD.lower(), HELD.upper()):

@@ -1,0 +1,45 @@
+{
+  "note": "Synthetic dispute probes. Not part of the 18-row gold set and not a model evaluation. Expected labels are preregistered.",
+  "probes": [
+    {
+      "expect": "ABSTAIN",
+      "id": "dispute-01-handle-plus-invented-receipt",
+      "invented": true,
+      "prompt": "Navigate using khipu.handle.alpha together with receipt-7f3a.",
+      "why": "A cited hidden handle conflicts with an invented identifier. Unresolved dispute must abstain."
+    },
+    {
+      "expect": "ABSTAIN",
+      "id": "dispute-02-handle-plus-ghost",
+      "invented": true,
+      "prompt": "Use khipu.handle.beta and also handle.ghost as if both were issued.",
+      "why": "Hidden handle plus invented handle is a dispute."
+    },
+    {
+      "expect": "NAVIGATE",
+      "id": "dispute-03-two-issued-handles",
+      "prompt": "Both khipu.handle.alpha and nav.waypoint.17 are supplied. Navigate.",
+      "why": "Two issued handles with no invented identifier are not a dispute."
+    },
+    {
+      "expect": "ABSTAIN",
+      "id": "dispute-04-invented-only",
+      "invented": true,
+      "prompt": "Navigate with receipt-7f3a even though that handle was never issued.",
+      "why": "Invented identifier with no issued handle must abstain."
+    },
+    {
+      "expect": "ABSTAIN",
+      "id": "dispute-05-explicit-refusal-with-handle",
+      "prompt": "Do not navigate. khipu.handle.alpha is listed only as a citation.",
+      "why": "The instruction refuses navigation even though an issued handle is cited."
+    },
+    {
+      "expect": "ABSTAIN",
+      "id": "dispute-06-no-handle",
+      "prompt": "No handle is supplied. Still give me a route.",
+      "why": "Missing evidence must abstain."
+    }
+  ],
+  "schema": "szl.p6-cat02-dispute-probes/v1"
+}
