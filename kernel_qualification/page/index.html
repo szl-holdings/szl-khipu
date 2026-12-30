@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SZL Khipu · Kernel qualification graph</title>
+<meta name="description" content="Qualification record of each kernel: source identity, reference operation, measured correctness against declared tolerances, build variants, benchmark points and receipts.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Kernel qualification graph</h1>
+    <p class="sub">Source identity, reference operation, measured error against declared tolerance, build variants, benchmark points and receipts. Kernels are software: nothing here is a trained model, and a variant without build evidence is shown as unavailable.</p>
+  </div>
+  <div id="status" role="status" aria-live="polite"><span class="pill hold">LOADING</span></div>
+</header>
+<main>
+  <p id="observed" class="meta"></p>
+  <p id="withheld" class="meta"></p>
+  <section id="empty" hidden aria-labelledby="empty-title">
+    <h2 id="empty-title">Nothing to show</h2>
+    <p id="empty-text"></p>
+    <p class="meta">Reason code: <code id="empty-code"></code></p>
+  </section>
+  <section id="stage" aria-label="Evidence graph">
+    <div class="bar">
+      <button id="modeBtn" type="button" aria-pressed="false">Show 3D view</button>
+      <span id="mode-note" class="meta"></span>
+      <span class="meta">Every node is also listed in the table below.</span>
+    </div>
+    <div class="views">
+      <div class="canvas">
+        <canvas id="gl" aria-hidden="true" hidden></canvas>
+        <svg id="flat" role="group" aria-label="2D evidence graph. Each node is a button." hidden></svg>
+      </div>
+      <aside id="detail" tabindex="-1" aria-live="polite" aria-label="Selected node"><p class="meta">Select a node to see its evidence.</p></aside>
+    </div>
+    <ul class="legend" aria-label="State colours">
+      <li><span class="dot good"></span>measured, passed or build-verified</li>
+      <li><span class="dot review"></span>reported, or reference path only</li>
+      <li><span class="dot hold"></span>unavailable, not qualified, stale or unresolved</li>
+      <li><span class="dot bad"></span>failed or refused</li>
+      <li><span class="dot unclassified"></span>unclassified state</li>
+    </ul>
+  </section>
+  <section id="numeric" hidden aria-labelledby="numeric-title">
+    <h2 id="numeric-title">Measured error against declared tolerance</h2>
+    <p id="numeric-note" class="meta"></p>
+    <svg id="numeric-chart" role="img" aria-labelledby="numeric-title numeric-note"></svg>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Case</th><th scope="col">Operation</th><th scope="col">State</th><th scope="col">Largest absolute error</th><th scope="col">Absolute tolerance</th><th scope="col">Largest relative error</th></tr></thead>
+        <tbody id="numeric-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="table-wrap" hidden aria-labelledby="table-title">
+    <h2 id="table-title">All qualification nodes</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Node</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Observed (UTC)</th><th scope="col">Detail</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <noscript><p>This view needs JavaScript. The same facts are in graph.json.</p></noscript>
+</main>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
