@@ -85,11 +85,11 @@ CONTRACTS = (
             _ATTN_INPUTS + [{"name": "br, bc", "rank": 0, "shape": "()", "dtype": "int; clamped to >= 1"}],
             ATTENTION_TOL, ["rank1_q", "sequence_mismatch", "head_dim_mismatch"],
             probes=["complex_input"],
-            findings=["tiled_attn has no explicit shape validation: malformed inputs are refused "
+            findings=["tiled_attn has no explicit shape validation: malformed inputs are refused " +
                       "only by errors raised inside NumPy or by its closing naive_attn call.",
-                      "tiled_attn returns the probabilities computed by naive_attn, not by the "
+                      "tiled_attn returns the probabilities computed by naive_attn, not by the " +
                       "tiled path, so only its output is evidence about the tiled computation.",
-                      "tiled_attn calls naive_attn on every use, so its cost includes a full "
+                      "tiled_attn calls naive_attn on every use, so its cost includes a full " +
                       "dense attention."]),
     ]),
     _owned("szl-maskmod", "SZLHOLDINGS/szl-maskmod", "szl_khipu/maskmod.py", [

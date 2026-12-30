@@ -12,8 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import unittest
-from unittest import mock
+import unittest.mock
 
 import numpy as np
 
@@ -36,7 +35,7 @@ OWNED = [c["kernel"] for c in contracts.CONTRACTS if c["class"] == "NUMERICAL_KE
 
 def run(kernel, **kwargs):
     """Qualify one kernel with the commit binding treated as matching."""
-    with mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"):
+    with unittest.mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"):
         return qualify.qualify(contracts.by_kernel(kernel), root=ROOT, source_commit=COMMIT,
                                observed_at=T0, **kwargs)
 
@@ -122,7 +121,7 @@ class CorrectnessTests(unittest.TestCase):
 
         for fake, reason in ((off_by_a_little, "OUTSIDE_TOLERANCE"), (crashes, "RAISED:RuntimeError"),
                              (wrong_shape, "SHAPE_MISMATCH")):
-            with self.subTest(reason=reason), mock.patch.object(receipt_attn, "naive_attn", fake):
+            with self.subTest(reason=reason), unittest.mock.patch.object(receipt_attn, "naive_attn", fake):
                 record = run("szl-receipt-attn")
                 op = next(o for o in record["operations"] if o["op"] == "naive_attn")
                 self.assertEqual(op["status"], "FAIL")
@@ -147,7 +146,7 @@ class CorrectnessTests(unittest.TestCase):
             (Path(tmp) / "szl_khipu").mkdir()
             for name in ("maskmod.py", "receipt_attn.py"):
                 shutil.copy(ROOT / "szl_khipu" / name, Path(tmp) / "szl_khipu" / name)
-            with mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"), \
+            with unittest.mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"), \
                     self.assertRaises(qualify.QualificationError):
                 qualify.qualify(contracts.by_kernel("szl-maskmod"), root=tmp, source_commit=COMMIT,
                                 observed_at=T0)
@@ -165,7 +164,7 @@ class CorrectnessTests(unittest.TestCase):
             self.assertEqual(qualify.commit_binding(tmp, head, "k.py", b"x = 1\n"), "MATCHES_COMMIT")
             self.assertEqual(qualify.commit_binding(tmp, head, "k.py", b"x = 2\n"), "DIFFERS_FROM_COMMIT")
             self.assertEqual(qualify.commit_binding(tmp, "0" * 40, "k.py", b"x = 1\n"), "UNVERIFIED")
-        with mock.patch.object(qualify, "commit_binding", return_value="DIFFERS_FROM_COMMIT"), \
+        with unittest.mock.patch.object(qualify, "commit_binding", return_value="DIFFERS_FROM_COMMIT"), \
                 self.assertRaises(qualify.QualificationError):
             qualify.qualify(contracts.by_kernel("szl-block-kv"), root=ROOT, source_commit=COMMIT,
                             observed_at=T0)
@@ -280,7 +279,7 @@ class BenchmarkTests(unittest.TestCase):
 class GraphAndPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"):
+        with unittest.mock.patch.object(qualify, "commit_binding", return_value="MATCHES_COMMIT"):
             cls.records, cls.built = cli.evidence(ROOT, source_commit=COMMIT, observed_at=T0)
 
     def node_js(self):
