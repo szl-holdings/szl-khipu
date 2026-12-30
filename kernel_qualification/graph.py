@@ -10,15 +10,14 @@ measured is an UNAVAILABLE node with no value; no curve or number is invented.
 from __future__ import annotations
 
 import json
-import re
 
 from kernel_qualification import SCHEMA as RECORD_SCHEMA
+from kernel_qualification.timestamps import is_utc_stamp
 
 SCHEMA = "szl.evidence-graph/v1"
 SCOPE = "PUBLIC_AGGREGATES_ONLY"
 DOMAIN = "kernel"
 MAX_NODES = 5_000
-STAMP = re.compile(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
 DIMENSIONS = ("numerical_correctness", "compatibility", "performance", "deployment")
 
 
@@ -42,7 +41,7 @@ def build(records, *, observed_at, supports=None, performances=None, max_age_s=8
     ``supports`` maps a kernel to its ``support_matrix.matrix`` result and
     ``performances`` to its ``benchmarks.summary`` result.
     """
-    if not isinstance(observed_at, str) or not STAMP.fullmatch(observed_at):
+    if not is_utc_stamp(observed_at):
         raise GraphError("invalid observed_at")
     if type(max_age_s) is not int or not 60 <= max_age_s <= 31 * 86_400:
         raise GraphError("invalid max_age_s")
@@ -64,6 +63,8 @@ def build(records, *, observed_at, supports=None, performances=None, max_age_s=8
         if not isinstance(record, dict) or record.get("schema") != RECORD_SCHEMA:
             raise GraphError("invalid qualification record")
         slug, at = record["kernel"], record["observed_at"]
+        if not is_utc_stamp(at):
+            raise GraphError("invalid qualification record observed_at")
         kid = "kernel:" + slug
         node(kid, "kernel", slug, record["class"], at, hub_repo=record["hub_repo"],
              next_action=record["next_action"],
