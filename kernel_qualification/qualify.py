@@ -20,9 +20,9 @@ import subprocess
 from pathlib import Path
 
 from kernel_qualification import SCHEMA, contracts, reference, vectors
+from kernel_qualification.timestamps import is_utc_stamp
 
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
-STAMP = re.compile(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
 TILES = ((4, 4), (1, 1), (3, 5))
 CANALS = (1, 2, 3)
 MASKS = (("causal", 3, 4), ("sliding", 3, 4), ("sliding", 1, 4), ("prefix", 3, 4), ("prefix", 3, 2))
@@ -276,7 +276,7 @@ def qualify(contract, *, root, source_commit, observed_at, tolerance=None, suppo
     """
     if not isinstance(source_commit, str) or not SHA40.fullmatch(source_commit):
         raise QualificationError("source_commit must be a 40-hex commit")
-    if not isinstance(observed_at, str) or not STAMP.fullmatch(observed_at):
+    if not is_utc_stamp(observed_at):
         raise QualificationError("observed_at must be a UTC time")
     root = Path(root)
     record = {

@@ -17,11 +17,12 @@ import hashlib
 import math
 import re
 
+from kernel_qualification.timestamps import is_utc_stamp
+
 VARIANT = re.compile(
     r"(?P<framework>torch)(?P<version>\d{2,3})-(?P<backend>cpu|cu\d{2,3}|rocm\d{2,3}|metal|xpu)"
     r"-(?P<arch>x86_64|aarch64|arm64)-(?P<os>linux|darwin|windows)\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-STAMP = re.compile(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z")
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
 METADATA_REQUIRED = ("id", "name", "version", "license", "backend", "digest")
 BACKEND_TYPES = {"cpu": "cpu", "cu": "cuda", "rocm": "rocm", "metal": "metal", "xpu": "xpu"}
@@ -110,7 +111,7 @@ def energy_state(measurement=None):
             or any(type(s) is not float or not math.isfinite(s) or s <= 0.0 for s in samples)):
         return {"state": "REFUSED", "reason": "energy samples must be raw, finite and positive"}
     if any(not isinstance(measurement[k], str) or not measurement[k]
-           for k in ("method", "device")) or not STAMP.fullmatch(str(measurement["observed_at"])):
+           for k in ("method", "device")) or not is_utc_stamp(measurement["observed_at"]):
         return {"state": "REFUSED", "reason": "energy record lacks its method, device or UTC time"}
     if not SHA256.fullmatch(str(measurement["source_file_sha256"])):
         return {"state": "REFUSED", "reason": "energy record is not bound to source bytes"}
