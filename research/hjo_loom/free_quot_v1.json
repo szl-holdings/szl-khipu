@@ -1,0 +1,3616 @@
+{
+ "V10": [
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    11,
+    11,
+    19,
+    19,
+    19
+   ],
+   "cumulative_work_steps": [
+    7,
+    20,
+    34,
+    121,
+    408,
+    923,
+    1609,
+    2485,
+    3570
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     4,
+     0,
+     8
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    4,
+    0,
+    8,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    4,
+    13,
+    22,
+    22,
+    49,
+    49,
+    49
+   ],
+   "cumulative_work_steps": [
+    7,
+    22,
+    38,
+    183,
+    756,
+    1878,
+    3415,
+    5416,
+    7930
+   ],
+   "field": 3,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     9,
+     9,
+     0,
+     27
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    9,
+    9,
+    0,
+    27,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    5,
+    21,
+    37,
+    37,
+    101,
+    101,
+    101
+   ],
+   "cumulative_work_steps": [
+    7,
+    24,
+    42,
+    263,
+    1256,
+    3335,
+    6239,
+    10069,
+    14926
+   ],
+   "field": 4,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     4,
+     16,
+     16,
+     0,
+     64
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    4,
+    16,
+    16,
+    0,
+    64,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    6,
+    31,
+    56,
+    56,
+    181,
+    181,
+    181
+   ],
+   "cumulative_work_steps": [
+    7,
+    26,
+    46,
+    361,
+    1926,
+    5384,
+    10285,
+    16810,
+    25140
+   ],
+   "field": 5,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     5,
+     25,
+     25,
+     0,
+     125
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    5,
+    25,
+    25,
+    0,
+    125,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    8,
+    57,
+    106,
+    106,
+    449,
+    449,
+    449
+   ],
+   "cumulative_work_steps": [
+    7,
+    30,
+    54,
+    611,
+    3848,
+    11618,
+    22859,
+    38020,
+    57550
+   ],
+   "field": 7,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     7,
+     49,
+     49,
+     0,
+     343
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    7,
+    49,
+    49,
+    0,
+    343,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    9,
+    73,
+    137,
+    137,
+    649,
+    649,
+    649
+   ],
+   "cumulative_work_steps": [
+    7,
+    32,
+    58,
+    763,
+    5136,
+    15983,
+    31795,
+    53221,
+    80910
+   ],
+   "field": 8,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     8,
+     64,
+     64,
+     0,
+     512
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    8,
+    64,
+    64,
+    0,
+    512,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    1,
+    10,
+    91,
+    172,
+    172,
+    901,
+    901,
+    901
+   ],
+   "cumulative_work_steps": [
+    7,
+    34,
+    62,
+    933,
+    6666,
+    21300,
+    42769,
+    71974,
+    109816
+   ],
+   "field": 9,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     9,
+     81,
+     81,
+     0,
+     729
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    9,
+    81,
+    81,
+    0,
+    729,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    3,
+    19,
+    99,
+    371,
+    1107,
+    3795,
+    9939,
+    24019
+   ],
+   "cumulative_work_steps": [
+    13,
+    89,
+    275,
+    9798,
+    160363,
+    1047443,
+    4410863,
+    12301084,
+    29668371
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     12,
+     48,
+     112,
+     192,
+     1216,
+     768,
+     1792,
+     3072,
+     3072,
+     0,
+     4096
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    12,
+    48,
+    112,
+    192,
+    1216,
+    768,
+    1792
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 12,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 5,
+   "counts": [
+    1,
+    4,
+    49,
+    508,
+    2938,
+    13144
+   ],
+   "cumulative_work_steps": [
+    13,
+    166,
+    683,
+    141414,
+    4763094,
+    51553888
+   ],
+   "field": 3,
+   "normalized": [
+    1,
+    0,
+    36,
+    324,
+    1053,
+    2916
+   ],
+   "pair": [
+    3,
+    4
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 12,
+    "failed_at": [],
+    "nontrivial_pairs": 0,
+    "status": "TOO_SHORT_TO_TEST",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    11,
+    19,
+    27,
+    27,
+    43,
+    43,
+    43
+   ],
+   "cumulative_work_steps": [
+    9,
+    29,
+    53,
+    193,
+    668,
+    1725,
+    3175,
+    5077,
+    7474,
+    10409,
+    13925
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     4,
+     8,
+     8,
+     0,
+     16
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    4,
+    8,
+    8,
+    0,
+    16,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    4,
+    13,
+    22,
+    49,
+    76,
+    76,
+    157,
+    157,
+    157
+   ],
+   "cumulative_work_steps": [
+    9,
+    33,
+    62,
+    314,
+    1448,
+    4384,
+    8616,
+    14382,
+    21839,
+    31144,
+    42454
+   ],
+   "field": 3,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     9,
+     9,
+     27,
+     27,
+     0,
+     81
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    9,
+    9,
+    27,
+    27,
+    0,
+    81,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    5,
+    21,
+    37,
+    101,
+    165,
+    165,
+    421,
+    421,
+    421
+   ],
+   "cumulative_work_steps": [
+    9,
+    37,
+    71,
+    473,
+    2724,
+    9313,
+    19169,
+    32969,
+    51134,
+    74085,
+    102243
+   ],
+   "field": 4,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     4,
+     16,
+     16,
+     64,
+     64,
+     0,
+     256
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    4,
+    16,
+    16,
+    64,
+    64,
+    0,
+    256,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    6,
+    31,
+    56,
+    181,
+    306,
+    306,
+    931,
+    931,
+    931
+   ],
+   "cumulative_work_steps": [
+    9,
+    41,
+    80,
+    670,
+    4616,
+    17448,
+    37210,
+    65458,
+    103123,
+    151136,
+    210428
+   ],
+   "field": 5,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     5,
+     25,
+     25,
+     125,
+     125,
+     0,
+     625
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    5,
+    25,
+    25,
+    125,
+    125,
+    0,
+    625,
+    0,
+    0
+   ],
+   "pair": [
+    3,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 2
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 6,
+   "counts": [
+    1,
+    3,
+    19,
+    99,
+    371,
+    1491,
+    4947
+   ],
+   "cumulative_work_steps": [
+    17,
+    155,
+    593,
+    24774,
+    468755,
+    3744329,
+    19237081
+   ],
+   "field": 2,
+   "normalized": [
+    1,
+    0,
+    12,
+    48,
+    112,
+    576,
+    1216
+   ],
+   "pair": [
+    3,
+    5
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 16,
+    "failed_at": [],
+    "nontrivial_pairs": 0,
+    "status": "TOO_SHORT_TO_TEST",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    19,
+    27,
+    51,
+    67,
+    115,
+    147,
+    179,
+    179,
+    243
+   ],
+   "cumulative_work_steps": [
+    13,
+    55,
+    127,
+    214,
+    897,
+    3705,
+    10771,
+    20397,
+    32954,
+    48781,
+    68185,
+    91473,
+    118888
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     12,
+     8,
+     24,
+     16,
+     48,
+     32,
+     32,
+     0,
+     64
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 12
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    12,
+    8,
+    24,
+    16,
+    48,
+    32,
+    32,
+    0,
+    64
+   ],
+   "pair": [
+    4,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 12,
+    "failed_at": [],
+    "nontrivial_pairs": 6,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    4,
+    13,
+    49,
+    76,
+    184,
+    265,
+    589,
+    832,
+    1075,
+    1075,
+    1804
+   ],
+   "cumulative_work_steps": [
+    13,
+    73,
+    191,
+    336,
+    2415,
+    14115,
+    50521,
+    102940,
+    174391,
+    267650,
+    385250,
+    529724,
+    702876
+   ],
+   "field": 3,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     9,
+     36,
+     27,
+     108,
+     81,
+     324,
+     243,
+     243,
+     0,
+     729
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 12
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    9,
+    36,
+    27,
+    108,
+    81,
+    324,
+    243,
+    243,
+    0,
+    729
+   ],
+   "pair": [
+    4,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 12,
+    "failed_at": [],
+    "nontrivial_pairs": 6,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    11,
+    19,
+    43,
+    59,
+    75,
+    107,
+    139,
+    139,
+    203
+   ],
+   "cumulative_work_steps": [
+    13,
+    47,
+    99,
+    373,
+    1316,
+    3855,
+    9053,
+    16219,
+    25684,
+    37747,
+    52675,
+    70735,
+    92130
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     4,
+     8,
+     24,
+     16,
+     16,
+     32,
+     32,
+     0,
+     64
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 12
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    4,
+    8,
+    24,
+    16,
+    16,
+    32,
+    32,
+    0,
+    64
+   ],
+   "pair": [
+    3,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 12,
+    "failed_at": [],
+    "nontrivial_pairs": 6,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    19,
+    27,
+    67,
+    115,
+    195,
+    291,
+    451,
+    643,
+    963
+   ],
+   "cumulative_work_steps": [
+    19,
+    106,
+    292,
+    570,
+    2665,
+    12270,
+    39742,
+    100990,
+    188115,
+    304288,
+    454056,
+    641774,
+    871477
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     12,
+     8,
+     40,
+     48,
+     80,
+     96,
+     160,
+     192,
+     320,
+     128,
+     384,
+     256,
+     256,
+     0,
+     512
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 12
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    12,
+    8,
+    40,
+    48,
+    80,
+    96,
+    160,
+    192,
+    320
+   ],
+   "pair": [
+    4,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 18,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  },
+  {
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    7,
+    19,
+    43,
+    83,
+    131,
+    275,
+    435,
+    723,
+    1043,
+    1619
+   ],
+   "cumulative_work_steps": [
+    21,
+    139,
+    443,
+    954,
+    1637,
+    8644,
+    45426,
+    159386,
+    363943,
+    644466,
+    1008590,
+    1467726,
+    2032709
+   ],
+   "field": 2,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     4,
+     12,
+     24,
+     40,
+     48,
+     144,
+     160,
+     288,
+     320,
+     576,
+     384,
+     640,
+     768,
+     768,
+     512,
+     512,
+     0,
+     1024
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 12
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    4,
+    12,
+    24,
+    40,
+    48,
+    144,
+    160,
+    288,
+    320,
+    576
+   ],
+   "pair": [
+    5,
+    6
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 20,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING"
+  }
+ ],
+ "V9": [
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    20,
+    58,
+    113,
+    188,
+    286,
+    410,
+    563,
+    748,
+    968
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    22,
+    69,
+    138,
+    233,
+    358,
+    517,
+    714,
+    953,
+    1238
+   ],
+   "field": 3,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    24,
+    80,
+    163,
+    278,
+    430,
+    624,
+    865,
+    1158,
+    1508
+   ],
+   "field": 4,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     4
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    26,
+    91,
+    188,
+    323,
+    502,
+    731,
+    1016,
+    1363,
+    1778
+   ],
+   "field": 5,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     5
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    30,
+    113,
+    238,
+    413,
+    646,
+    945,
+    1318,
+    1773,
+    2318
+   ],
+   "field": 7,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     7
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    32,
+    124,
+    263,
+    458,
+    718,
+    1052,
+    1469,
+    1978,
+    2588
+   ],
+   "field": 8,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     8
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "cumulative_work_steps": [
+    3,
+    6,
+    34,
+    135,
+    288,
+    503,
+    790,
+    1159,
+    1620,
+    2183,
+    2858
+   ],
+   "field": 9,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     9
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 2
+   },
+   "normalized": [
+    1,
+    0,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 2,
+    "failed_at": [],
+    "nontrivial_pairs": 1,
+    "status": "HOLDS",
+    "vanishing_checked": 8
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    3,
+    19,
+    51,
+    131,
+    291,
+    611,
+    1251,
+    2531
+   ],
+   "cumulative_work_steps": [
+    5,
+    13,
+    199,
+    1672,
+    7341,
+    20461,
+    49105,
+    109506,
+    234217
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     12,
+     0,
+     16
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    12,
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 4
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    3,
+    19,
+    51,
+    131,
+    291,
+    611,
+    1251,
+    2531
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    4,
+    49,
+    184,
+    670,
+    2128,
+    6502,
+    19624,
+    58990
+   ],
+   "cumulative_work_steps": [
+    5,
+    14,
+    531,
+    7047,
+    42990,
+    157676,
+    511065,
+    1583391,
+    4815710
+   ],
+   "field": 3,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     36,
+     0,
+     81
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    36,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 4
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    4,
+    49,
+    184,
+    670,
+    2128,
+    6502,
+    19624,
+    58990
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 6,
+   "counts": [
+    1,
+    7,
+    91,
+    547,
+    3059,
+    14483,
+    63443
+   ],
+   "cumulative_work_steps": [
+    7,
+    26,
+    2618,
+    70500,
+    663561,
+    4364938,
+    20519978
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     56,
+     0,
+     448,
+     0,
+     512
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    56,
+    0,
+    448,
+    0,
+    512
+   ],
+   "pair": [
+    2,
+    3
+   ],
+   "rank": 3,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    7,
+    91,
+    547,
+    3059,
+    14483,
+    63443
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    35,
+    98,
+    229,
+    410,
+    648,
+    950,
+    1323,
+    1774,
+    2310
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     0,
+     4
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    40,
+    131,
+    341,
+    639,
+    1038,
+    1551,
+    2191,
+    2971,
+    3904
+   ],
+   "field": 3,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     0,
+     9
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    0,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    5,
+    5,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    45,
+    170,
+    481,
+    930,
+    1538,
+    2326,
+    3315,
+    4526,
+    5980
+   ],
+   "field": 4,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     4,
+     0,
+     16
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    4,
+    0,
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    5,
+    5,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    6,
+    6,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    50,
+    215,
+    649,
+    1283,
+    2148,
+    3275,
+    4695,
+    6439,
+    8538
+   ],
+   "field": 5,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     5,
+     0,
+     25
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    5,
+    0,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    6,
+    6,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    8,
+    8,
+    57,
+    57,
+    57,
+    57,
+    57,
+    57,
+    57
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    60,
+    323,
+    1069,
+    2175,
+    3698,
+    5695,
+    8223,
+    11339,
+    15100
+   ],
+   "field": 7,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     7,
+     0,
+     49
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    7,
+    0,
+    49,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    8,
+    8,
+    57,
+    57,
+    57,
+    57,
+    57,
+    57,
+    57
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    9,
+    9,
+    73,
+    73,
+    73,
+    73,
+    73,
+    73,
+    73
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    65,
+    386,
+    1321,
+    2714,
+    4638,
+    7166,
+    10371,
+    14326,
+    19104
+   ],
+   "field": 8,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     8,
+     0,
+     64
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    8,
+    0,
+    64,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    9,
+    9,
+    73,
+    73,
+    73,
+    73,
+    73,
+    73,
+    73
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 10,
+   "counts": [
+    1,
+    1,
+    10,
+    10,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "cumulative_work_steps": [
+    5,
+    11,
+    70,
+    455,
+    1601,
+    3315,
+    5688,
+    8811,
+    12775,
+    17671,
+    23590
+   ],
+   "field": 9,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     9,
+     0,
+     81
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 4
+   },
+   "normalized": [
+    1,
+    0,
+    9,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 4,
+    "failed_at": [],
+    "nontrivial_pairs": 2,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    10,
+    10,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 8,
+   "counts": [
+    1,
+    3,
+    19,
+    51,
+    227,
+    579,
+    1475,
+    3267,
+    7107
+   ],
+   "cumulative_work_steps": [
+    9,
+    31,
+    469,
+    4184,
+    28005,
+    117217,
+    380705,
+    962976,
+    2199079
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     12,
+     0,
+     112,
+     0,
+     192,
+     0,
+     256
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    12,
+    0,
+    112,
+    0,
+    192,
+    0,
+    256
+   ],
+   "pair": [
+    2,
+    5
+   ],
+   "rank": 2,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 0
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    3,
+    19,
+    51,
+    227,
+    579,
+    1475,
+    3267,
+    7107
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+   ],
+   "cumulative_work_steps": [
+    7,
+    16,
+    50,
+    138,
+    325,
+    680,
+    1162,
+    1786,
+    2567,
+    3520,
+    4660,
+    6002,
+    7561
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     0,
+     4,
+     0,
+     8
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    0,
+    4,
+    0,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "cumulative_work_steps": [
+    7,
+    16,
+    58,
+    193,
+    541,
+    1303,
+    2381,
+    3815,
+    5645,
+    7911,
+    10653,
+    13911,
+    17725
+   ],
+   "field": 3,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     0,
+     9,
+     0,
+     27
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    0,
+    9,
+    0,
+    27,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    5,
+    5,
+    21,
+    21,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "cumulative_work_steps": [
+    7,
+    16,
+    66,
+    260,
+    853,
+    2292,
+    4380,
+    7202,
+    10843,
+    15388,
+    20922,
+    27530,
+    35297
+   ],
+   "field": 4,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     4,
+     0,
+     16,
+     0,
+     64
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    4,
+    0,
+    16,
+    0,
+    64,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    5,
+    5,
+    21,
+    21,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    6,
+    6,
+    31,
+    31,
+    156,
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "cumulative_work_steps": [
+    7,
+    16,
+    74,
+    339,
+    1279,
+    3737,
+    7363,
+    12313,
+    18743,
+    26809,
+    36667,
+    48473,
+    62383
+   ],
+   "field": 5,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     5,
+     0,
+     25,
+     0,
+     125
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 6
+   },
+   "normalized": [
+    1,
+    0,
+    5,
+    0,
+    25,
+    0,
+    125,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    7
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 6,
+    "failed_at": [],
+    "nontrivial_pairs": 3,
+    "status": "HOLDS",
+    "vanishing_checked": 6
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    6,
+    6,
+    31,
+    31,
+    156,
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    15,
+    15,
+    31,
+    31,
+    31,
+    31,
+    31
+   ],
+   "cumulative_work_steps": [
+    9,
+    21,
+    65,
+    178,
+    421,
+    895,
+    1741,
+    2887,
+    4364,
+    6203,
+    8435,
+    11091,
+    14202
+   ],
+   "field": 2,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     2,
+     0,
+     4,
+     0,
+     8,
+     0,
+     16
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    2,
+    0,
+    4,
+    0,
+    8,
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    9
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 4
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    3,
+    3,
+    7,
+    7,
+    15,
+    15,
+    31,
+    31,
+    31,
+    31,
+    31
+   ]
+  },
+  {
+   "agree": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "colength_ceiling": 12,
+   "counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    40,
+    40,
+    121,
+    121,
+    121,
+    121,
+    121
+   ],
+   "cumulative_work_steps": [
+    9,
+    21,
+    76,
+    255,
+    741,
+    1924,
+    4410,
+    7980,
+    12755,
+    18856,
+    26404,
+    35520,
+    46325
+   ],
+   "field": 3,
+   "implied_equals_theorem_polynomial": true,
+   "implied_polynomial": {
+    "coefficients": [
+     1,
+     0,
+     3,
+     0,
+     9,
+     0,
+     27,
+     0,
+     81
+    ],
+    "label": "IMPLIED_BY_THM_1_2_AND_1_5",
+    "measured_through_degree": 8
+   },
+   "normalized": [
+    1,
+    0,
+    3,
+    0,
+    9,
+    0,
+    27,
+    0,
+    81,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pair": [
+    2,
+    9
+   ],
+   "rank": 1,
+   "reflection": {
+    "degree_bound": 8,
+    "failed_at": [],
+    "nontrivial_pairs": 4,
+    "status": "HOLDS",
+    "vanishing_checked": 4
+   },
+   "stop": "COLENGTH_CEILING",
+   "theorem_counts": [
+    1,
+    1,
+    4,
+    4,
+    13,
+    13,
+    40,
+    40,
+    121,
+    121,
+    121,
+    121,
+    121
+   ]
+  }
+ ],
+ "fields": [
+  2,
+  3,
+  4,
+  5,
+  7,
+  8,
+  9
+ ],
+ "finite_check_only": true,
+ "independent_replication": false,
+ "method": "exact echelon enumeration over GF(q) (szl_khipu/hjo_loom.py, quot_free_census); ambient R^n / T^K O^n with K = quot_free_cutoff; see METHOD.md",
+ "new_theorem_proved": false,
+ "polynomial_in_q_claimed": false,
+ "schema": "szl.khipu.free-quot/v1",
+ "sha256": "90a1605faf6634497588c5b37dd4cefec39bb3a405fab784befccd690be01ff9",
+ "signature_verified": false,
+ "sources": {
+  "arXiv:2305.06411v2": "Huang, Jiang. Punctual Quot schemes and Cohen-Lenstra series of the cusp singularity. Thm 1.6 (tested in tests/test_hjo_free_quot.py)",
+  "arXiv:2312.12528v3": "Huang, Jiang. Motivic Coh and Quot zeta functions of singular curves. Thm 1.2, Thm 1.5, Thm 1.6 (= Thm 10.1)"
+ },
+ "statements": {
+  "V10": "for (a, b) with a >= 3 the counts satisfy what Huang-Jiang arXiv:2312.12528 prove for every Gorenstein germ: N(t) = (t;q)_n Z(t) is a polynomial (Thm 1.2) with N(t) = q^(n^2 delta) t^(2 n delta) N(1/(q^n t)) on F_q-points (Thm 1.5); only the relations the counts reach are tested",
+  "V9": "brute-force #R-submodules of R^n of colength m, R = F_q[[T^2,T^b]], b odd, == Huang-Jiang arXiv:2312.12528 Thm 1.6 at L = q, N(t) = AG_n(1/q, q^n t; b+2)",
+  "implied_polynomial": "coefficients above the measured degree are computed from the measured ones with Thm 1.5, not enumerated"
+ },
+ "summary": {
+  "colength_counts": 460,
+  "series": 43,
+  "v10_nontrivial_pairs_tested": 62,
+  "v10_reflection_holds": 17,
+  "v10_series": 19,
+  "v10_too_short_to_test": 2,
+  "v9_series": 24,
+  "v9_series_agreeing": 24
+ },
+ "work_cap_steps_per_series": 80000000,
+ "work_unit": "one call of the echelon recursion"
+}

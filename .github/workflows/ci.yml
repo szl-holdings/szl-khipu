@@ -52,6 +52,10 @@ jobs:
           python -m pip check
       - name: Replay the sealed HJO finite certificate
         run: python research/hjo_loom/build_certificate.py --check research/hjo_loom/hjo_certificate_v1.json
+      - name: Replay the sealed free-module Quot census (V9, V10)
+        run: python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json
+      - name: Replay the sealed fat-node census (V12)
+        run: python research/hjo_loom/build_fat_node.py --jobs 4 --check research/hjo_loom/fat_node_v1.json
       - name: Rebuild the OKR corpus and relations report from the pinned upstream database
         shell: bash
         run: |

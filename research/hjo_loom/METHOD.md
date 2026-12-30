@@ -202,3 +202,161 @@ theorem, and V8 does not show that the counts are polynomials in `q`; the theore
 brute force and the formula are two routes in one codebase, written with the same AI coding
 assistant, so their agreement is not independent replication; neither is the cylindric
 cross-check above.
+
+## Addendum (v3, 2026-12-28): submodules of the free module R^N
+
+[`free_quot_v1.json`](free_quot_v1.json) counts R-submodules `M ⊆ R^N` with
+`dim_{F_q} R^N / M = m`, for the same `R`. Huang–Jiang
+([arXiv:2312.12528](https://arxiv.org/abs/2312.12528)) solve this case in closed form only for
+`y^2 = x^(2k+1)`.
+
+**Containment.** There are two proved bounds, and `K` is the smaller (`quot_free_cutoff`).
+(i) `R / 𝔪 = F_q`, so `R^N / M` has length `m`, and `𝔪^m R^N ⊆ M`. Now `𝔪^m` contains `T^(ia+jb)` whenever
+`i + j ≥ m`, and it is closed, so it contains `T^j O` for every `j` at or above the conductor
+of `{ia + jb : i + j ≥ m}`. That conductor is at most `am + c`, because the set contains
+`am + ⟨a, b⟩`. (ii) `OM ⊇ M` has colength at most `Nδ + m` in `O^N`, so it contains
+`T^(Nδ+m) O^N`, and `M ⊇ T^c (OM)`.
+
+So `M` corresponds to a codimension-`m` subspace of `W = R^N / T^K O^N` that is stable under
+`T^a` and `T^b`. `W` has basis `T^s e_i`, with `s` in the semigroup `⟨a, b⟩` and `s < K`.
+`T^a` and `T^b` send `T^s e_i` to `T^(s+a) e_i` and `T^(s+b) e_i`, or to zero at or above `K`.
+
+**Enumeration.** Order the basis by `(s, i)`. Both operators send every basis vector strictly
+higher, and that is all the V5 argument uses. The recursion is the same code
+(`_stable_subspace_count`); only the operators differ. Since they send basis vectors to basis
+vectors, the reduced form of each image is read off the stored basis instead of being
+recomputed. This changes no step: `hjo_certificate_v1.json` and `hjo_certificate_v2.json`,
+whose rows record per-series step counts, replay byte-identical (`REPLAY_MATCH`, 2026-12-28:
+v1 in 116.1 s, v2 `--jobs 3` in 113.7 s).
+
+**What it is compared with.** (a) Huang–Jiang
+[arXiv:2305.06411](https://arxiv.org/abs/2305.06411) Thm 1.6, the cusp at N ≤ 3, transcribed
+in `tests/test_hjo_free_quot.py`. (b) arXiv:2312.12528 Thm 1.6 for b = 3, 5, 7, 9, expanded by
+separate code (`huang_jiang_two_strand_polynomial`); at b = 3 the two transcriptions agree with
+each other. (c) A naive enumerator in the test file that lists every subspace, expands it to
+its full set of vectors and tests stability by membership. (d) Raising `K` by 1 or 3 leaves
+every count unchanged; a `K` that was too small would miss submodules. (e) For a ≥ 3, the
+rationality and reflection relations of Thm 1.2 and Thm 1.5, as far as the counts reach.
+(f) Huang–Jiang–Oblomkov ([arXiv:2608.16086](https://arxiv.org/abs/2608.16086)) Thm 1.3,
+`Z(q^-N) = N_{a,b;N}(1/q, 1) / prod_{j<=N} (1 - q^-j)` (`theorem_1_3_report`). Thm 1.5 gives
+`N_(2top-k) = q^(N(top-k)) N_k` with `top = N delta`. So
+`N(q^-N) = sum_{k<top} N_k (q^-Nk + q^-N top) + N_top q^-N top`, and Thm 1.3 fixes `N_top` from
+the coefficients below it.
+
+```bash
+python -m unittest tests.test_hjo_free_quot -v
+python research/hjo_loom/build_free_quot.py --jobs 4 --check research/hjo_loom/free_quot_v1.json
+```
+
+As before, no model produced any of these numbers, and agreement on finitely many terms is
+evidence, not proof.
+
+## Addendum (v4, 2026-12-28): the fat node
+
+[`fat_node_v1.json`](fat_node_v1.json) counts submodules `L ⊆ F = F_q[[x,y]]^r` with
+`x^u y^v F ⊆ L` and `dim F/L = n` (`fat_node_counts`). `F/L` has length `n`, so `𝔪^n F ⊆ L`, and
+`L` corresponds to a codimension-`n` subspace of `W = F / (𝔪^n F + x^u y^v F)` stable under `x`
+and `y`. `W` has basis `x^i y^j e_k` with `i + j < n`, excluding those with `i ≥ u` and `j ≥ v`.
+Both operators send a basis vector to one of higher degree, or to zero. So with the basis ordered
+by degree, the V5 recursion applies unchanged.
+
+The counts are compared with Huang–Jiang–Oblomkov
+([arXiv:2610.34676](https://arxiv.org/abs/2610.34676)), expanded by separate code
+(`hjo_fat_node_formula_counts`). At `r = 1` that is Theorem A(a):
+`C_{u,v}(qQ, Q) / ((Q; qQ)_u (Q; qQ)_v)`, where `C_{u,v}` counts `u × v` matrices by rank. At
+`r ≥ 2` it is Theorem 11.1, whose proof is deferred to part II, in two cases. For `v = 1`,
+`H̃_(r) = (q; q)_r h_r[X / (1 − q)]`, and the numerator is
+`sum_m [r choose m]_q (Q; q)_(r−m) (Q s^u)^m`. For `u = 0` or `v = 0`, the plethysm is at `1`,
+and the formula is a product. Every other case is refused (`FORMULA_CASE_NOT_IMPLEMENTED`).
+
+The fat-node and free-module engines also meet. `y^a − x^b ≡ y^a` modulo `𝔪^b`, so through
+colength `b` the `R^N` counts over `F_q[[T^a, T^b]]` equal those of the fat line `y^a = 0`.
+
+## Addendum (v5, 2026-12-28): where R^N leaves the fat line
+
+Let `F = F_q[[x,y]]`, `m = (x, y)`, coprime `2 <= a < b`, and `R = F/(y^a - x^b)`, with
+`x = T^a` and `y = T^b`. A colength-`n` submodule of `R^N` is an `F`-submodule `L` of `F^N`
+with `(y^a - x^b) F^N ⊆ L` and `dim F^N/L = n`. For the fat line, the condition is
+`y^a F^N ⊆ L`. Write `M = F^N / L`. It has length `n`, so `m^n M = 0`.
+
+**Colength `n <= b`.** `x^b F^N ⊆ m^b F^N ⊆ m^n F^N ⊆ L`, so the two conditions agree.
+
+**Colength `b + 1`.** If `m^b M = 0`, then `x^b M = 0` and the two conditions again agree.
+Otherwise `M ⊋ mM ⊋ ... ⊋ m^b M ⊋ 0` has `b + 1` strict steps in a module of length `b + 1`.
+So each step has length 1, `M` is cyclic, and `M = F/I` with `I = Ann M` curvilinear of
+colength `b + 1`. Such an `I` is one of two kinds.
+
+1. `I = (y - g(x), x^(b+1))` with `g ∈ (x)` of degree `<= b`, when `x` is a parameter. Then
+   `F/I = F_q[x]/(x^(b+1))` with `y = g`. `y^a ∈ I` exactly when `a ord(g) >= b + 1`, that is
+   `ord(g) >= k = ceil((b+1)/a)`. That leaves `q^(b+1-k)` choices of `g`. `y^a - x^b` is never in
+   `I`: the lowest term of `g^a` has degree `a ord(g)`, which is not `b` because `a` does not
+   divide `b`. So `g^a - x^b` has a nonzero term in degree `<= b`.
+2. `I = (x - h(y), y^(b+1))` with `h ∈ (y^2)`, when `x ∈ m^2 + I`. Then `y^a ∉ I` because
+   `a <= b`. Also `y^a - h^b ≡ y^a` modulo `y^(b+1)`, so `y^a - x^b ∉ I`.
+
+So the fat line counts the `L` whose quotient is `F/I` for an `I` of the first kind with
+`ord(g) >= k`, and `R^N` counts none of them. Nothing is counted by `R^N` alone.
+
+**Count per `I`.** The `L` with `F^N/L = F/I` are the kernels of the onto maps
+`F^N -> F/I`. A map is fixed by the images of the `N` basis vectors, and since `F/I` is local
+it is onto exactly when one image is a unit. That gives `q^(N(b+1)) - q^(Nb)` onto maps. Two
+onto maps have the same kernel exactly when they differ by an automorphism of `F/I`, which is
+multiplication by one of its `q^(b+1) - q^b` units. So each `I` is the quotient of
+`q^((N-1)b) [N]_q` submodules, and
+
+`Z_(b+1)(fat line) - Z_(b+1)(R^N) = q^(b+1-k) * q^((N-1)b) * [N]_q`.
+
+For `(3,4)` and `N = 2` this is `q^3 * q^4 (q + 1) = q^7 + q^8`. With V12's fat-line formula,
+it gives the (3,4) rank-2 `N_5` for every q, granted Theorem 11.1 in that case. Thms 1.3 and
+1.5 then fix the rest. `first_deviation_from_fat_line` computes the gap.
+
+## Addendum (v6, 2026-12-28): the fat line in every rank
+
+Theorem 11.1 of arXiv:2610.34676 is stated for all `u, v >= 0`, with its proof deferred to
+part II. This is a proof of the case `u = 0`, the fat line `y^v = 0`, by hand. Let
+`A = F_q[[x]]`, `F = F_q[[x,y]]` and `W = F^r / y^v F^r = ⊕_{j<v} y^j A^r`. A colength-`n`
+submodule `L ⊆ F^r` with `y^v F^r ⊆ L` is the same as a colength-`n` A-submodule of `W` with
+`yL ⊆ L`, since `y^v = 0` on `W`. It contains `m^n W`, as in v4.
+
+**The chain.** Put `W_i = y^i W = ⊕_{i<=j<v} y^j A^r`, so `W_i / W_(i+1) = A^r`. Let `L_i ⊆ A^r` be
+the image of `L ∩ W_i`. Multiplication by `y` maps `L ∩ W_i` into `L ∩ W_(i+1)` and is the
+identity on these graded pieces, so `L_0 ⊆ L_1 ⊆ ... ⊆ L_(v-1)`. Each `L_i` contains `x^n A^r`,
+so it has finite colength `c_i`, and `c_0 + ... + c_(v-1) = n`.
+
+**Each chain comes from `q^(r (c_1 + ... + c_(v-1)))` submodules.** Rebuild `L` from the chain one
+level at a time. `L ∩ W_(v-1) = y^(v-1) L_(v-1)` is forced. For `i = v-2, ..., 0`, suppose
+`L^(i+1) = L ∩ W_(i+1)` is known, and put `P = W_(i+1) / L^(i+1)` and
+`P' = W_(i+2) / L^(i+2)`. Multiplication by `y` induces a map `P -> P'`, onto because
+`y W_(i+1) = W_(i+2)`. For `a ∈ L_i`, the `w ∈ W_(i+1)` with `y^i a + w ∈ L` form one coset
+`σ(a) ∈ P`, and `σ: L_i -> P` is A-linear. Closure under `y` says exactly that
+`y σ(a) = τ(a)` for every `a ∈ L_i`, where `τ: L_(i+1) -> P'` is the same map one level down.
+Conversely, every A-linear `σ` with `y σ = τ` on `L_i` defines an A-submodule
+`{y^i a + w : a ∈ L_i, w ∈ σ(a)}`, closed under `y`, that meets `W_(i+1)` in `L^(i+1)` and has
+graded piece `L_i`. `L_i` is free of rank `r`, because `A` is a principal ideal domain, so
+such `σ` exist. They form a coset of `Hom_A(L_i, K) = K^r`, where `K` is the kernel of
+`P -> P'`. `K` has length `dim P - dim P' = c_(i+1)`, so there are `q^(r c_(i+1))` choices at
+this level. Multiplying over the levels gives `q^(r (c_1 + ... + c_(v-1)))`.
+
+**Summing over chains.** Choose the chain from the top: `L_(v-1)` in `A^r`, then `L_(v-2)` in
+`L_(v-1) = A^r`, and so on. With `d_i = c_i - c_(i+1)` and `c_v = 0`, that gives
+`∏_i α(d_i)` chains, where `α(d) = [t^d] ∏_{k<r} 1/(1 - q^k t)` counts the colength-`d`
+sublattices of `A^r`. Since `Σ_i c_i = Σ_i (i+1) d_i` and `Σ_{i>=1} c_i = Σ_i i d_i`,
+
+`Σ_n Z_n t^n = ∏_{i<v} Σ_d α(d) (q^(r i) t^(i+1))^d = ∏_{i<v} ∏_{k<r} 1/(1 - q^(r i + k) t^(i+1))`.
+
+This is `Π^(r)_v`, and it is Theorem 11.1 at `u = 0`: there `Π^(r)_0 = 1`, the plethystic
+argument is `1 - Q + Q = 1`, and `H~_μ[1] = 1`. `fat_line_series` computes it. As `v -> ∞`
+it becomes the point count of the punctual Quot schemes of the plane. That is very likely
+known (a web search points to S. Mozgovoy, arXiv:1911.07561, which we could not read from
+here), and the argument above may be known too.
+
+**What V13 and V14 fix for `R^N`.** With `v = a` and v5, they give `N_0, ..., N_(b+1)` of `R^N`
+for every q, as polynomials in q (`free_module_low_coefficients`). Huang–Jiang Thms 1.2 and
+1.5 give `N_k = 0` above `2Nδ` and `N_(2Nδ-k) = q^(N(Nδ-k)) N_k`, and HJO Thm 1.3 then fixes
+`N_(Nδ)` as one linear condition, as in (f). So whenever `Nδ <= b + 2`, all of `N(t)` is a
+polynomial in q (`free_module_polynomial`). Where the low coefficients reach past
+`N_(Nδ-1)`, they must agree with the result, or the function refuses. That happens in 50 of
+the 53 cases with `a <= 7`, `b < 30` and `N <= 4`, and in all 50 they agree. For `(3,4)` and
+`N = 2`, `Nδ = 6 = b + 2`, so the coefficients are exactly fixed:
+`N_5 = (q^6 + 2q^7 + q^8) - (q^7 + q^8) = q^6 + q^7`, and Thm 1.3 gives
+`N_6 = q^6 + q^7 + 2q^8 + q^9`. The README gives all of `N(t)`.
