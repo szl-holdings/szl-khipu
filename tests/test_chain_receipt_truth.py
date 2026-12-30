@@ -8,10 +8,9 @@ import json
 import os
 import stat
 import sys
-import unittest
+import unittest.mock
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -124,7 +123,7 @@ class TrainingReceiptTests(unittest.TestCase):
         before = self.path.read_bytes()
         # The disk fills, or the process dies, before the new bytes are complete.
         for name in ("fsync", "replace"):
-            with self.subTest(fails_at=name), mock.patch.object(os, name, side_effect=OSError("disk full")):
+            with self.subTest(fails_at=name), unittest.mock.patch.object(os, name, side_effect=OSError("disk full")):
                 with self.assertRaises(OSError):
                     write_training_receipt(str(self.path), {"steps": 2})
                 self.assertEqual(self.path.read_bytes(), before)
