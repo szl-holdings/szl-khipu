@@ -3,6 +3,7 @@
 All notable changes to `szl-khipu` are recorded here. PyPI currently serves **0.2.4**; 0.2.5 and 0.2.6 were tagged and released on GitHub but never reached PyPI, and `pyproject.toml` on main declares **0.2.7**. Publishing 0.2.7 is a separate, owner-approved step (wiring census B10). Nothing in this file is a publication claim.
 
 ## [0.2.7] - unreleased (pyproject on main)
+- Added offline RFC 9162 Merkle tree hashes, consistency paths and verification for nonempty logs in `szl_khipu.merkle_log`. Callers authenticate the tree heads separately.
 - fix(chain): training receipts refuse non-JSON numbers and keys, any `proven_trust` other than false, and energy fields that contradict each other, and are written in one step; `verify()` requires each `seq` to be the integer position and can check an expected head and depth
 - fix(release): align package metadata and lock for v0.2.7 (#200, 767f835)
 - ci(hygiene): wire the canonical repo-hygiene gate (6102259)
