@@ -1,0 +1,40 @@
+{
+  "source": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1.5",
+  "leaves": [
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6"
+  ],
+  "cases": [
+    {
+      "m": 3,
+      "n": 7,
+      "path": [
+        "c",
+        "d",
+        "g",
+        "l"
+      ]
+    },
+    {
+      "m": 4,
+      "n": 7,
+      "path": [
+        "l"
+      ]
+    },
+    {
+      "m": 6,
+      "n": 7,
+      "path": [
+        "i",
+        "j",
+        "k"
+      ]
+    }
+  ]
+}
